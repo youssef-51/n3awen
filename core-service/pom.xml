@@ -27,7 +27,7 @@
         <minio.version>8.5.12</minio.version>
         <zxing.version>3.5.3</zxing.version>
         <archunit.version>1.4.2</archunit.version>
-        <jacoco.version>0.8.14</jacoco.version>
+        <jacoco.version>0.8.16</jacoco.version>
     </properties>
 
     <dependencies>
