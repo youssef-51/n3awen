@@ -1,0 +1,70 @@
+' Style commun N3awen
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam ArrowColor #4A5568
+skinparam ArrowFontColor #4A5568
+skinparam ArrowFontSize 11
+skinparam backgroundColor #FFFFFF
+skinparam titleFontSize 18
+skinparam titleFontStyle bold
+skinparam titleFontColor #0E7C5B
+skinparam noteBackgroundColor #FFF7E6
+skinparam noteBorderColor #F59E0B
+
+skinparam actor {
+  BorderColor #0E7C5B
+  BackgroundColor #E6F4EF
+}
+skinparam usecase {
+  BorderColor #0E7C5B
+  BackgroundColor #F2FAF7
+}
+skinparam class {
+  BorderColor #0E7C5B
+  BackgroundColor #F7FBF9
+  HeaderBackgroundColor #E6F4EF
+  AttributeFontSize 12
+}
+skinparam state {
+  BorderColor #0E7C5B
+  BackgroundColor #F2FAF7
+}
+skinparam activity {
+  BorderColor #0E7C5B
+  BackgroundColor #F2FAF7
+  DiamondBorderColor #F59E0B
+  DiamondBackgroundColor #FFF7E6
+}
+skinparam sequence {
+  LifeLineBorderColor #A0AEC0
+  ParticipantBorderColor #0E7C5B
+  ParticipantBackgroundColor #E6F4EF
+  ActorBorderColor #0E7C5B
+  ActorBackgroundColor #E6F4EF
+  BoxBorderColor #CBD5E0
+}
+skinparam component {
+  BorderColor #0E7C5B
+  BackgroundColor #F2FAF7
+}
+skinparam database {
+  BorderColor #4A5568
+  BackgroundColor #EDF2F7
+}
+skinparam queue {
+  BorderColor #F59E0B
+  BackgroundColor #FFF7E6
+}
+skinparam node {
+  BorderColor #4A5568
+  BackgroundColor #FAFAFA
+}
+skinparam package {
+  BorderColor #A0AEC0
+}
+skinparam artifact {
+  BorderColor #0E7C5B
+  BackgroundColor #F2FAF7
+}

@@ -1,0 +1,33 @@
+package ma.n3awen.core.shared.config;
+
+import java.math.BigDecimal;
+import java.time.Duration;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+/**
+ * Paramètres métier, lus depuis la section "n3awen" de application.yml.
+ * Exemple d'injection : public ReservationService(N3awenProperties props) { ... props.reservation().ttl() ... }
+ */
+@ConfigurationProperties(prefix = "n3awen")
+public record N3awenProperties(
+        Reservation reservation,
+        Matching matching,
+        Impact impact,
+        Points points,
+        Penalty penalty) {
+
+    public record Reservation(Duration ttl, int maxActivePerAssociation) {
+    }
+
+    public record Matching(int defaultRadiusKm, int widenedRadiusKm, Duration widenAfter) {
+    }
+
+    public record Impact(BigDecimal mealsPerKg, BigDecimal co2PerKg) {
+    }
+
+    public record Points(int donorPerKg, int associationPerKg) {
+    }
+
+    public record Penalty(int noShowThreshold, Duration window, int points, Duration blockDuration) {
+    }
+}

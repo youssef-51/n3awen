@@ -1,0 +1,52 @@
+import { Link, Route, Routes } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { setLanguage } from '../shared/i18n/i18n';
+
+function Home() {
+  const { t } = useTranslation();
+  return (
+    <section className="mx-auto max-w-3xl p-6 text-center">
+      <h1 className="text-3xl font-bold text-brand">{t('app.title')}</h1>
+      <p className="mt-3 text-gray-600">{t('app.tagline')}</p>
+      <div className="mt-8 flex justify-center gap-3">
+        <Link to="/login" className="rounded-lg bg-brand px-4 py-2 text-white hover:bg-brand-dark">
+          {t('auth.login')}
+        </Link>
+        <Link to="/register" className="rounded-lg border border-brand px-4 py-2 text-brand">
+          {t('auth.register')}
+        </Link>
+      </div>
+    </section>
+  );
+}
+
+function Placeholder({ name }: { name: string }) {
+  return <p className="p-6 text-center text-gray-500">{name} — à implémenter</p>;
+}
+
+export default function App() {
+  const { i18n } = useTranslation();
+  const next = i18n.language === 'ar' ? 'fr' : 'ar';
+
+  return (
+    <div className="min-h-screen bg-white">
+      <header className="flex items-center justify-between border-b px-4 py-3">
+        <Link to="/" className="text-xl font-bold text-brand">N3awen</Link>
+        <button onClick={() => setLanguage(next)} className="text-sm text-gray-600">
+          {next === 'ar' ? 'العربية' : 'Français'}
+        </button>
+      </header>
+      <main>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/login" element={<Placeholder name="Connexion" />} />
+          <Route path="/register" element={<Placeholder name="Inscription" />} />
+          <Route path="/donations" element={<Placeholder name="Carte des dons" />} />
+          <Route path="/dashboard" element={<Placeholder name="Tableau de bord" />} />
+          <Route path="/admin/*" element={<Placeholder name="Back-office" />} />
+          <Route path="*" element={<Placeholder name="Page introuvable" />} />
+        </Routes>
+      </main>
+    </div>
+  );
+}

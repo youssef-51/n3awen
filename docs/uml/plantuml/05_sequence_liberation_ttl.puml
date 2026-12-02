@@ -1,0 +1,85 @@
+@startuml 05_sequence_liberation_ttl
+!include _style.iuml
+title N3awen — Séquence : libération automatique, non-collectes et blocage
+autonumber
+
+participant "ReservationReleaseJob\n(toutes les 30 s, ShedLock)" as J
+participant "ReservationService" as RS
+participant "DonationService" as DS
+participant "PenaltyService" as PS
+database "PostgreSQL\n(core)" as DB
+participant "OutboxRelay" as OR
+queue "Kafka" as K
+participant "notification-service" as NS
+actor "Donateur" as D
+actor "Association" as A
+actor "Autres associations" as O
+actor "Admin" as AD
+
+== Libération des réservations expirées ==
+J -> RS : releaseExpired(now)
+RS -> DB : SELECT reservations\nWHERE status='ACTIVE' AND expires_at < now
+loop pour chaque réservation expirée
+  group transaction
+    RS -> DB : reservation → RELEASED
+    RS -> DS : release(donationId)
+    DS -> DB : donation → AVAILABLE
+    RS -> PS : onNoShow(associationId)
+    PS -> DB : date de la dernière PENALTY (point_history)
+    PS -> PS : debutFenetre = max(now - 30 j, dernière pénalité)
+    PS -> DB : COUNT reservations RELEASED\nde cette association depuis debutFenetre
+    alt compteur = 3
+      PS -> DB : INSERT point_history (PENALTY, -20)\nUPDATE users : points - 20, blocked_until = now + 24 h
+      PS -> DB : INSERT outbox (association.blocked)
+      PS -> DB : 3 blocages en 90 jours ?
+      opt oui
+        PS -> DB : INSERT outbox (admin.alert)
+      end
+    else compteur < 3
+      PS -> PS : rien (le compteur s'affiche dans le dashboard)
+    end
+    RS -> DB : INSERT outbox (donation.released)
+  end
+end
+
+OR -> K : publie les événements
+K -> NS : consomme
+NS -> D : « Réservation expirée, votre don est de nouveau visible »
+NS -> A : « Réservation expirée (non-collectes : n/3) »
+NS -> O : /topic/donations : le don réapparaît sur la carte
+opt association bloquée
+  NS -> A : « Réservations suspendues jusqu'au … »
+end
+opt alerte récidive
+  NS -> AD : « Association bloquée 3 fois en 90 jours »
+end
+
+== Levée du blocage (aucune tâche planifiée) ==
+A -> RS : POST /api/donations/{id}/reservations
+RS -> DB : blocked_until > now ?
+alt encore bloquée
+  RS --> A : 403 ASSOCIATION_BLOCKED (fin du blocage)
+else délai passé
+  RS -> RS : réservation normale
+end
+
+== Réclamation « j'étais sur place » (sous 24 h) ==
+A -> RS : POST /api/reservations/{id}/dispute
+RS -> NS : (outbox) demande de confirmation
+NS -> D : « L'association dit être venue : confirmez-vous ? »
+alt donateur confirme (ou décision de l'admin)
+  group transaction
+    RS -> DB : reservation → COLLECTED
+    opt une pénalité avait été appliquée
+      RS -> DB : INSERT point_history (PENALTY_CANCELLED, +20)\nUPDATE users : blocked_until = NULL
+    end
+  end
+else refus
+  RS -> RS : la non-collecte est maintenue
+end
+
+note over J, DB
+  TTL = 15 min en production, 1 min avec le profil demo.
+  Annuler une réservation ne compte jamais comme non-collecte.
+end note
+@enduml

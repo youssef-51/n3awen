@@ -1,0 +1,44 @@
+@startuml 08_etats_reservation_compte
+!include _style.iuml
+title N3awen — Diagrammes d'états : réservation et compte association
+
+state "Réservation" as R {
+  state "ACTIVE" as R_ACTIVE
+  state "COLLECTED" as R_COLLECTED
+  state "RELEASED" as R_RELEASED
+  state "CANCELLED" as R_CANCELLED
+
+  [*] --> R_ACTIVE : réservation créée\n(expiresAt = now + TTL)
+  R_ACTIVE --> R_COLLECTED : code valide avant expiresAt
+  R_ACTIVE --> R_RELEASED : expiresAt dépassé\n(ReservationReleaseJob)
+  R_ACTIVE --> R_CANCELLED : annulée par l'association\nou le donateur
+  R_ACTIVE --> R_ACTIVE : code faux\n(failedAttempts + 1)
+  R_RELEASED --> R_COLLECTED : réclamation acceptée\n(« j'étais sur place », sous 24 h)
+  R_COLLECTED --> [*]
+  R_RELEASED --> [*]
+  R_CANCELLED --> [*]
+}
+
+state "Compte association" as C {
+  state "PENDING" as C_PENDING
+  state "ACTIVE" as C_ACTIVE
+  state "REJECTED" as C_REJECTED
+  state "SUSPENDED" as C_SUSPENDED
+  state "BANNED" as C_BANNED
+  state "DELETED" as C_DELETED
+
+  [*] --> C_PENDING : inscription + email confirmé
+  C_PENDING --> C_PENDING : complément demandé\n(MORE_INFO)
+  C_PENDING --> C_ACTIVE : dossier approuvé\npar l'admin
+  C_PENDING --> C_REJECTED : dossier refusé
+  C_ACTIVE --> C_SUSPENDED : suspendu par l'admin
+  C_SUSPENDED --> C_ACTIVE : réactivé
+  C_ACTIVE --> C_BANNED : banni\n(fraude, revente)
+  C_ACTIVE --> C_DELETED : suppression demandée\n(anonymisation, loi 09-08)
+  C_REJECTED --> [*]
+  C_BANNED --> [*]
+  C_DELETED --> [*]
+}
+
+R -[hidden]right-> C
+@enduml

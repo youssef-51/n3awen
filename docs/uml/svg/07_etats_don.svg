@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" contentScriptType="application/ecmascript" contentStyleType="text/css" height="615px" preserveAspectRatio="none" style="width:834px;height:615px;" version="1.1" viewBox="0 0 834 615" width="834px" zoomAndPan="magnify"><defs/><g><text fill="#0E7C5B" font-family="Arial" font-size="18" font-weight="bold" lengthAdjust="spacingAndGlyphs" textLength="464" x="188.5" y="17.4375">N3awen — Diagramme d'états : cycle de vie d'un don</text><ellipse cx="485.01" cy="39.7793" fill="#000000" rx="10" ry="10" style="stroke: none; stroke-width: 1.0;"/><rect fill="#F2FAF7" height="67.1885" rx="12.5" ry="12.5" style="stroke: #0E7C5B; stroke-width: 1.5;" width="183" x="393.51" y="124.7793"/><line style="stroke: #0E7C5B; stroke-width: 1.5;" x1="393.51" x2="576.51" y1="150.5088" y2="150.5088"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="70" x="450.01" y="142.373">AVAILABLE</text><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="112" x="398.51" y="168.1025">visible sur la carte</text><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="163" x="398.51" y="183.832">modifiable par le donateur</text><rect fill="#F2FAF7" height="67.1885" rx="12.5" ry="12.5" style="stroke: #0E7C5B; stroke-width: 1.5;" width="168" x="168.01" y="279.7793"/><line style="stroke: #0E7C5B; stroke-width: 1.5;" x1="168.01" x2="336.01" y1="305.5088" y2="305.5088"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="66" x="219.01" y="297.373">RESERVED</text><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="148" x="173.01" y="323.1025">invisible pour les autres</text><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="140" x="173.01" y="338.832">compte à rebours actif</text><rect fill="#F2FAF7" height="67.1885" rx="12.5" ry="12.5" style="stroke: #0E7C5B; stroke-width: 1.5;" width="141" x="218.51" y="456.7793"/><line style="stroke: #0E7C5B; stroke-width: 1.5;" x1="218.51" x2="359.51" y1="482.5088" y2="482.5088"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="77" x="250.51" y="474.373">COLLECTED</text><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="92" x="223.51" y="500.1025">points crédités</text><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="121" x="223.51" y="515.832">impact comptabilisé</text><rect fill="#F2FAF7" height="50" rx="12.5" ry="12.5" style="stroke: #0E7C5B; stroke-width: 1.5;" width="73" x="378.51" y="376.7793"/><line style="stroke: #0E7C5B; stroke-width: 1.5;" x1="378.51" x2="451.51" y1="402.5088" y2="402.5088"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="53" x="388.51" y="394.373">EXPIRED</text><rect fill="#F2FAF7" height="50" rx="12.5" ry="12.5" style="stroke: #0E7C5B; stroke-width: 1.5;" width="98" x="506.01" y="465.2793"/><line style="stroke: #0E7C5B; stroke-width: 1.5;" x1="506.01" x2="604.01" y1="491.0088" y2="491.0088"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="78" x="516.01" y="482.873">CANCELLED</text><rect fill="#F2FAF7" height="50" rx="12.5" ry="12.5" style="stroke: #0E7C5B; stroke-width: 1.5;" width="69" x="711.51" y="288.2793"/><line style="stroke: #0E7C5B; stroke-width: 1.5;" x1="711.51" x2="780.51" y1="314.0088" y2="314.0088"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="49" x="721.51" y="305.873">HIDDEN</text><ellipse cx="415.01" cy="594.7793" fill="none" rx="10" ry="10" style="stroke: #000000; stroke-width: 1.0;"/><ellipse cx="415.51" cy="595.2793" fill="#000000" rx="6" ry="6" style="stroke: none; stroke-width: 1.0;"/><!--link *start to AVAILABLE--><path d="M485.01,49.9193 C485.01,64.7393 485.01,94.8393 485.01,119.4093 " fill="none" id="*start-AVAILABLE" style="stroke: #4A5568; stroke-width: 1.0;"/><polygon fill="#4A5568" points="485.01,124.5593,489.01,115.5593,485.01,119.5593,481.01,115.5593,485.01,124.5593" style="stroke: #4A5568; stroke-width: 1.0;"/><text fill="#4A5568" font-family="Arial" font-size="11" lengthAdjust="spacingAndGlyphs" textLength="116" x="486.01" y="91.4355">publié par le donateur</text><!--link AVAILABLE to RESERVED--><path d="M393.45,165.1293 C264.51,174.3193 42.31,193.9993 18.01,221.7793 C-28.68,275.1293 78.58,297.2193 162.91,306.2393 " fill="none" id="AVAILABLE-RESERVED" style="stroke: #4A5568; stroke-width: 1.0;"/><polygon fill="#4A5568" points="167.92,306.7593,159.3779,301.8569,162.9464,306.2463,158.5571,309.8147,167.92,306.7593" style="stroke: #4A5568; stroke-width: 1.0;"/><text fill="#4A5568" font-family="Arial" font-size="11" lengthAdjust="spacingAndGlyphs" textLength="189" x="19.01" y="239.9355">réservé par une association ACTIVE</text><!--link RESERVED to AVAILABLE--><path d="M241.39,279.4293 C237.5,260.7093 236.64,237.8493 249.01,221.7793 C266.45,199.1193 331.06,182.9793 388.28,172.7893 " fill="none" id="RESERVED-AVAILABLE" style="stroke: #4A5568; stroke-width: 1.0;"/><polygon fill="#4A5568" points="393.44,171.8793,383.8798,169.5122,388.5168,172.7523,385.2767,177.3893,393.44,171.8793" style="stroke: #4A5568; stroke-width: 1.0;"/><text fill="#4A5568" font-family="Arial" font-size="11" lengthAdjust="spacingAndGlyphs" textLength="67" x="277.01" y="233.4355">TTL dépassé</text><text fill="#4A5568" font-family="Arial" font-size="11" lengthAdjust="spacingAndGlyphs" textLength="121" x="250.01" y="246.7451">ou réservation annulée</text><!--link RESERVED to COLLECTED--><path d="M258,346.8493 C262.23,369.3493 268.17,399.9393 274.01,426.7793 C275.76,434.8193 277.74,443.4093 279.68,451.5593 " fill="none" id="RESERVED-COLLECTED" style="stroke: #4A5568; stroke-width: 1.0;"/><polygon fill="#4A5568" points="280.88,456.5793,282.6854,446.8973,279.7213,451.7154,274.9032,448.7513,280.88,456.5793" style="stroke: #4A5568; stroke-width: 1.0;"/><text fill="#4A5568" font-family="Arial" font-size="11" lengthAdjust="spacingAndGlyphs" textLength="85" x="275.01" y="405.9355">code / QR valide</text><!--link AVAILABLE to EXPIRED--><path d="M434.98,191.7793 C425.67,200.3393 417.24,210.4093 412.01,221.7793 C389.65,270.3493 398.7,334.4793 407.04,371.3193 " fill="none" id="AVAILABLE-EXPIRED" style="stroke: #4A5568; stroke-width: 1.0;"/><polygon fill="#4A5568" points="408.26,376.5493,410.1193,366.8775,407.1284,371.679,402.3269,368.6881,408.26,376.5493" style="stroke: #4A5568; stroke-width: 1.0;"/><text fill="#4A5568" font-family="Arial" font-size="11" lengthAdjust="spacingAndGlyphs" textLength="115" x="413.01" y="233.4355">heure limite dépassée</text><text fill="#4A5568" font-family="Arial" font-size="11" lengthAdjust="spacingAndGlyphs" textLength="106" x="417.51" y="246.7451">(job toutes les 60 s)</text><!--link AVAILABLE to CANCELLED--><path d="M515.54,191.8193 C522.43,200.8893 528.92,211.1893 533.01,221.7793 C564.57,303.5193 561.63,409.5093 557.85,460.0193 " fill="none" id="AVAILABLE-CANCELLED" style="stroke: #4A5568; stroke-width: 1.0;"/><polygon fill="#4A5568" points="557.46,465.0193,562.1442,456.3557,557.8468,460.0343,554.1682,455.7368,557.46,465.0193" style="stroke: #4A5568; stroke-width: 1.0;"/><text fill="#4A5568" font-family="Arial" font-size="11" lengthAdjust="spacingAndGlyphs" textLength="119" x="560.01" y="317.4355">annulé par le donateur</text><!--link AVAILABLE to HIDDEN--><path d="M533.25,192.0193 C547.36,201.5993 562.8,212.1093 577.01,221.7793 C595.24,234.1993 598.78,238.9493 618.01,249.7793 C646.08,265.5893 655.06,265.6293 684.01,279.7793 C691.42,283.3993 699.26,287.3893 706.79,291.2993 " fill="none" id="AVAILABLE-HIDDEN" style="stroke: #4A5568; stroke-width: 1.0;"/><polygon fill="#4A5568" points="711.42,293.7093,705.2961,285.9958,706.9886,291.3935,701.5909,293.086,711.42,293.7093" style="stroke: #4A5568; stroke-width: 1.0;"/><text fill="#4A5568" font-family="Arial" font-size="11" lengthAdjust="spacingAndGlyphs" textLength="81" x="619.01" y="239.9355">3 signalements</text><!--link HIDDEN to AVAILABLE--><path d="M741.04,288.0793 C735.6,267.5893 724.87,238.8893 705.01,221.7793 C670.82,192.3293 623.64,176.7093 581.74,168.4493 " fill="none" id="HIDDEN-AVAILABLE" style="stroke: #4A5568; stroke-width: 1.0;"/><polygon fill="#4A5568" points="576.65,167.4793,584.7321,173.1078,581.5599,168.4241,586.2437,165.2519,576.65,167.4793" style="stroke: #4A5568; stroke-width: 1.0;"/><text fill="#4A5568" font-family="Arial" font-size="11" lengthAdjust="spacingAndGlyphs" textLength="95" x="727.01" y="239.9355">rétabli par l'admin</text><!--link HIDDEN to CANCELLED--><path d="M719.45,338.6093 C684.24,370.8693 622.26,427.6593 585.28,461.5393 " fill="none" id="HIDDEN-CANCELLED" style="stroke: #4A5568; stroke-width: 1.0;"/><polygon fill="#4A5568" points="581.34,465.1493,590.674,462.0066,585.0222,461.7668,585.262,456.115,581.34,465.1493" style="stroke: #4A5568; stroke-width: 1.0;"/><text fill="#4A5568" font-family="Arial" font-size="11" lengthAdjust="spacingAndGlyphs" textLength="112" x="674.01" y="405.9355">supprimé par l'admin</text><!--link COLLECTED to *end--><path d="M329.22,523.9893 C355.03,544.9893 386.73,570.7793 403.43,584.3693 " fill="none" id="COLLECTED-*end" style="stroke: #4A5568; stroke-width: 1.0;"/><polygon fill="#4A5568" points="407.73,587.8593,403.2832,579.0715,403.8551,584.6993,398.2273,585.2713,407.73,587.8593" style="stroke: #4A5568; stroke-width: 1.0;"/><!--link EXPIRED to *end--><path d="M415.01,426.9693 C415.01,467.1993 415.01,546.6693 415.01,579.2893 " fill="none" id="EXPIRED-*end" style="stroke: #4A5568; stroke-width: 1.0;"/><polygon fill="#4A5568" points="415.01,584.4593,419.01,575.4593,415.01,579.4593,411.01,575.4593,415.01,584.4593" style="stroke: #4A5568; stroke-width: 1.0;"/><!--link CANCELLED to *end--><path d="M522.18,515.3093 C491.55,537.7393 447.53,569.9693 426.74,585.1893 " fill="none" id="CANCELLED-*end" style="stroke: #4A5568; stroke-width: 1.0;"/><polygon fill="#4A5568" points="422.67,588.1693,432.297,586.0904,426.7075,585.2199,427.578,579.6305,422.67,588.1693" style="stroke: #4A5568; stroke-width: 1.0;"/><!--
+@startuml 07_etats_don
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam ArrowColor #4A5568
+skinparam ArrowFontColor #4A5568
+skinparam ArrowFontSize 11
+skinparam backgroundColor #FFFFFF
+skinparam titleFontSize 18
+skinparam titleFontStyle bold
+skinparam titleFontColor #0E7C5B
+skinparam noteBackgroundColor #FFF7E6
+skinparam noteBorderColor #F59E0B
+
+skinparam actor {
+  BorderColor #0E7C5B
+  BackgroundColor #E6F4EF
+}
+skinparam usecase {
+  BorderColor #0E7C5B
+  BackgroundColor #F2FAF7
+}
+skinparam class {
+  BorderColor #0E7C5B
+  BackgroundColor #F7FBF9
+  HeaderBackgroundColor #E6F4EF
+  AttributeFontSize 12
+}
+skinparam state {
+  BorderColor #0E7C5B
+  BackgroundColor #F2FAF7
+}
+skinparam activity {
+  BorderColor #0E7C5B
+  BackgroundColor #F2FAF7
+  DiamondBorderColor #F59E0B
+  DiamondBackgroundColor #FFF7E6
+}
+skinparam sequence {
+  LifeLineBorderColor #A0AEC0
+  ParticipantBorderColor #0E7C5B
+  ParticipantBackgroundColor #E6F4EF
+  ActorBorderColor #0E7C5B
+  ActorBackgroundColor #E6F4EF
+  BoxBorderColor #CBD5E0
+}
+skinparam component {
+  BorderColor #0E7C5B
+  BackgroundColor #F2FAF7
+}
+skinparam database {
+  BorderColor #4A5568
+  BackgroundColor #EDF2F7
+}
+skinparam queue {
+  BorderColor #F59E0B
+  BackgroundColor #FFF7E6
+}
+skinparam node {
+  BorderColor #4A5568
+  BackgroundColor #FAFAFA
+}
+skinparam package {
+  BorderColor #A0AEC0
+}
+skinparam artifact {
+  BorderColor #0E7C5B
+  BackgroundColor #F2FAF7
+}
+title N3awen — Diagramme d'états : cycle de vie d'un don
+
+[*] - -> AVAILABLE : publié par le donateur
+
+AVAILABLE - -> RESERVED : réservé par une association ACTIVE
+RESERVED - -> AVAILABLE : TTL dépassé\nou réservation annulée
+RESERVED - -> COLLECTED : code / QR valide
+AVAILABLE - -> EXPIRED : heure limite dépassée\n(job toutes les 60 s)
+AVAILABLE - -> CANCELLED : annulé par le donateur
+AVAILABLE - -> HIDDEN : 3 signalements
+HIDDEN - -> AVAILABLE : rétabli par l'admin
+HIDDEN - -> CANCELLED : supprimé par l'admin
+
+COLLECTED - -> [*]
+EXPIRED - -> [*]
+CANCELLED - -> [*]
+
+AVAILABLE : visible sur la carte
+AVAILABLE : modifiable par le donateur
+RESERVED : invisible pour les autres
+RESERVED : compte à rebours actif
+COLLECTED : points crédités
+COLLECTED : impact comptabilisé
+@enduml
+
+PlantUML version 1.2019.06(Fri May 24 17:10:25 UTC 2019)
+(GPL source distribution)
+Java Runtime: OpenJDK Runtime Environment
+JVM: OpenJDK 64-Bit Server VM
+Java Version: 21.0.13.1+2-1-24.04.1-Ubuntu
+Operating System: Linux
+OS Version: 6.18.44-fc-v880
+Default Encoding: UTF-8
+Language: en
+Country: US
+--></g></svg>

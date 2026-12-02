@@ -1,0 +1,62 @@
+@startuml 03_sequence_creation_don
+!include _style.iuml
+title N3awen — Séquence : publication d'un don et notification temps réel
+autonumber
+
+actor "Donateur" as D
+participant "Frontend\n(PWA)" as F
+participant "api-gateway" as GW
+box "core-service" #F7FBF9
+  participant "DonationController" as DC
+  participant "DonationService" as DS
+  participant "MatchingService" as MS
+  participant "OutboxRelay" as OR
+end box
+database "PostgreSQL\n(core)" as DB
+database "Redis Geo" as RG
+database "MinIO" as MI
+queue "Kafka\ndonation.created" as K
+participant "notification-service" as NS
+database "PostgreSQL\n(notification)" as NDB
+actor "Associations\n< 5 km" as A
+
+D -> F : remplit titre, quantité, heure limite (+ photo)
+F -> GW : POST /api/donations (multipart, JWT)
+GW -> GW : vérifie JWT + rate-limit
+GW -> DC : requête + X-User-Id
+DC -> DS : create(request, donorId)
+opt photo présente
+  DS -> MI : putObject(photo redimensionnée)
+end
+DS -> MS : findRecipients(location, 5 km)
+MS -> RG : GEOSEARCH associations ACTIVE
+RG --> MS : recipientIds
+group transaction
+  DS -> DB : INSERT donation (AVAILABLE)
+  DS -> DB : INSERT outbox_event (donation.created + recipientIds)
+end
+DS --> DC : DonationResponse
+DC --> F : 201 Created
+F --> D : « Don publié »
+
+== Publication asynchrone (toutes les 500 ms) ==
+OR -> DB : SELECT événements non publiés
+OR -> K : send(key = donationId, event)
+K --> OR : ack
+OR -> DB : UPDATE published_at
+
+K -> NS : consomme donation.created
+NS -> NDB : eventId déjà traité ?
+alt nouvel événement
+  NS -> NDB : INSERT notifications + processed_event
+  NS -> A : WebSocket /user/queue/notifications\n« Nouveau don à 800 m »
+  NS -> A : WebSocket /topic/donations (pin sur la carte)
+else doublon
+  NS -> NS : ignore
+end
+
+note over D, A
+  Objectif : moins de 2 secondes entre la publication
+  et la réception de la notification.
+end note
+@enduml

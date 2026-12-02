@@ -1,0 +1,103 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: core-service
+
+  datasource:
+    # currentSchema=core,public : les tables dans "core", PostGIS dans "public"
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${POSTGRES_DB:n3awen}?currentSchema=core,public
+    username: ${POSTGRES_USER:n3awen}
+    password: ${POSTGRES_PASSWORD:00000000}
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate          # le schéma est géré uniquement par Flyway
+    properties:
+      hibernate:
+        default_schema: core
+        jdbc:
+          time_zone: UTC
+
+  flyway:
+    schemas: core
+    default-schema: core
+    create-schemas: true
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer   # payload JSON venant de l'outbox
+      acks: all
+      properties:
+        enable.idempotence: true
+
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+
+  jackson:
+    time-zone: UTC          # Jackson 3 écrit déjà les dates en ISO 8601 (texte) par défaut
+
+# ---- Paramètres métier N3awen (voir N3awenProperties) ----
+n3awen:
+  jwt:
+    # préfixe file: ou classpath: ; en local, les clés sont dans keys/ à la racine du dépôt
+    public-key: ${JWT_PUBLIC_KEY:file:../keys/public.pem}
+    private-key: ${JWT_PRIVATE_KEY:file:../keys/private.pem}
+    access-token-ttl: 15m
+    refresh-token-ttl: 7d
+  reservation:
+    ttl: 15m
+    max-active-per-association: 3
+  matching:
+    default-radius-km: 5
+    widened-radius-km: 10
+    widen-after: 10m
+  impact:
+    meals-per-kg: 2
+    co2-per-kg: 2.5
+  points:
+    donor-per-kg: 10
+    association-per-kg: 5
+  penalty:
+    no-show-threshold: 3
+    window: 30d
+    points: 20
+    block-duration: 24h
+  minio:
+    endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
+    access-key: ${MINIO_ROOT_USER:n3awen}
+    secret-key: ${MINIO_ROOT_PASSWORD:changeme-min-8-caracteres}
+    photos-bucket: donation-photos
+    documents-bucket: association-documents   # bucket privé
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info, metrics, prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  tracing:
+    sampling:
+      probability: 1.0
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+logging:
+  pattern:
+    level: "%5p [${spring.application.name:},%X{traceId:-},%X{spanId:-}]"

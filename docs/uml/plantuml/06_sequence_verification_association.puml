@@ -1,0 +1,61 @@
+@startuml 06_sequence_verification_association
+!include _style.iuml
+title N3awen — Séquence : inscription et vérification d'une association
+autonumber
+
+actor "Association" as A
+participant "Frontend" as F
+participant "core-service" as CS
+database "PostgreSQL\n(core)" as DB
+database "MinIO\n(bucket privé)" as MI
+queue "Kafka" as K
+participant "notification-service" as NS
+actor "Admin" as AD
+
+A -> F : formulaire d'inscription
+F -> CS : POST /api/auth/register (type = ASSOCIATION)
+CS -> DB : INSERT user (status = PENDING)
+CS -> A : email avec lien de confirmation
+A -> CS : clique le lien → email confirmé
+
+A -> F : dépose le dossier (récépissé, responsable, adresse)
+F -> CS : POST /api/associations/me/verification (multipart)
+CS -> DB : numéro de récépissé déjà utilisé ?
+alt déjà utilisé
+  CS --> F : 409 REGISTRATION_NUMBER_TAKEN
+else libre
+  CS -> MI : putObject(scan du récépissé)
+  CS -> DB : INSERT association_profile (PENDING)
+  CS --> F : 201 « Dossier en cours de vérification (48 h) »
+end
+
+note over A, CS
+  Tant que le dossier n'est pas approuvé :
+  pas de carte des dons, pas de notification,
+  pas de réservation (403).
+end note
+
+AD -> F : ouvre « Associations à valider »
+F -> CS : GET /api/admin/associations?status=PENDING
+CS --> F : liste des dossiers
+AD -> F : ouvre un dossier
+F -> CS : URL signée du document (5 min)
+CS -> MI : presignedGetObject
+AD -> AD : vérifie le récépissé,\ncontre-appel au responsable
+
+alt dossier conforme
+  AD -> F : Approuver
+  F -> CS : PATCH /api/admin/associations/{id}/verification\n{ decision: APPROVED }
+  CS -> DB : profile → APPROVED, user → ACTIVE, journal admin
+  CS -> DB : ajoute l'association dans Redis Geo
+else dossier incomplet
+  AD -> F : Demander un complément (motif)
+  CS -> DB : profile → MORE_INFO
+else dossier refusé
+  AD -> F : Refuser (motif)
+  CS -> DB : profile → REJECTED, user → REJECTED
+end
+CS -> K : association.verified (via outbox)
+K -> NS : consomme
+NS -> A : notification + email avec la décision
+@enduml

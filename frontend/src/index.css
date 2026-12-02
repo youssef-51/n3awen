@@ -1,0 +1,14 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-brand: #16a34a;
+  --color-brand-dark: #15803d;
+}
+
+html[dir='rtl'] body {
+  font-family: 'Noto Sans Arabic', system-ui, sans-serif;
+}
+
+body {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}

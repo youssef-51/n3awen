@@ -1,0 +1,31 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      server:
+        webflux:            # préfixe de Spring Cloud Gateway 5.x
+          routes:
+            - id: notifications-ws
+              uri: ws://${NOTIFICATION_HOST:localhost}:8082
+              predicates:
+                - Path=/ws/**
+            - id: notifications-api
+              uri: http://${NOTIFICATION_HOST:localhost}:8082
+              predicates:
+                - Path=/api/notifications/**
+            - id: core-api
+              uri: http://${CORE_HOST:localhost}:8081
+              predicates:
+                - Path=/api/**, /.well-known/**
+          default-filters:
+            - DedupeResponseHeader=Access-Control-Allow-Origin
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

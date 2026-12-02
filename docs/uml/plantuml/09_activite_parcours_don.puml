@@ -1,0 +1,48 @@
+@startuml 09_activite_parcours_don
+!include _style.iuml
+title N3awen — Diagramme d'activité : parcours complet d'un don
+
+|Donateur|
+start
+:Publier un don\n(titre, quantité, heure limite);
+|Système|
+:Enregistrer le don (AVAILABLE);
+:Calculer les associations ACTIVE à moins de 5 km;
+:Notifier en temps réel (< 2 s);
+|Association|
+if (Intéressée ?) then (oui)
+  :Réserver (2 clics);
+  |Système|
+  if (Don encore disponible ?) then (oui)
+    :Bloquer le don (RESERVED)\nDémarrer le TTL;
+    :Notifier le donateur;
+    |Association|
+    :Se déplacer chez le donateur;
+    if (Arrivée avant la fin du TTL ?) then (oui)
+      :Présenter le QR code;
+      |Donateur|
+      :Scanner le QR ou saisir le code;
+      |Système|
+      :Don COLLECTED;
+      :Créditer les points\nMettre à jour les dashboards;
+      stop
+    else (non)
+      |Système|
+      :Libérer le don (AVAILABLE);
+      :Pénalité si non-collectes répétées;
+      :Notifier les deux parties;
+    endif
+  else (non)
+    :Répondre 409 « déjà réservé »;
+  endif
+else (non)
+endif
+|Système|
+if (Heure limite dépassée ?) then (oui)
+  :Don EXPIRED;
+  stop
+else (non)
+  :Le don reste visible sur la carte;
+  stop
+endif
+@enduml

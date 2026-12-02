@@ -1,0 +1,71 @@
+@startuml 04_sequence_reservation_collecte
+!include _style.iuml
+title N3awen — Séquence : réservation puis collecte par QR code
+autonumber
+
+actor "Association" as A
+actor "Donateur" as D
+participant "Frontend" as F
+participant "api-gateway" as GW
+box "core-service" #F7FBF9
+  participant "ReservationService" as RS
+  participant "DonationService" as DS
+  participant "PointsService" as PS
+end box
+database "PostgreSQL\n(core)" as DB
+queue "Kafka" as K
+participant "notification-service" as NS
+
+== Réservation ==
+A -> F : clique « Réserver »
+F -> GW : POST /api/donations/{id}/reservations\nIdempotency-Key: uuid
+GW -> RS : reserve(donationId, associationId, key)
+RS -> DB : réservation avec cette clé ?
+alt clé déjà utilisée
+  RS --> F : 200 même réservation (idempotence)
+else nouvelle demande
+  RS -> RS : vérifie compte ACTIVE,\n< 3 réservations, pas bloqué
+  group transaction
+    RS -> DS : markReservedIfAvailable(id)
+    DS -> DB : UPDATE donation SET status='RESERVED'\nWHERE id=? AND status='AVAILABLE'
+    alt 0 ligne modifiée
+      DS --> RS : déjà réservé
+      RS --> F : 409 DONATION_NOT_AVAILABLE
+    else 1 ligne modifiée
+      RS -> DB : INSERT reservation (ACTIVE, expiresAt, hash du code)
+      RS -> DB : INSERT outbox (donation.reserved)
+      RS --> F : 201 reservation + code 6 chiffres + QR
+    end
+  end
+end
+DB -> K : (OutboxRelay) donation.reserved
+K -> NS : consomme
+NS -> D : WebSocket « Votre don a été réservé »
+NS -> F : /topic/donations : retire le pin des cartes
+F -> A : compte à rebours 15:00 + QR code
+
+== Collecte sur place ==
+A -> D : présente le QR code
+D -> F : scanne le QR (caméra)
+F -> GW : POST /api/reservations/{id}/collect { qrToken }
+GW -> RS : collect(reservationId, donorId, token)
+RS -> RS : réservation ACTIVE, non expirée,\ncode valide, < 5 essais ?
+alt code invalide
+  RS -> DB : failedAttempts + 1
+  RS --> F : 422 INVALID_PICKUP_CODE
+else code valide
+  group transaction
+    RS -> DB : reservation → COLLECTED
+    RS -> DS : markCollected(id)
+    DS -> DB : donation → COLLECTED
+    RS -> PS : credit(donor : poids × 10, association : poids × 5)
+    PS -> DB : INSERT point_history, UPDATE users
+    RS -> DB : INSERT outbox (donation.collected)
+  end
+  RS --> F : 200 « Collecte confirmée »
+end
+DB -> K : (OutboxRelay) donation.collected
+K -> NS : consomme
+NS -> A : « +25 points »
+NS -> D : « +50 points »
+@enduml

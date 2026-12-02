@@ -1,0 +1,70 @@
+# Contrat des événements Kafka
+
+Les services sont indépendants : **chacun a sa propre copie** des classes d'événements.
+- core-service (producteur) : `ma.n3awen.core.shared.event`
+- notification-service (consommateur) : `ma.n3awen.notification.event`
+
+Ce dossier est la **référence**. Le vrai contrat est le JSON qui passe dans Kafka, pas les classes Java.
+Le détail formel est dans [`asyncapi.yaml`](asyncapi.yaml) (AsyncAPI = l'équivalent d'OpenAPI pour Kafka).
+
+## Règles d'évolution
+
+1. **Ajouter** un champ : autorisé, sans changer la version. Le consommateur l'ignore tant qu'il ne l'utilise pas (`@JsonIgnoreProperties(ignoreUnknown = true)`).
+2. **Renommer ou supprimer** un champ, ou changer son type : interdit dans la version actuelle. Créer une version 2 (`version: 2` dans l'enveloppe) ; le producteur publie les deux versions le temps que le consommateur soit mis à jour.
+3. Toute modification passe par une **pull request qui modifie ce dossier ET les deux copies** des classes. Le relecteur vérifie que les trois concordent.
+4. Aucune donnée personnelle sensible dans les événements (ni email, ni téléphone).
+
+## Enveloppe (commune à tous les événements)
+
+```json
+{
+  "eventId": "7b0f7c1e-3b7a-4a4c-9d8e-2f3c1a9b6e11",
+  "type": "donation.reserved",
+  "version": 1,
+  "occurredAt": "2026-12-14T10:15:30Z",
+  "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+  "data": { }
+}
+```
+
+- Clé Kafka : l'identifiant du don (ou de l'association pour `association.*`), pour garder l'ordre des événements d'un même don.
+- `eventId` : sert à l'idempotence (table `processed_events` de notification-service).
+- Dates en UTC, format ISO 8601.
+
+## Topics
+
+| Topic | Publié quand | Champs de `data` | Notifié à |
+|---|---|---|---|
+| `donation.created` | un don est publié | donationId, donorId, title, type, weightKg, expireAt, lat, lng, recipientIds | associations proches (`recipientIds`) |
+| `donation.widened` | personne n'a réservé, rayon élargi | donationId, radiusKm, recipientIds | nouvelles associations |
+| `donation.reserved` | une association réserve | donationId, reservationId, donorId, associationId, expiresAt | donateur |
+| `donation.released` | la réservation expire sans collecte | donationId, reservationId, donorId, associationId, noShowCount | donateur, association |
+| `donation.collected` | le code de collecte est validé | donationId, reservationId, donorId, associationId, weightKg, pointsDonor, pointsAssociation | donateur, association |
+| `donation.expired` | l'heure limite est dépassée sans collecte | donationId, donorId | donateur |
+| `donation.cancelled` | le donateur ou l'association annule | donationId, donorId, associationId, cancelledBy | l'autre partie |
+| `association.verified` | l'admin traite une demande | associationId, decision (APPROVED, REJECTED, MORE_INFO), reason | association |
+| `association.blocked` | 3 non-collectes dans la fenêtre | associationId, blockedUntil, penaltyPoints | association |
+
+## Exemple complet : `donation.reserved`
+
+```json
+{
+  "eventId": "7b0f7c1e-3b7a-4a4c-9d8e-2f3c1a9b6e11",
+  "type": "donation.reserved",
+  "version": 1,
+  "occurredAt": "2026-12-14T10:15:30Z",
+  "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+  "data": {
+    "donationId": "00000000-0000-0000-0000-000000001001",
+    "reservationId": "5d1c2b3a-0000-4000-8000-000000000001",
+    "donorId": "00000000-0000-0000-0000-000000000102",
+    "associationId": "00000000-0000-0000-0000-000000000201",
+    "expiresAt": "2026-12-14T10:30:30Z"
+  }
+}
+```
+
+## Vérifier le contrat dans les tests
+
+- core-service : un test sérialise chaque événement et compare le JSON aux exemples de ce dossier.
+- notification-service : un test lit les exemples JSON (copiés dans `src/test/resources/events/`) et vérifie qu'ils se désérialisent correctement.

@@ -1,0 +1,14 @@
+{
+  "eventId": "7b0f7c1e-3b7a-4a4c-9d8e-2f3c1a9b6e11",
+  "type": "donation.reserved",
+  "version": 1,
+  "occurredAt": "2026-12-14T10:15:30Z",
+  "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+  "data": {
+    "donationId": "00000000-0000-0000-0000-000000001001",
+    "reservationId": "5d1c2b3a-0000-4000-8000-000000000001",
+    "donorId": "00000000-0000-0000-0000-000000000102",
+    "associationId": "00000000-0000-0000-0000-000000000201",
+    "expiresAt": "2026-12-14T10:30:30Z"
+  }
+}

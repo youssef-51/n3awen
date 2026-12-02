@@ -1,0 +1,219 @@
+@startuml 02_classes_domaine
+!include _style.iuml
+title N3awen — Diagramme de classes (modèle du domaine)
+hide empty methods
+
+package "core-service" {
+
+  enum UserType {
+    DONOR
+    ASSOCIATION
+    ADMIN
+  }
+
+  enum AccountStatus {
+    PENDING
+    ACTIVE
+    REJECTED
+    SUSPENDED
+    BANNED
+    DELETED
+  }
+
+  class User {
+    - id : UUID
+    - type : UserType
+    - status : AccountStatus
+    - name : String
+    - email : String
+    - phone : String
+    - passwordHash : String
+    - quartier : String
+    - address : String
+    - location : Point
+    - points : int
+    - totalKg : BigDecimal
+    - blockedUntil : Instant
+    - locale : String
+    - createdAt : Instant
+    + canReserve() : boolean
+  }
+
+  enum VerificationStatus {
+    PENDING
+    MORE_INFO
+    APPROVED
+    REJECTED
+  }
+
+  class AssociationProfile {
+    - legalName : String
+    - registrationNumber : String {unique}
+    - registrationDate : LocalDate
+    - documentKey : String
+    - managerName : String
+    - managerPhone : String
+    - verificationStatus : VerificationStatus
+    - rejectionReason : String
+    - reviewedAt : Instant
+    + approve(admin : User)
+    + reject(admin : User, reason : String)
+  }
+
+  enum DonationType {
+    PLAT
+    PAIN
+    FRUIT
+    PACK
+    AUTRE
+  }
+
+  enum Storage {
+    CHAUD
+    FROID
+    AMBIANT
+  }
+
+  enum DonationStatus {
+    AVAILABLE
+    RESERVED
+    COLLECTED
+    EXPIRED
+    CANCELLED
+    HIDDEN
+  }
+
+  class Donation {
+    - id : UUID
+    - title : String
+    - description : String
+    - type : DonationType
+    - quantity : int
+    - weightKg : BigDecimal
+    - storage : Storage
+    - allergens : List<String>
+    - photoKey : String
+    - location : Point
+    - expireAt : Instant
+    - status : DonationStatus
+    - radiusKm : int
+    - version : int
+    - createdAt : Instant
+    + isAvailable() : boolean
+    + markReserved()
+    + release()
+    + markCollected()
+    + expire()
+  }
+
+  enum ReservationStatus {
+    ACTIVE
+    COLLECTED
+    RELEASED
+    CANCELLED
+  }
+
+  class Reservation {
+    - id : UUID
+    - idempotencyKey : UUID {unique}
+    - status : ReservationStatus
+    - pickupCodeHash : String
+    - failedAttempts : int
+    - reservedAt : Instant
+    - expiresAt : Instant
+    - collectedAt : Instant
+    + {static} create(donation, association, ttl, code) : Reservation
+    + collect(code : String, now : Instant)
+    + release()
+    + isExpired(now : Instant) : boolean
+  }
+
+  class PointHistory {
+    - id : UUID
+    - points : int
+    - reason : PointReason
+    - createdAt : Instant
+  }
+
+  class Badge {
+    - code : String
+    - name : String
+    - thresholdKg : int
+  }
+
+  class UserBadge {
+    - earnedAt : Instant
+  }
+
+  class Report {
+    - id : UUID
+    - reason : String
+    - status : String
+    - createdAt : Instant
+  }
+
+  class RefreshToken {
+    - tokenHash : String
+    - expiresAt : Instant
+    - revoked : boolean
+  }
+
+  class OutboxEvent {
+    - id : UUID
+    - aggregateId : UUID
+    - topic : String
+    - payload : JSON
+    - createdAt : Instant
+    - publishedAt : Instant
+  }
+}
+
+package "notification-service" {
+  class Notification {
+    - id : UUID
+    - userId : UUID
+    - type : String
+    - title : String
+    - message : String
+    - donationId : UUID
+    - read : boolean
+    - createdAt : Instant
+  }
+
+  class ProcessedEvent {
+    - eventId : UUID
+    - processedAt : Instant
+  }
+}
+
+User "1" -- "0..1" AssociationProfile : possède >
+AssociationProfile --> VerificationStatus
+User --> UserType
+User --> AccountStatus
+User "1 donateur" -- "0..*" Donation : publie >
+Donation --> DonationType
+Donation --> Storage
+Donation --> DonationStatus
+Donation "1" -- "0..*" Reservation : historique >
+User "1 association" -- "0..*" Reservation : effectue >
+Reservation --> ReservationStatus
+User "1" -- "0..*" PointHistory
+PointHistory "0..*" -- "0..1" Donation
+User "1" -- "0..*" UserBadge
+UserBadge "0..*" -- "1" Badge
+User "1" -- "0..*" Report : signale >
+Report "0..*" -- "1" Donation
+User "1" -- "0..*" RefreshToken
+
+note bottom of Reservation
+  Une seule réservation ACTIVE par don
+  (index unique partiel en base).
+  expiresAt = reservedAt + TTL (15 min, 1 min en démo)
+end note
+
+note right of Notification
+  userId et donationId sont des références
+  logiques vers core-service (pas de clé étrangère :
+  bases séparées par service).
+end note
+@enduml

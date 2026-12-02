@@ -1,0 +1,34 @@
+# Caddy : HTTPS automatique (Let's Encrypt), routage vers les services, fichiers du frontend.
+# DOMAIN vient du .env (ex. n3awen.example.ma). En local : DOMAIN=localhost
+{$DOMAIN:localhost} {
+	encode gzip
+
+	# notification-service : WebSocket + historique des notifications
+	handle /ws* {
+		reverse_proxy notification-service:8082
+	}
+	handle /api/notifications* {
+		reverse_proxy notification-service:8082
+	}
+
+	# core-service : tout le reste de l'API
+	handle /api/* {
+		reverse_proxy core-service:8081
+	}
+	handle /.well-known/jwks.json {
+		reverse_proxy core-service:8081
+	}
+
+	# Frontend (PWA) : fichiers statiques, et index.html pour les routes React
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+	}
+}

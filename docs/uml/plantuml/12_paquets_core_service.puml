@@ -1,0 +1,76 @@
+@startuml 12_paquets_core_service
+!include _style.iuml
+title N3awen — Diagramme de paquets : core-service (monolithe modulaire)
+skinparam packageStyle folder
+skinparam package {
+  BackgroundColor #F7FBF9
+  BorderColor #0E7C5B
+}
+
+package "ma.n3awen.core" {
+  package "user" as U {
+    package "controller" as Uc {
+    }
+    package "service" as Us {
+    }
+    package "repository" as Ur {
+    }
+    package "entity" as Ue {
+    }
+    package "dto" as Ud {
+    }
+  }
+  package "donation" as D {
+  }
+  package "reservation" as R {
+  }
+  package "matching" as M {
+  }
+  package "gamification" as G {
+  }
+  package "moderation" as MO {
+  }
+  package "stats" as S {
+  }
+  package "shared" as SH {
+    package "security" as SHs {
+    }
+    package "event (outbox)" as SHe {
+    }
+    package "exception" as SHx {
+    }
+    package "config" as SHc {
+    }
+  }
+}
+
+Uc ..> Us
+Uc ..> Ud
+Us ..> Ur
+Ur ..> Ue
+
+R ..> D : DonationService
+R ..> G : PointsService
+R ..> U : UserService
+D ..> M : MatchingService
+MO ..> D
+MO ..> U
+S ..> D
+S ..> G
+
+D ..> SH
+R ..> SH
+U ..> SH
+G ..> SH
+
+note right of R
+  Chaque module (donation, reservation…)
+  a la même structure que « user » :
+  controller / service / repository / entity / dto.
+
+  Règles vérifiées par ArchUnit en CI :
+  - controller → service uniquement
+  - aucun accès au repository d'un autre module
+  - les controllers renvoient des DTO
+end note
+@enduml

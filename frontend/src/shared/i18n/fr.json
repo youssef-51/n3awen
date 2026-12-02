@@ -1,0 +1,10 @@
+{
+  "app": {
+    "title": "N3awen",
+    "tagline": "Donnez vos surplus alimentaires aux associations de Marrakech, en temps réel."
+  },
+  "auth": {
+    "login": "Se connecter",
+    "register": "Créer un compte"
+  }
+}

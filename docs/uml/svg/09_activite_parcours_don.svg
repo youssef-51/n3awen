@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" contentScriptType="application/ecmascript" contentStyleType="text/css" height="1191px" preserveAspectRatio="none" style="width:1734px;height:1191px;" version="1.1" viewBox="0 0 1734 1191" width="1734px" zoomAndPan="magnify"><defs/><g><text fill="#0E7C5B" font-family="Arial" font-size="18" font-weight="bold" lengthAdjust="spacingAndGlyphs" textLength="534" x="599.25" y="27.4375">N3awen — Diagramme d'activité : parcours complet d'un don</text><ellipse cx="407.5" cy="59.1445" fill="#000000" rx="10" ry="10" style="stroke: none; stroke-width: 1.0;"/><rect fill="#F2FAF7" height="51.459" rx="12.5" ry="12.5" style="stroke: #0E7C5B; stroke-width: 1.5;" width="193" x="311" y="89.1445"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="91" x="321" y="111.7383">Publier un don</text><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="173" x="321" y="127.4678">(titre, quantité, heure limite)</text><rect fill="#F2FAF7" height="35.7295" rx="12.5" ry="12.5" style="stroke: #0E7C5B; stroke-width: 1.5;" width="214" x="20" y="758.8237"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="194" x="30" y="781.4175">Scanner le QR ou saisir le code</text><rect fill="#F2FAF7" height="35.7295" rx="12.5" ry="12.5" style="stroke: #0E7C5B; stroke-width: 1.5;" width="216" x="814.5" y="160.6035"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="196" x="824.5" y="183.1973">Enregistrer le don (AVAILABLE)</text><rect fill="#F2FAF7" height="35.7295" rx="12.5" ry="12.5" style="stroke: #0E7C5B; stroke-width: 1.5;" width="330" x="757.5" y="216.333"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="310" x="767.5" y="238.9268">Calculer les associations ACTIVE à moins de 5 km</text><rect fill="#F2FAF7" height="35.7295" rx="12.5" ry="12.5" style="stroke: #0E7C5B; stroke-width: 1.5;" width="202" x="821.5" y="272.0625"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="182" x="831.5" y="294.6563">Notifier en temps réel (&lt; 2 s)</text><polygon fill="#FFF7E6" points="846.5,432.1763,998.5,432.1763,1010.5,444.1763,998.5,456.1763,846.5,456.1763,834.5,444.1763,846.5,432.1763" style="stroke: #F59E0B; stroke-width: 1.5;"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="152" x="846.5" y="448.9053">Don encore disponible ?</text><text fill="#4A5568" font-family="Arial" font-size="11" lengthAdjust="spacingAndGlyphs" textLength="17" x="817.5" y="441.5229">oui</text><text fill="#4A5568" font-family="Arial" font-size="11" lengthAdjust="spacingAndGlyphs" textLength="21" x="1010.5" y="441.5229">non</text><rect fill="#F2FAF7" height="51.459" rx="12.5" ry="12.5" style="stroke: #0E7C5B; stroke-width: 1.5;" width="192" x="639" y="476.1763"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="172" x="649" y="498.77">Bloquer le don (RESERVED)</text><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="100" x="649" y="514.4995">Démarrer le TTL</text><rect fill="#F2FAF7" height="35.7295" rx="12.5" ry="12.5" style="stroke: #0E7C5B; stroke-width: 1.5;" width="141" x="664.5" y="547.6353"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="121" x="674.5" y="570.229">Notifier le donateur</text><rect fill="#F2FAF7" height="35.7295" rx="12.5" ry="12.5" style="stroke: #0E7C5B; stroke-width: 1.5;" width="126" x="550.5" y="814.5532"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="106" x="560.5" y="837.147">Don COLLECTED</text><rect fill="#F2FAF7" height="51.459" rx="12.5" ry="12.5" style="stroke: #0E7C5B; stroke-width: 1.5;" width="199" x="514" y="870.2827"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="115" x="524" y="892.8765">Créditer les points</text><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="179" x="524" y="908.606">Mettre à jour les dashboards</text><ellipse cx="613.5" cy="952.7417" fill="#FFFFFF" rx="11" ry="11" style="stroke: #000000; stroke-width: 1.0;"/><ellipse cx="613.5" cy="952.7417" fill="#000000" rx="6" ry="6" style="stroke: #7F7F7F; stroke-width: 1.0;"/><rect fill="#F2FAF7" height="35.7295" rx="12.5" ry="12.5" style="stroke: #0E7C5B; stroke-width: 1.5;" width="191" x="761" y="703.0942"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="171" x="771" y="725.688">Libérer le don (AVAILABLE)</text><rect fill="#F2FAF7" height="35.7295" rx="12.5" ry="12.5" style="stroke: #0E7C5B; stroke-width: 1.5;" width="232" x="740.5" y="758.8237"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="212" x="750.5" y="781.4175">Pénalité si non-collectes répétées</text><rect fill="#F2FAF7" height="35.7295" rx="12.5" ry="12.5" style="stroke: #0E7C5B; stroke-width: 1.5;" width="169" x="772" y="814.5532"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="149" x="782" y="837.147">Notifier les deux parties</text><rect fill="#F2FAF7" height="35.7295" rx="12.5" ry="12.5" style="stroke: #0E7C5B; stroke-width: 1.5;" width="215" x="1002.5" y="476.1763"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="195" x="1012.5" y="498.77">Répondre 409 « déjà réservé »</text><polygon fill="#FFF7E6" points="922.5,973.7417,934.5,985.7417,922.5,997.7417,910.5,985.7417,922.5,973.7417" style="stroke: #F59E0B; stroke-width: 1.5;"/><polygon fill="#FFF7E6" points="847,1061.7417,998,1061.7417,1010,1073.7417,998,1085.7417,847,1085.7417,835,1073.7417,847,1061.7417" style="stroke: #F59E0B; stroke-width: 1.5;"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="151" x="847" y="1078.4707">Heure limite dépassée ?</text><text fill="#4A5568" font-family="Arial" font-size="11" lengthAdjust="spacingAndGlyphs" textLength="17" x="818" y="1071.0884">oui</text><text fill="#4A5568" font-family="Arial" font-size="11" lengthAdjust="spacingAndGlyphs" textLength="21" x="1010" y="1071.0884">non</text><rect fill="#F2FAF7" height="35.7295" rx="12.5" ry="12.5" style="stroke: #0E7C5B; stroke-width: 1.5;" width="102" x="774" y="1095.7417"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="82" x="784" y="1118.3354">Don EXPIRED</text><ellipse cx="825" cy="1162.4712" fill="#FFFFFF" rx="11" ry="11" style="stroke: #000000; stroke-width: 1.0;"/><ellipse cx="825" cy="1162.4712" fill="#000000" rx="6" ry="6" style="stroke: #7F7F7F; stroke-width: 1.0;"/><rect fill="#F2FAF7" height="35.7295" rx="12.5" ry="12.5" style="stroke: #0E7C5B; stroke-width: 1.5;" width="215" x="912.5" y="1095.7417"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="195" x="922.5" y="1118.3354">Le don reste visible sur la carte</text><ellipse cx="1020" cy="1162.4712" fill="#FFFFFF" rx="11" ry="11" style="stroke: #000000; stroke-width: 1.0;"/><ellipse cx="1020" cy="1162.4712" fill="#000000" rx="6" ry="6" style="stroke: #7F7F7F; stroke-width: 1.0;"/><rect fill="#F2FAF7" height="35.7295" rx="12.5" ry="12.5" style="stroke: #0E7C5B; stroke-width: 1.5;" width="129" x="1548.5" y="376.4468"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="109" x="1558.5" y="399.0405">Réserver (2 clics)</text><rect fill="#F2FAF7" height="35.7295" rx="12.5" ry="12.5" style="stroke: #0E7C5B; stroke-width: 1.5;" width="203" x="1324" y="603.3647"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="183" x="1334" y="625.9585">Se déplacer chez le donateur</text><polygon fill="#FFF7E6" points="1338.5,659.0942,1512.5,659.0942,1524.5,671.0942,1512.5,683.0942,1338.5,683.0942,1326.5,671.0942,1338.5,659.0942" style="stroke: #F59E0B; stroke-width: 1.5;"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="174" x="1338.5" y="675.8232">Arrivée avant la fin du TTL ?</text><text fill="#4A5568" font-family="Arial" font-size="11" lengthAdjust="spacingAndGlyphs" textLength="17" x="1309.5" y="668.4409">oui</text><text fill="#4A5568" font-family="Arial" font-size="11" lengthAdjust="spacingAndGlyphs" textLength="21" x="1524.5" y="668.4409">non</text><rect fill="#F2FAF7" height="35.7295" rx="12.5" ry="12.5" style="stroke: #0E7C5B; stroke-width: 1.5;" width="153" x="1227.5" y="703.0942"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="133" x="1237.5" y="725.688">Présenter le QR code</text><polygon fill="#FFF7E6" points="1574.5,327.792,1651.5,327.792,1663.5,339.792,1651.5,351.792,1574.5,351.792,1562.5,339.792,1574.5,327.792" style="stroke: #F59E0B; stroke-width: 1.5;"/><text fill="#4A5568" font-family="Arial" font-size="11" lengthAdjust="spacingAndGlyphs" textLength="17" x="1617" y="362.4482">oui</text><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="77" x="1574.5" y="344.521">Intéressée ?</text><text fill="#4A5568" font-family="Arial" font-size="11" lengthAdjust="spacingAndGlyphs" textLength="21" x="1663.5" y="337.1387">non</text><polygon fill="#FFF7E6" points="1613,1017.7417,1625,1029.7417,1613,1041.7417,1601,1029.7417,1613,1017.7417" style="stroke: #F59E0B; stroke-width: 1.5;"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="407.5" x2="407.5" y1="69.1445" y2="89.1445"/><polygon fill="#4A5568" points="403.5,79.1445,407.5,89.1445,411.5,79.1445,407.5,83.1445" style="stroke: #4A5568; stroke-width: 1.0;"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="922.5" x2="922.5" y1="196.333" y2="216.333"/><polygon fill="#4A5568" points="918.5,206.333,922.5,216.333,926.5,206.333,922.5,210.333" style="stroke: #4A5568; stroke-width: 1.0;"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="922.5" x2="922.5" y1="252.0625" y2="272.0625"/><polygon fill="#4A5568" points="918.5,262.0625,922.5,272.0625,926.5,262.0625,922.5,266.0625" style="stroke: #4A5568; stroke-width: 1.0;"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="735" x2="735" y1="527.6353" y2="547.6353"/><polygon fill="#4A5568" points="731,537.6353,735,547.6353,739,537.6353,735,541.6353" style="stroke: #4A5568; stroke-width: 1.0;"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="613.5" x2="613.5" y1="850.2827" y2="870.2827"/><polygon fill="#4A5568" points="609.5,860.2827,613.5,870.2827,617.5,860.2827,613.5,864.2827" style="stroke: #4A5568; stroke-width: 1.0;"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="613.5" x2="613.5" y1="921.7417" y2="941.7417"/><polygon fill="#4A5568" points="609.5,931.7417,613.5,941.7417,617.5,931.7417,613.5,935.7417" style="stroke: #4A5568; stroke-width: 1.0;"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="856.5" x2="856.5" y1="738.8237" y2="758.8237"/><polygon fill="#4A5568" points="852.5,748.8237,856.5,758.8237,860.5,748.8237,856.5,752.8237" style="stroke: #4A5568; stroke-width: 1.0;"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="856.5" x2="856.5" y1="794.5532" y2="814.5532"/><polygon fill="#4A5568" points="852.5,804.5532,856.5,814.5532,860.5,804.5532,856.5,808.5532" style="stroke: #4A5568; stroke-width: 1.0;"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="834.5" x2="735" y1="444.1763" y2="444.1763"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="735" x2="735" y1="444.1763" y2="476.1763"/><polygon fill="#4A5568" points="731,466.1763,735,476.1763,739,466.1763,735,470.1763" style="stroke: #4A5568; stroke-width: 1.0;"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="1010.5" x2="1110" y1="444.1763" y2="444.1763"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="1110" x2="1110" y1="444.1763" y2="476.1763"/><polygon fill="#4A5568" points="1106,466.1763,1110,476.1763,1114,466.1763,1110,470.1763" style="stroke: #4A5568; stroke-width: 1.0;"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="1110" x2="1110" y1="511.9058" y2="985.7417"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="1110" x2="934.5" y1="985.7417" y2="985.7417"/><polygon fill="#4A5568" points="944.5,981.7417,934.5,985.7417,944.5,989.7417,940.5,985.7417" style="stroke: #4A5568; stroke-width: 1.0;"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="825" x2="825" y1="1131.4712" y2="1151.4712"/><polygon fill="#4A5568" points="821,1141.4712,825,1151.4712,829,1141.4712,825,1145.4712" style="stroke: #4A5568; stroke-width: 1.0;"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="1020" x2="1020" y1="1131.4712" y2="1151.4712"/><polygon fill="#4A5568" points="1016,1141.4712,1020,1151.4712,1024,1141.4712,1020,1145.4712" style="stroke: #4A5568; stroke-width: 1.0;"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="835" x2="825" y1="1073.7417" y2="1073.7417"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="825" x2="825" y1="1073.7417" y2="1095.7417"/><polygon fill="#4A5568" points="821,1085.7417,825,1095.7417,829,1085.7417,825,1089.7417" style="stroke: #4A5568; stroke-width: 1.0;"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="1010" x2="1020" y1="1073.7417" y2="1073.7417"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="1020" x2="1020" y1="1073.7417" y2="1095.7417"/><polygon fill="#4A5568" points="1016,1085.7417,1020,1095.7417,1024,1085.7417,1020,1089.7417" style="stroke: #4A5568; stroke-width: 1.0;"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="1326.5" x2="1304" y1="671.0942" y2="671.0942"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="1304" x2="1304" y1="671.0942" y2="703.0942"/><polygon fill="#4A5568" points="1300,693.0942,1304,703.0942,1308,693.0942,1304,697.0942" style="stroke: #4A5568; stroke-width: 1.0;"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="1425.5" x2="1425.5" y1="639.0942" y2="659.0942"/><polygon fill="#4A5568" points="1421.5,649.0942,1425.5,659.0942,1429.5,649.0942,1425.5,653.0942" style="stroke: #4A5568; stroke-width: 1.0;"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="1613" x2="1613" y1="351.792" y2="376.4468"/><polygon fill="#4A5568" points="1609,366.4468,1613,376.4468,1617,366.4468,1613,370.4468" style="stroke: #4A5568; stroke-width: 1.0;"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="1663.5" x2="1698.5" y1="339.792" y2="339.792"/><polygon fill="#4A5568" points="1694.5,685.0942,1698.5,695.0942,1702.5,685.0942,1698.5,689.0942" style="stroke: #4A5568; stroke-width: 1.5;"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="1698.5" x2="1698.5" y1="339.792" y2="1029.7417"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="1698.5" x2="1625" y1="1029.7417" y2="1029.7417"/><polygon fill="#4A5568" points="1635,1025.7417,1625,1029.7417,1635,1033.7417,1631,1029.7417" style="stroke: #4A5568; stroke-width: 1.0;"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="407.5" x2="407.5" y1="140.6035" y2="145.6035"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="407.5" x2="922.5" y1="145.6035" y2="145.6035"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="922.5" x2="922.5" y1="145.6035" y2="160.6035"/><polygon fill="#4A5568" points="918.5,150.6035,922.5,160.6035,926.5,150.6035,922.5,154.6035" style="stroke: #4A5568; stroke-width: 1.0;"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="735" x2="735" y1="583.3647" y2="588.3647"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="735" x2="1425.5" y1="588.3647" y2="588.3647"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="1425.5" x2="1425.5" y1="588.3647" y2="603.3647"/><polygon fill="#4A5568" points="1421.5,593.3647,1425.5,603.3647,1429.5,593.3647,1425.5,597.3647" style="stroke: #4A5568; stroke-width: 1.0;"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="1304" x2="1304" y1="738.8237" y2="743.8237"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="1304" x2="127" y1="743.8237" y2="743.8237"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="127" x2="127" y1="743.8237" y2="758.8237"/><polygon fill="#4A5568" points="123,748.8237,127,758.8237,131,748.8237,127,752.8237" style="stroke: #4A5568; stroke-width: 1.0;"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="127" x2="127" y1="794.5532" y2="799.5532"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="127" x2="613.5" y1="799.5532" y2="799.5532"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="613.5" x2="613.5" y1="799.5532" y2="814.5532"/><polygon fill="#4A5568" points="609.5,804.5532,613.5,814.5532,617.5,804.5532,613.5,808.5532" style="stroke: #4A5568; stroke-width: 1.0;"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="1524.5" x2="1536.5" y1="671.0942" y2="671.0942"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="1536.5" x2="1536.5" y1="671.0942" y2="689.0942"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="1536.5" x2="856.5" y1="689.0942" y2="689.0942"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="856.5" x2="856.5" y1="689.0942" y2="703.0942"/><polygon fill="#4A5568" points="852.5,693.0942,856.5,703.0942,860.5,693.0942,856.5,697.0942" style="stroke: #4A5568; stroke-width: 1.0;"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="856.5" x2="856.5" y1="850.2827" y2="985.7417"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="856.5" x2="910.5" y1="985.7417" y2="985.7417"/><polygon fill="#4A5568" points="900.5,981.7417,910.5,985.7417,900.5,989.7417,904.5,985.7417" style="stroke: #4A5568; stroke-width: 1.0;"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="1613" x2="1613" y1="412.1763" y2="417.1763"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="1613" x2="922.5" y1="417.1763" y2="417.1763"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="922.5" x2="922.5" y1="417.1763" y2="432.1763"/><polygon fill="#4A5568" points="918.5,422.1763,922.5,432.1763,926.5,422.1763,922.5,426.1763" style="stroke: #4A5568; stroke-width: 1.0;"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="922.5" x2="922.5" y1="997.7417" y2="1005.4143"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="922.5" x2="1613" y1="1005.4143" y2="1005.4143"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="1613" x2="1613" y1="1005.4143" y2="1017.7417"/><polygon fill="#4A5568" points="1609,1007.7417,1613,1017.7417,1617,1007.7417,1613,1011.7417" style="stroke: #4A5568; stroke-width: 1.0;"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="922.5" x2="922.5" y1="307.792" y2="312.792"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="922.5" x2="1613" y1="312.792" y2="312.792"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="1613" x2="1613" y1="312.792" y2="327.792"/><polygon fill="#4A5568" points="1609,317.792,1613,327.792,1617,317.792,1613,321.792" style="stroke: #4A5568; stroke-width: 1.0;"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="1613" x2="1613" y1="1041.7417" y2="1046.7417"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="1613" x2="922.5" y1="1046.7417" y2="1046.7417"/><line style="stroke: #4A5568; stroke-width: 1.5;" x1="922.5" x2="922.5" y1="1046.7417" y2="1061.7417"/><polygon fill="#4A5568" points="918.5,1051.7417,922.5,1061.7417,926.5,1051.7417,922.5,1055.7417" style="stroke: #4A5568; stroke-width: 1.0;"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="57" x="244" y="46.0088">Donateur</text><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="53" x="838.75" y="46.0088">Système</text><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="71" x="1549.25" y="46.0088">Association</text><line style="stroke: #000000; stroke-width: 2.0;" x1="10" x2="10" y1="33.415" y2="1179.4712"/><line style="stroke: #000000; stroke-width: 2.0;" x1="509" x2="509" y1="33.415" y2="1179.4712"/><line style="stroke: #000000; stroke-width: 2.0;" x1="1222.5" x2="1222.5" y1="33.415" y2="1179.4712"/><line style="stroke: #000000; stroke-width: 2.0;" x1="1722.5" x2="1722.5" y1="33.415" y2="1179.4712"/><!--
+@startuml 09_activite_parcours_don
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam ArrowColor #4A5568
+skinparam ArrowFontColor #4A5568
+skinparam ArrowFontSize 11
+skinparam backgroundColor #FFFFFF
+skinparam titleFontSize 18
+skinparam titleFontStyle bold
+skinparam titleFontColor #0E7C5B
+skinparam noteBackgroundColor #FFF7E6
+skinparam noteBorderColor #F59E0B
+
+skinparam actor {
+  BorderColor #0E7C5B
+  BackgroundColor #E6F4EF
+}
+skinparam usecase {
+  BorderColor #0E7C5B
+  BackgroundColor #F2FAF7
+}
+skinparam class {
+  BorderColor #0E7C5B
+  BackgroundColor #F7FBF9
+  HeaderBackgroundColor #E6F4EF
+  AttributeFontSize 12
+}
+skinparam state {
+  BorderColor #0E7C5B
+  BackgroundColor #F2FAF7
+}
+skinparam activity {
+  BorderColor #0E7C5B
+  BackgroundColor #F2FAF7
+  DiamondBorderColor #F59E0B
+  DiamondBackgroundColor #FFF7E6
+}
+skinparam sequence {
+  LifeLineBorderColor #A0AEC0
+  ParticipantBorderColor #0E7C5B
+  ParticipantBackgroundColor #E6F4EF
+  ActorBorderColor #0E7C5B
+  ActorBackgroundColor #E6F4EF
+  BoxBorderColor #CBD5E0
+}
+skinparam component {
+  BorderColor #0E7C5B
+  BackgroundColor #F2FAF7
+}
+skinparam database {
+  BorderColor #4A5568
+  BackgroundColor #EDF2F7
+}
+skinparam queue {
+  BorderColor #F59E0B
+  BackgroundColor #FFF7E6
+}
+skinparam node {
+  BorderColor #4A5568
+  BackgroundColor #FAFAFA
+}
+skinparam package {
+  BorderColor #A0AEC0
+}
+skinparam artifact {
+  BorderColor #0E7C5B
+  BackgroundColor #F2FAF7
+}
+title N3awen — Diagramme d'activité : parcours complet d'un don
+
+|Donateur|
+start
+:Publier un don\n(titre, quantité, heure limite);
+|Système|
+:Enregistrer le don (AVAILABLE);
+:Calculer les associations ACTIVE à moins de 5 km;
+:Notifier en temps réel (< 2 s);
+|Association|
+if (Intéressée ?) then (oui)
+  :Réserver (2 clics);
+  |Système|
+  if (Don encore disponible ?) then (oui)
+    :Bloquer le don (RESERVED)\nDémarrer le TTL;
+    :Notifier le donateur;
+    |Association|
+    :Se déplacer chez le donateur;
+    if (Arrivée avant la fin du TTL ?) then (oui)
+      :Présenter le QR code;
+      |Donateur|
+      :Scanner le QR ou saisir le code;
+      |Système|
+      :Don COLLECTED;
+      :Créditer les points\nMettre à jour les dashboards;
+      stop
+    else (non)
+      |Système|
+      :Libérer le don (AVAILABLE);
+      :Pénalité si non-collectes répétées;
+      :Notifier les deux parties;
+    endif
+  else (non)
+    :Répondre 409 « déjà réservé »;
+  endif
+else (non)
+endif
+|Système|
+if (Heure limite dépassée ?) then (oui)
+  :Don EXPIRED;
+  stop
+else (non)
+  :Le don reste visible sur la carte;
+  stop
+endif
+@enduml
+
+PlantUML version 1.2019.06(Fri May 24 17:10:25 UTC 2019)
+(GPL source distribution)
+Java Runtime: OpenJDK Runtime Environment
+JVM: OpenJDK 64-Bit Server VM
+Java Version: 21.0.13.1+2-1-24.04.1-Ubuntu
+Operating System: Linux
+OS Version: 6.18.44-fc-v880
+Default Encoding: UTF-8
+Language: en
+Country: US
+--></g></svg>

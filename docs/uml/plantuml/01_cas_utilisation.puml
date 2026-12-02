@@ -1,0 +1,79 @@
+@startuml 01_cas_utilisation
+!include _style.iuml
+title N3awen — Diagramme de cas d'utilisation
+left to right direction
+
+actor "Visiteur" as V
+actor "Donateur\n(boulangerie, restaurant,\nsupermarché, hôtel)" as D
+actor "Association" as A
+actor "Admin" as AD
+actor "Système\n(tâches planifiées)" as SYS
+
+rectangle "Plateforme N3awen" {
+  usecase "Consulter la mission\net l'impact" as UC0
+  usecase "S'inscrire" as UC1
+  usecase "Confirmer son email" as UC1b
+  usecase "Se connecter" as UC2
+  usecase "Gérer son profil" as UC3
+
+  usecase "Publier un don" as UC4
+  usecase "Ajouter une photo" as UC4b
+  usecase "Modifier / annuler un don" as UC5
+  usecase "Confirmer la collecte\n(scan QR ou code)" as UC6
+
+  usecase "Déposer le dossier\nde vérification" as UC7
+  usecase "Voir les dons proches\n(carte, liste, filtres)" as UC8
+  usecase "Réserver un don" as UC9
+  usecase "Présenter le QR / code" as UC10
+  usecase "Annuler une réservation" as UC11
+
+  usecase "Recevoir des notifications\ntemps réel" as UC12
+  usecase "Consulter son dashboard\n(kg, repas, CO2, points)" as UC13
+  usecase "Signaler un don" as UC14
+
+  usecase "Vérifier les associations" as UC15
+  usecase "Modérer dons et comptes" as UC16
+  usecase "Consulter les statistiques" as UC17
+
+  usecase "Libérer les réservations\nexpirées" as UC18
+  usecase "Expirer les dons" as UC19
+}
+
+V --> UC0
+V --> UC1
+UC1 ..> UC1b : <<include>>
+
+D --> UC2
+D --> UC3
+D --> UC4
+UC4b ..> UC4 : <<extend>>
+D --> UC5
+D --> UC6
+D --> UC12
+D --> UC13
+
+A --> UC2
+A --> UC3
+A --> UC7
+A --> UC8
+A --> UC9
+A --> UC10
+A --> UC11
+A --> UC12
+A --> UC13
+A --> UC14
+
+AD --> UC2
+AD --> UC15
+AD --> UC16
+AD --> UC17
+
+SYS --> UC18
+SYS --> UC19
+
+note right of UC9
+  Seulement si le compte
+  association est ACTIVE
+  (dossier approuvé par l'admin)
+end note
+@enduml

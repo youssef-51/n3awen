@@ -1,0 +1,45 @@
+name: notification-service
+
+# Ne se déclenche que si notification-service (ou ce fichier) change.
+on:
+  push:
+    branches: [main]
+    paths: ['notification-service/**', '.github/workflows/notification-service.yml', '.github/workflows/_deploy-service.yml']
+  pull_request:
+    paths: ['notification-service/**', '.github/workflows/notification-service.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write   # nécessaire pour publier l'image sur GHCR
+
+concurrency:
+  group: notification-service-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build et tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: notification-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: notification-service/pom.xml
+      - run: mvn -B verify
+
+#  deliver:
+#    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+#   needs: build
+ #   uses: ./.github/workflows/_deploy-service.yml
+  #  with:
+   #   image: n3awen-notification
+    #  context: notification-service
+     # compose-service: notification-service
+   # secrets: inherit

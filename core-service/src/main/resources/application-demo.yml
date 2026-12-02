@@ -1,0 +1,11 @@
+# Profil de démonstration (soutenance) : TTL court + données de démo
+n3awen:
+  reservation:
+    ttl: 1m                 # le scénario 5 (libération) tient dans une démo de 5 minutes
+  matching:
+    widen-after: 2m
+
+spring:
+  flyway:
+    # ajoute les données de démo (comptes, associations validées, dons à Marrakech)
+    locations: classpath:db/migration, classpath:db/demo

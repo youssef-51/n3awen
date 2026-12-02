@@ -1,0 +1,18 @@
+package ma.n3awen.core.shared.event;
+
+/** Noms des topics Kafka. Doit rester identique à docs/events/ et à la copie de notification-service. */
+public final class Topics {
+
+    public static final String DONATION_CREATED = "donation.created";
+    public static final String DONATION_RESERVED = "donation.reserved";
+    public static final String DONATION_RELEASED = "donation.released";
+    public static final String DONATION_COLLECTED = "donation.collected";
+    public static final String DONATION_EXPIRED = "donation.expired";
+    public static final String DONATION_CANCELLED = "donation.cancelled";
+    public static final String DONATION_WIDENED = "donation.widened";
+    public static final String ASSOCIATION_VERIFIED = "association.verified";
+    public static final String ASSOCIATION_BLOCKED = "association.blocked";
+
+    private Topics() {
+    }
+}

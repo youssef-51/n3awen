@@ -1,0 +1,57 @@
+@startuml 11_deploiement
+!include _style.iuml
+title N3awen — Diagramme de déploiement (environnement de démo)
+
+node "Téléphone donateur" as P1 {
+  artifact "PWA N3awen" as A1
+}
+node "Téléphone association" as P2 {
+  artifact "PWA N3awen" as A2
+}
+node "Poste admin" as P3 {
+  artifact "Navigateur" as A3
+}
+
+cloud "GitHub" {
+  node "GitHub Actions" as CI
+  node "GitHub Container Registry" as GHCR
+}
+
+node "VPS de démo (4 Go RAM, Ubuntu)" as VPS {
+  node "Docker Engine / Compose" {
+    node "caddy" as CADDY {
+      artifact "fichiers statiques\nfrontend" as FE
+    }
+    node "api-gateway" as GW
+    node "core-service" as CS
+    node "notification-service" as NS
+    node "kafka (KRaft)" as K
+    database "postgres + postgis" as PG
+    database "redis" as R
+    database "minio" as MI
+  }
+}
+
+A1 --> CADDY : HTTPS 443 / WSS
+A2 --> CADDY : HTTPS 443 / WSS
+A3 --> CADDY : HTTPS 443
+CADDY --> GW : HTTP 8080 (réseau interne)
+GW --> CS : 8081
+GW --> NS : 8082
+GW --> R : 6379
+CS --> PG : 5432
+CS --> R : 6379
+CS --> MI : 9000
+CS --> K : 9092
+NS --> K : 9092
+NS --> PG : 5432
+
+CI --> GHCR : push images (tag = SHA)
+CI --> VPS : SSH : docker compose pull && up -d
+VPS --> GHCR : pull images
+
+note bottom of VPS
+  Seul Caddy est exposé sur Internet (80/443, certificat HTTPS automatique).
+  Plan B : même docker-compose sur un portable, profil demo, sans Internet.
+end note
+@enduml

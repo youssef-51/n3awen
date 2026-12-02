@@ -1,0 +1,11 @@
+# VPS de démo publique (derrière Caddy, en HTTPS)
+logging:
+  level:
+    root: INFO
+  structured:
+    format:
+      console: ecs          # logs JSON structurés
+
+springdoc:
+  swagger-ui:
+    enabled: false

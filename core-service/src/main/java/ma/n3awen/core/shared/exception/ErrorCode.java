@@ -1,0 +1,38 @@
+package ma.n3awen.core.shared.exception;
+
+import org.springframework.http.HttpStatus;
+
+/** Codes d'erreur métier renvoyés au frontend (champ "code" de la réponse d'erreur). */
+public enum ErrorCode {
+
+    // Comptes
+    EMAIL_ALREADY_USED(HttpStatus.CONFLICT),
+    EMAIL_NOT_CONFIRMED(HttpStatus.FORBIDDEN),
+    ACCOUNT_NOT_ACTIVE(HttpStatus.FORBIDDEN),
+    REGISTRATION_NUMBER_TAKEN(HttpStatus.CONFLICT),
+    ASSOCIATION_BLOCKED(HttpStatus.FORBIDDEN),
+
+    // Dons et réservations
+    DONATION_NOT_FOUND(HttpStatus.NOT_FOUND),
+    DONATION_NOT_AVAILABLE(HttpStatus.CONFLICT),
+    DONATION_NOT_EDITABLE(HttpStatus.CONFLICT),
+    TOO_MANY_ACTIVE_RESERVATIONS(HttpStatus.CONFLICT),
+    RESERVATION_NOT_FOUND(HttpStatus.NOT_FOUND),
+    RESERVATION_EXPIRED(HttpStatus.CONFLICT),
+    INVALID_PICKUP_CODE(HttpStatus.UNPROCESSABLE_ENTITY),
+    PICKUP_CODE_LOCKED(HttpStatus.TOO_MANY_REQUESTS),
+
+    // Général
+    FORBIDDEN(HttpStatus.FORBIDDEN),
+    VALIDATION_ERROR(HttpStatus.BAD_REQUEST);
+
+    private final HttpStatus status;
+
+    ErrorCode(HttpStatus status) {
+        this.status = status;
+    }
+
+    public HttpStatus status() {
+        return status;
+    }
+}

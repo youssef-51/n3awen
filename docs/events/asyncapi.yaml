@@ -1,0 +1,198 @@
+asyncapi: 3.0.0
+info:
+  title: N3awen — événements Kafka
+  version: 1.0.0
+  description: |
+    Contrat entre core-service (producteur) et notification-service (consommateur).
+    Règles d'évolution : voir README.md de ce dossier.
+
+servers:
+  local:
+    host: localhost:9092
+    protocol: kafka
+
+channels:
+  donationCreated:
+    address: donation.created
+    messages:
+      donationCreated: { $ref: '#/components/messages/DonationCreated' }
+  donationWidened:
+    address: donation.widened
+    messages:
+      donationWidened: { $ref: '#/components/messages/DonationWidened' }
+  donationReserved:
+    address: donation.reserved
+    messages:
+      donationReserved: { $ref: '#/components/messages/DonationReserved' }
+  donationReleased:
+    address: donation.released
+    messages:
+      donationReleased: { $ref: '#/components/messages/DonationReleased' }
+  donationCollected:
+    address: donation.collected
+    messages:
+      donationCollected: { $ref: '#/components/messages/DonationCollected' }
+  donationExpired:
+    address: donation.expired
+    messages:
+      donationExpired: { $ref: '#/components/messages/DonationExpired' }
+  donationCancelled:
+    address: donation.cancelled
+    messages:
+      donationCancelled: { $ref: '#/components/messages/DonationCancelled' }
+  associationVerified:
+    address: association.verified
+    messages:
+      associationVerified: { $ref: '#/components/messages/AssociationVerified' }
+  associationBlocked:
+    address: association.blocked
+    messages:
+      associationBlocked: { $ref: '#/components/messages/AssociationBlocked' }
+
+operations:
+  publishDonationCreated:   { action: send,    channel: { $ref: '#/channels/donationCreated' } }
+  publishDonationWidened:   { action: send,    channel: { $ref: '#/channels/donationWidened' } }
+  publishDonationReserved:  { action: send,    channel: { $ref: '#/channels/donationReserved' } }
+  publishDonationReleased:  { action: send,    channel: { $ref: '#/channels/donationReleased' } }
+  publishDonationCollected: { action: send,    channel: { $ref: '#/channels/donationCollected' } }
+  publishDonationExpired:   { action: send,    channel: { $ref: '#/channels/donationExpired' } }
+  publishDonationCancelled: { action: send,    channel: { $ref: '#/channels/donationCancelled' } }
+  publishAssociationVerified: { action: send,  channel: { $ref: '#/channels/associationVerified' } }
+  publishAssociationBlocked:  { action: send,  channel: { $ref: '#/channels/associationBlocked' } }
+
+components:
+  schemas:
+    Envelope:
+      type: object
+      required: [eventId, type, version, occurredAt, data]
+      properties:
+        eventId: { type: string, format: uuid }
+        type: { type: string }
+        version: { type: integer, minimum: 1 }
+        occurredAt: { type: string, format: date-time }
+        traceId: { type: string }
+    Uuid: { type: string, format: uuid }
+
+  messages:
+    DonationCreated:
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/Envelope'
+          - type: object
+            properties:
+              data:
+                type: object
+                properties:
+                  donationId: { $ref: '#/components/schemas/Uuid' }
+                  donorId: { $ref: '#/components/schemas/Uuid' }
+                  title: { type: string }
+                  type: { type: string, enum: [PLAT, PAIN, FRUIT, PACK, AUTRE] }
+                  weightKg: { type: number }
+                  expireAt: { type: string, format: date-time }
+                  lat: { type: number }
+                  lng: { type: number }
+                  recipientIds: { type: array, items: { $ref: '#/components/schemas/Uuid' } }
+    DonationWidened:
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/Envelope'
+          - type: object
+            properties:
+              data:
+                type: object
+                properties:
+                  donationId: { $ref: '#/components/schemas/Uuid' }
+                  radiusKm: { type: integer }
+                  recipientIds: { type: array, items: { $ref: '#/components/schemas/Uuid' } }
+    DonationReserved:
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/Envelope'
+          - type: object
+            properties:
+              data:
+                type: object
+                properties:
+                  donationId: { $ref: '#/components/schemas/Uuid' }
+                  reservationId: { $ref: '#/components/schemas/Uuid' }
+                  donorId: { $ref: '#/components/schemas/Uuid' }
+                  associationId: { $ref: '#/components/schemas/Uuid' }
+                  expiresAt: { type: string, format: date-time }
+    DonationReleased:
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/Envelope'
+          - type: object
+            properties:
+              data:
+                type: object
+                properties:
+                  donationId: { $ref: '#/components/schemas/Uuid' }
+                  reservationId: { $ref: '#/components/schemas/Uuid' }
+                  donorId: { $ref: '#/components/schemas/Uuid' }
+                  associationId: { $ref: '#/components/schemas/Uuid' }
+                  noShowCount: { type: integer }
+    DonationCollected:
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/Envelope'
+          - type: object
+            properties:
+              data:
+                type: object
+                properties:
+                  donationId: { $ref: '#/components/schemas/Uuid' }
+                  reservationId: { $ref: '#/components/schemas/Uuid' }
+                  donorId: { $ref: '#/components/schemas/Uuid' }
+                  associationId: { $ref: '#/components/schemas/Uuid' }
+                  weightKg: { type: number }
+                  pointsDonor: { type: integer }
+                  pointsAssociation: { type: integer }
+    DonationExpired:
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/Envelope'
+          - type: object
+            properties:
+              data:
+                type: object
+                properties:
+                  donationId: { $ref: '#/components/schemas/Uuid' }
+                  donorId: { $ref: '#/components/schemas/Uuid' }
+    DonationCancelled:
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/Envelope'
+          - type: object
+            properties:
+              data:
+                type: object
+                properties:
+                  donationId: { $ref: '#/components/schemas/Uuid' }
+                  donorId: { $ref: '#/components/schemas/Uuid' }
+                  associationId: { $ref: '#/components/schemas/Uuid' }
+                  cancelledBy: { type: string, enum: [DONOR, ASSOCIATION, ADMIN] }
+    AssociationVerified:
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/Envelope'
+          - type: object
+            properties:
+              data:
+                type: object
+                properties:
+                  associationId: { $ref: '#/components/schemas/Uuid' }
+                  decision: { type: string, enum: [APPROVED, REJECTED, MORE_INFO] }
+                  reason: { type: string }
+    AssociationBlocked:
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/Envelope'
+          - type: object
+            properties:
+              data:
+                type: object
+                properties:
+                  associationId: { $ref: '#/components/schemas/Uuid' }
+                  blockedUntil: { type: string, format: date-time }
+                  penaltyPoints: { type: integer }

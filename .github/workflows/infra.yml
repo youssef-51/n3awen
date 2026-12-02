@@ -1,0 +1,35 @@
+name: infra
+
+# Si la configuration du VPS change (compose prod, Caddyfile, init SQL) :
+# on récupère les fichiers et on applique, sans reconstruire d'image.
+on:
+  push:
+    branches: [main]
+    paths: ['infra/**', '.github/workflows/infra.yml']
+  workflow_dispatch:
+
+jobs:
+  validate:
+    name: Validation des fichiers compose
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp .env.example .env
+      - run: docker compose --env-file .env -f infra/docker-compose.yml config -q
+      - run: docker compose --env-file .env -f infra/docker-compose.prod.yml config -q
+
+#  apply:
+ #   name: Application sur le VPS
+  #  needs: validate
+   # runs-on: ubuntu-latest
+   # environment: demo
+   # steps:
+    #  - uses: appleboy/ssh-action@v1.0.3
+     #   with:
+      #    host: ${{ secrets.VPS_HOST }}
+       #   username: ${{ secrets.VPS_USER }}
+        #  key: ${{ secrets.VPS_SSH_KEY }}
+         # script: |
+          #  cd ~/n3awen
+           # git pull --ff-only
+          #  docker compose --env-file .env -f infra/docker-compose.prod.yml up -d

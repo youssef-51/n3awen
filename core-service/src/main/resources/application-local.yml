@@ -1,0 +1,8 @@
+# Développement sur le poste (infrastructure lancée avec `make up`)
+spring:
+  jpa:
+    show-sql: false
+
+logging:
+  level:
+    ma.n3awen: DEBUG

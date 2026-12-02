@@ -1,0 +1,74 @@
+@startuml 10_composants
+!include _style.iuml
+title N3awen — Diagramme de composants
+
+package "Frontend (PWA React)" {
+  [Écrans Donateur] as FD
+  [Écrans Association] as FA
+  [Écrans Admin] as FAD
+  [Client API\n(TanStack Query)] as API
+  [Client STOMP\n(useStomp)] as STOMP
+}
+
+component "api-gateway :8080" as GW {
+  [Filtre JWT] as GJWT
+  [Rate-limiter] as GRL
+  [Routage HTTP / WS] as GRT
+}
+
+component "core-service :8081" as CORE {
+  [user] as M1
+  [donation] as M2
+  [reservation] as M3
+  [matching] as M4
+  [gamification] as M5
+  [moderation] as M6
+  [stats] as M7
+  [shared : security,\noutbox, exception] as M8
+}
+
+component "notification-service :8082" as NOTIF {
+  [DonationEventsListener] as N1
+  [NotificationService] as N2
+  [WebSocket STOMP] as N3
+  [NotificationController] as N4
+}
+
+queue "Kafka (KRaft)\ndonation.* / association.*" as K
+database "PostgreSQL\nschéma core + PostGIS" as DBC
+database "PostgreSQL\nschéma notification" as DBN
+database "Redis\nGeo + rate-limit" as R
+database "MinIO\nphotos + documents" as MI
+artifact "docs/events\ncontrat JSON (AsyncAPI)\ncopie des classes dans chaque service" as EV
+
+FD --> API
+FA --> API
+FAD --> API
+FA --> STOMP
+FD --> STOMP
+
+API --> GW : HTTPS REST
+STOMP --> GW : WSS
+GW --> CORE : REST /api/**
+GW --> NOTIF : REST /api/notifications/**\nWS /ws/**
+GW ..> R : quotas
+
+M3 --> M2 : markReserved()
+M3 --> M5 : credit()
+M2 --> M4 : findRecipients()
+CORE --> DBC : JPA / Flyway
+M4 --> R : GEOSEARCH
+M2 --> MI : S3 API
+M1 --> MI : documents (bucket privé)
+M8 --> K : publie (outbox)
+
+K --> N1 : consomme
+N1 --> N2
+N2 --> N3
+N2 --> DBN
+N4 --> DBN
+
+CORE ..> EV : <<respecte>>
+NOTIF ..> EV : <<respecte>>
+GW ..> CORE : JWKS (clé publique)
+@enduml

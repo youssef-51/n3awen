@@ -1,0 +1,64 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: notification-service
+
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${POSTGRES_DB:n3awen}?currentSchema=notification
+    username: ${POSTGRES_USER:n3awen}
+    password: ${POSTGRES_PASSWORD:changeme}
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: notification
+        jdbc:
+          time_zone: UTC
+
+  flyway:
+    schemas: notification
+    default-schema: notification
+    create-schemas: true
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
+    consumer:
+      group-id: notification-service
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer   # JSON parsé avec ObjectMapper
+      enable-auto-commit: false
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # clé publique publiée par core-service
+          jwk-set-uri: ${CORE_JWKS_URI:http://localhost:8081/.well-known/jwks.json}
+
+  jackson:
+    time-zone: UTC          # Jackson 3 écrit déjà les dates en ISO 8601 (texte) par défaut
+
+n3awen:
+  notifications:
+    retention: 90d
+  processed-events:
+    retention: 7d       # même durée que la rétention Kafka
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info, metrics, prometheus
+  tracing:
+    sampling:
+      probability: 1.0
+
+logging:
+  pattern:
+    level: "%5p [${spring.application.name:},%X{traceId:-},%X{spanId:-}]"

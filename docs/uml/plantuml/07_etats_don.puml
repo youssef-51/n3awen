@@ -1,0 +1,26 @@
+@startuml 07_etats_don
+!include _style.iuml
+title N3awen — Diagramme d'états : cycle de vie d'un don
+
+[*] --> AVAILABLE : publié par le donateur
+
+AVAILABLE --> RESERVED : réservé par une association ACTIVE
+RESERVED --> AVAILABLE : TTL dépassé\nou réservation annulée
+RESERVED --> COLLECTED : code / QR valide
+AVAILABLE --> EXPIRED : heure limite dépassée\n(job toutes les 60 s)
+AVAILABLE --> CANCELLED : annulé par le donateur
+AVAILABLE --> HIDDEN : 3 signalements
+HIDDEN --> AVAILABLE : rétabli par l'admin
+HIDDEN --> CANCELLED : supprimé par l'admin
+
+COLLECTED --> [*]
+EXPIRED --> [*]
+CANCELLED --> [*]
+
+AVAILABLE : visible sur la carte
+AVAILABLE : modifiable par le donateur
+RESERVED : invisible pour les autres
+RESERVED : compte à rebours actif
+COLLECTED : points crédités
+COLLECTED : impact comptabilisé
+@enduml

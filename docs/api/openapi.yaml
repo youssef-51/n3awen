@@ -1,0 +1,90 @@
+openapi: 3.0.3
+info:
+  title: N3awen API
+  version: 1.0.0
+  description: |
+    Contrat de l'API (squelette à compléter au fil des sprints).
+    La documentation générée par springdoc est disponible sur /swagger-ui.html (core-service, hors prod).
+servers:
+  - url: /api
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        timestamp: { type: string, format: date-time }
+        status: { type: integer }
+        code: { type: string, example: DONATION_NOT_AVAILABLE }
+        message: { type: string }
+        path: { type: string }
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string }
+    TokenResponse:
+      type: object
+      properties:
+        accessToken: { type: string }
+        refreshToken: { type: string }
+        expiresIn: { type: integer }
+    ReservationResponse:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        donationId: { type: string, format: uuid }
+        status: { type: string, enum: [ACTIVE, COLLECTED, RELEASED, CANCELLED] }
+        expiresAt: { type: string, format: date-time }
+        pickupCode: { type: string, description: Renvoyé une seule fois }
+security:
+  - bearerAuth: []
+paths:
+  /auth/login:
+    post:
+      tags: [auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200':
+          description: Connecté
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TokenResponse' }
+        '401':
+          description: Identifiants invalides
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+  /donations/{id}/reservations:
+    post:
+      tags: [reservations]
+      summary: Réserver un don (association vérifiée)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '201':
+          description: Réservé
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReservationResponse' }
+        '409':
+          description: Don déjà réservé, ou trop de réservations actives
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '403':
+          description: Association non vérifiée ou bloquée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }

@@ -1,0 +1,46 @@
+name: core-service
+
+# Ne se déclenche que si core-service (ou ce fichier) change.
+on:
+  push:
+    branches: [main]
+    paths: ['core-service/**', '.github/workflows/core-service.yml', '.github/workflows/_deploy-service.yml']
+  pull_request:
+    paths: ['core-service/**', '.github/workflows/core-service.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write   # nécessaire pour publier l'image sur GHCR
+
+concurrency:
+  group: core-service-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build et tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: core-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: core-service/pom.xml
+      # Unitaires + Testcontainers (Docker dispo sur ubuntu-latest) + ArchUnit + JaCoCo
+      - run: mvn -B verify
+
+  #deliver:
+  #  if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+  #  needs: build
+  #  uses: ./.github/workflows/_deploy-service.yml
+  #  with:
+  #    image: n3awen-core
+  #    context: core-service
+  #    compose-service: core-service
+  #  secrets: inherit

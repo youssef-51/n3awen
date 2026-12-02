@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" contentScriptType="application/ecmascript" contentStyleType="text/css" height="1666px" preserveAspectRatio="none" style="width:786px;height:1666px;" version="1.1" viewBox="0 0 786 1666" width="786px" zoomAndPan="magnify"><defs/><g><text fill="#0E7C5B" font-family="Arial" font-size="18" font-weight="bold" lengthAdjust="spacingAndGlyphs" textLength="367" x="214.5" y="17.4375">N3awen — Diagramme de cas d'utilisation</text><!--cluster Plateforme N3awen--><rect fill="#FFFFFF" height="1515" rx="5" ry="5" style="stroke: #A0AEC0; stroke-width: 1.5;" width="554.5" x="207" y="66.2793"/><text fill="#000000" font-family="Arial" font-size="13" font-weight="bold" lengthAdjust="spacingAndGlyphs" textLength="127" x="420.75" y="80.873">Plateforme N3awen</text><ellipse cx="336.1736" cy="256.0463" fill="#F2FAF7" rx="84.1736" ry="23.267" style="stroke: #0E7C5B; stroke-width: 1.5;"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="126" x="273.1736" y="255.4956">Consulter la mission</text><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="63" x="304.6736" y="271.2251">et l'impact</text><ellipse cx="336.0122" cy="183.4017" fill="#F2FAF7" rx="44.0122" ry="14.1224" style="stroke: #0E7C5B; stroke-width: 1.5;"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="58" x="307.0122" y="187.7665">S'inscrire</text><ellipse cx="667.7654" cy="183.1324" fill="#F2FAF7" rx="77.2654" ry="17.8531" style="stroke: #0E7C5B; stroke-width: 1.5;"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="126" x="604.7654" y="187.4971">Confirmer son email</text><ellipse cx="336.1717" cy="1153.2136" fill="#F2FAF7" rx="60.1717" ry="14.4343" style="stroke: #0E7C5B; stroke-width: 1.5;"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="83" x="294.6717" y="1157.5784">Se connecter</text><ellipse cx="336.2187" cy="492.423" fill="#F2FAF7" rx="66.2187" ry="15.6437" style="stroke: #0E7C5B; stroke-width: 1.5;"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="99" x="286.7187" y="496.7878">Gérer son profil</text><ellipse cx="668.1382" cy="115.3069" fill="#F2FAF7" rx="63.1382" ry="15.0276" style="stroke: #0E7C5B; stroke-width: 1.5;"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="91" x="622.6382" y="119.6717">Publier un don</text><ellipse cx="335.8375" cy="117.0468" fill="#F2FAF7" rx="71.8375" ry="16.7675" style="stroke: #0E7C5B; stroke-width: 1.5;"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="113" x="279.3375" y="121.4115">Ajouter une photo</text><ellipse cx="336.1423" cy="420.1078" fill="#F2FAF7" rx="92.1423" ry="20.8285" style="stroke: #0E7C5B; stroke-width: 1.5;"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="160" x="256.1423" y="424.4725">Modifier / annuler un don</text><ellipse cx="336.0612" cy="339.4985" fill="#F2FAF7" rx="92.0612" ry="24.7192" style="stroke: #0E7C5B; stroke-width: 1.5;"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="129" x="271.5612" y="336.7511">Confirmer la collecte</text><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="116" x="278.0612" y="352.4806">(scan QR ou code)</text><ellipse cx="335.9453" cy="1227.3262" fill="#F2FAF7" rx="81.9453" ry="24.0469" style="stroke: #0E7C5B; stroke-width: 1.5;"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="118" x="276.9453" y="1225.5716">Déposer le dossier</text><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="88" x="291.9453" y="1241.3011">de vérification</text><ellipse cx="336.1535" cy="1311.2847" fill="#F2FAF7" rx="96.6535" ry="24.5054" style="stroke: #0E7C5B; stroke-width: 1.5;"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="137" x="267.6535" y="1308.8491">Voir les dons proches</text><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="117" x="277.6535" y="1324.5786">(carte, liste, filtres)</text><ellipse cx="336.1948" cy="873.3182" fill="#F2FAF7" rx="68.1948" ry="16.039" style="stroke: #0E7C5B; stroke-width: 1.5;"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="104" x="284.1948" y="877.683">Réserver un don</text><ellipse cx="336.1625" cy="943.5118" fill="#F2FAF7" rx="84.1625" ry="19.2325" style="stroke: #0E7C5B; stroke-width: 1.5;"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="142" x="265.1625" y="947.8765">Présenter le QR / code</text><ellipse cx="336.127" cy="1017.3047" fill="#F2FAF7" rx="88.127" ry="20.0254" style="stroke: #0E7C5B; stroke-width: 1.5;"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="151" x="260.627" y="1021.6694">Annuler une réservation</text><ellipse cx="336.069" cy="566.4931" fill="#F2FAF7" rx="104.069" ry="23.2138" style="stroke: #0E7C5B; stroke-width: 1.5;"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="160" x="256.069" y="566.3695">Recevoir des notifications</text><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="66" x="303.069" y="582.099">temps réel</text><ellipse cx="336.1011" cy="649.2995" fill="#F2FAF7" rx="113.1011" ry="25.0202" style="stroke: #0E7C5B; stroke-width: 1.5;"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="158" x="257.1011" y="646.1911">Consulter son dashboard</text><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="150" x="261.1011" y="661.9206">(kg, repas, CO2, points)</text><ellipse cx="335.828" cy="1088.3449" fill="#F2FAF7" rx="65.828" ry="15.5656" style="stroke: #0E7C5B; stroke-width: 1.5;"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="98" x="286.828" y="1092.7096">Signaler un don</text><ellipse cx="335.7995" cy="1545.0392" fill="#F2FAF7" rx="86.7995" ry="19.7599" style="stroke: #0E7C5B; stroke-width: 1.5;"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="148" x="261.7995" y="1549.4039">Vérifier les associations</text><ellipse cx="336.0409" cy="1392.2875" fill="#F2FAF7" rx="93.0409" ry="21.0082" style="stroke: #0E7C5B; stroke-width: 1.5;"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="162" x="255.0409" y="1396.6522">Modérer dons et comptes</text><ellipse cx="335.7987" cy="1469.339" fill="#F2FAF7" rx="90.7987" ry="20.5597" style="stroke: #0E7C5B; stroke-width: 1.5;"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="157" x="257.2987" y="1473.7038">Consulter les statistiques</text><ellipse cx="335.8838" cy="732.2641" fill="#F2FAF7" rx="96.3838" ry="22.9848" style="stroke: #0E7C5B; stroke-width: 1.5;"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="147" x="262.3838" y="732.1658">Libérer les réservations</text><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="54" x="308.8838" y="747.8953">expirées</text><ellipse cx="336.0047" cy="806.0802" fill="#F2FAF7" rx="67.0047" ry="15.8009" style="stroke: #0E7C5B; stroke-width: 1.5;"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="101" x="285.5047" y="810.445">Expirer les dons</text><!--entity V--><ellipse cx="83" cy="39.7793" fill="#E6F4EF" rx="8" ry="8" style="stroke: #0E7C5B; stroke-width: 2.0;"/><path d="M83,47.7793 L83,74.7793 M70,55.7793 L96,55.7793 M83,74.7793 L70,89.7793 M83,74.7793 L96,89.7793 " fill="none" style="stroke: #0E7C5B; stroke-width: 2.0;"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="47" x="59.5" y="105.373">Visiteur</text><!--entity D--><ellipse cx="83" cy="447.2793" fill="#E6F4EF" rx="8" ry="8" style="stroke: #0E7C5B; stroke-width: 2.0;"/><path d="M83,455.2793 L83,482.2793 M70,463.2793 L96,463.2793 M83,482.2793 L70,497.2793 M83,482.2793 L96,497.2793 " fill="none" style="stroke: #0E7C5B; stroke-width: 2.0;"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="57" x="6" y="512.873">Donateur</text><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="154" x="6" y="528.6025">(boulangerie, restaurant,</text><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="126" x="6" y="544.332">supermarché, hôtel)</text><!--entity A--><ellipse cx="83" cy="950.7793" fill="#E6F4EF" rx="8" ry="8" style="stroke: #0E7C5B; stroke-width: 2.0;"/><path d="M83,958.7793 L83,985.7793 M70,966.7793 L96,966.7793 M83,985.7793 L70,1000.7793 M83,985.7793 L96,1000.7793 " fill="none" style="stroke: #0E7C5B; stroke-width: 2.0;"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="71" x="47.5" y="1016.373">Association</text><!--entity AD--><ellipse cx="83" cy="1409.7793" fill="#E6F4EF" rx="8" ry="8" style="stroke: #0E7C5B; stroke-width: 2.0;"/><path d="M83,1417.7793 L83,1444.7793 M70,1425.7793 L96,1425.7793 M83,1444.7793 L70,1459.7793 M83,1444.7793 L96,1459.7793 " fill="none" style="stroke: #0E7C5B; stroke-width: 2.0;"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="39" x="63.5" y="1475.373">Admin</text><!--entity SYS--><ellipse cx="83" cy="733.2793" fill="#E6F4EF" rx="8" ry="8" style="stroke: #0E7C5B; stroke-width: 2.0;"/><path d="M83,741.2793 L83,768.2793 M70,749.2793 L96,749.2793 M83,768.2793 L70,783.2793 M83,768.2793 L96,783.2793 " fill="none" style="stroke: #0E7C5B; stroke-width: 2.0;"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="53" x="25.5" y="798.873">Système</text><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="115" x="25.5" y="814.6025">(tâches planifiées)</text><path d="M562,1602.7793 L562,1649.9678 A5,5 0 0 0 567,1654.9678 L769,1654.9678 A5,5 0 0 0 774,1649.9678 L774,1607.7793 L764,1597.7793 L567,1597.7793 A5,5 0 0 0 562,1602.7793 " fill="#FFF7E6" style="stroke: #F59E0B; stroke-width: 1.0;"/><path d="M764,1597.7793 L764,1605.2793 A2.5,2.5 0 0 0 766.5,1607.7793 L774,1607.7793 L764,1597.7793 " fill="#FFF7E6" style="stroke: #F59E0B; stroke-width: 1.0;"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="145" x="568" y="1615.373">Seulement si le compte</text><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="143" x="568" y="1631.1025">association est ACTIVE</text><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="191" x="568" y="1646.832">(dossier approuvé par l'admin)</text><!--link V to UC0--><path d="M106.16,108.9493 C126.36,141.6593 159.09,186.9793 199,214.2793 C217.22,226.7393 239.29,235.6193 260.3,241.8993 " fill="none" id="V-UC0" style="stroke: #4A5568; stroke-width: 1.0;"/><polygon fill="#4A5568" points="265.33,243.3593,257.7926,237.02,260.5262,241.9725,255.5737,244.7061,265.33,243.3593" style="stroke: #4A5568; stroke-width: 1.0;"/><!--link V to UC1--><path d="M106.56,89.4593 C128.62,108.1493 163.93,135.3993 199,151.2793 C227.91,164.3693 262.8,172.4393 290,177.1993 " fill="none" id="V-UC1" style="stroke: #4A5568; stroke-width: 1.0;"/><polygon fill="#4A5568" points="294.99,178.0493,286.7931,172.5894,290.0615,177.2065,285.4445,180.475,294.99,178.0493" style="stroke: #4A5568; stroke-width: 1.0;"/><!--link UC1 to UC1b--><path d="M380.14,183.2793 C432.07,183.2793 520.4,183.2793 585.35,183.2793 " fill="none" id="UC1-UC1b" style="stroke: #4A5568; stroke-width: 1.0; stroke-dasharray: 7.0,7.0;"/><polygon fill="#4A5568" points="590.38,183.2793,581.38,179.2793,585.38,183.2793,581.38,187.2793,590.38,183.2793" style="stroke: #4A5568; stroke-width: 1.0;"/><text fill="#4A5568" font-family="Arial" font-size="11" lengthAdjust="spacingAndGlyphs" textLength="51" x="480" y="179.9355">«include»</text><!--link D to UC2--><path d="M108.07,547.6593 C125.41,590.0093 147.81,650.2693 160,705.2793 C165.02,727.9393 183.75,1103.7793 199,1121.2793 C216.77,1141.6793 244.88,1150.3793 270.95,1153.6993 " fill="none" id="D-UC2" style="stroke: #4A5568; stroke-width: 1.0;"/><polygon fill="#4A5568" points="276.13,1154.2993,267.6473,1149.295,271.1629,1153.7267,266.7311,1157.2423,276.13,1154.2993" style="stroke: #4A5568; stroke-width: 1.0;"/><!--link D to UC3--><path d="M160.33,492.2793 C193.46,492.2793 232.02,492.2793 264.47,492.2793 " fill="none" id="D-UC3" style="stroke: #4A5568; stroke-width: 1.0;"/><polygon fill="#4A5568" points="269.63,492.2793,260.63,488.2793,264.63,492.2793,260.63,496.2793,269.63,492.2793" style="stroke: #4A5568; stroke-width: 1.0;"/><!--link D to UC4--><path d="M91.25,437.0493 C105.85,335.4293 142.3,125.2693 199,82.2793 C331.85,-18.4307 551.42,62.9893 634.13,99.6893 " fill="none" id="D-UC4" style="stroke: #4A5568; stroke-width: 1.0;"/><polygon fill="#4A5568" points="638.9,101.8193,632.3151,94.4954,634.3351,99.7793,629.0512,101.7993,638.9,101.8193" style="stroke: #4A5568; stroke-width: 1.0;"/><!--link UC4b to UC4--><path d="M408.2,116.8493 C464.92,116.4993 543.78,116.0293 599.5,115.6893 " fill="none" id="UC4b-UC4" style="stroke: #4A5568; stroke-width: 1.0; stroke-dasharray: 7.0,7.0;"/><polygon fill="#4A5568" points="604.82,115.6593,595.7973,111.7108,599.8201,115.6879,595.843,119.7107,604.82,115.6593" style="stroke: #4A5568; stroke-width: 1.0;"/><text fill="#4A5568" font-family="Arial" font-size="11" lengthAdjust="spacingAndGlyphs" textLength="48" x="481.5" y="112.9355">«extend»</text><!--link D to UC5--><path d="M160.09,470.4393 C173.07,466.7193 186.42,462.8893 199,459.2793 C223.14,452.3593 249.68,444.7393 272.87,438.0993 " fill="none" id="D-UC5" style="stroke: #4A5568; stroke-width: 1.0;"/><polygon fill="#4A5568" points="277.76,436.6893,268.0037,435.3425,272.9562,438.0761,270.2226,443.0286,277.76,436.6893" style="stroke: #4A5568; stroke-width: 1.0;"/><!--link D to UC6--><path d="M130.93,437.1593 C150.29,417.2293 174.03,396.0293 199,381.2793 C217.22,370.5193 238.47,362.2493 258.68,356.0193 " fill="none" id="D-UC6" style="stroke: #4A5568; stroke-width: 1.0;"/><polygon fill="#4A5568" points="263.52,354.5593,253.7485,353.3275,258.7328,356.0026,256.0577,360.987,263.52,354.5593" style="stroke: #4A5568; stroke-width: 1.0;"/><!--link D to UC12--><path d="M160.33,514.7793 C194.7,524.9193 234.91,536.7693 268.08,546.5493 " fill="none" id="D-UC12" style="stroke: #4A5568; stroke-width: 1.0;"/><polygon fill="#4A5568" points="272.92,547.9793,265.4226,541.5926,268.125,546.5623,263.1554,549.2646,272.92,547.9793" style="stroke: #4A5568; stroke-width: 1.0;"/><!--link D to UC13--><path d="M129.36,547.3693 C148.94,568.2493 173.26,590.7193 199,606.2793 C214.98,615.9393 233.35,623.6393 251.31,629.6993 " fill="none" id="D-UC13" style="stroke: #4A5568; stroke-width: 1.0;"/><polygon fill="#4A5568" points="256.36,631.3593,249.0509,624.758,251.6081,629.8039,246.5622,632.3611,256.36,631.3593" style="stroke: #4A5568; stroke-width: 1.0;"/><!--link A to UC2--><path d="M106.16,1019.8593 C126.25,1052.0693 158.83,1096.1593 199,1121.2793 C221.37,1135.2693 249.28,1143.1493 273.98,1147.5793 " fill="none" id="A-UC2" style="stroke: #4A5568; stroke-width: 1.0;"/><polygon fill="#4A5568" points="279.2,1148.4793,271.0031,1143.0194,274.2715,1147.6365,269.6545,1150.905,279.2,1148.4793" style="stroke: #4A5568; stroke-width: 1.0;"/><!--link A to UC3--><path d="M109.51,940.7293 C126.62,912.2593 148.11,872.3293 160,834.2793 C180.64,768.2193 152.89,576.8893 199,525.2793 C215.55,506.7593 240.57,497.7693 264.65,493.6493 " fill="none" id="A-UC3" style="stroke: #4A5568; stroke-width: 1.0;"/><polygon fill="#4A5568" points="269.77,492.8393,260.2536,490.3018,264.832,493.6242,261.5096,498.2026,269.77,492.8393" style="stroke: #4A5568; stroke-width: 1.0;"/><!--link A to UC7--><path d="M96.09,1019.7893 C112.23,1066.0293 145.2,1141.8093 199,1185.2793 C215.99,1199.0093 237.47,1208.2693 258.31,1214.4993 " fill="none" id="A-UC7" style="stroke: #4A5568; stroke-width: 1.0;"/><polygon fill="#4A5568" points="263.3,1215.9393,255.7576,1209.6059,258.4951,1214.5563,253.5447,1217.2938,263.3,1215.9393" style="stroke: #4A5568; stroke-width: 1.0;"/><!--link A to UC8--><path d="M88.95,1019.8093 C98.76,1081.5693 126.42,1200.8593 199,1268.2793 C212.93,1281.2193 230.74,1290.2693 248.85,1296.5893 " fill="none" id="A-UC8" style="stroke: #4A5568; stroke-width: 1.0;"/><polygon fill="#4A5568" points="253.96,1298.2993,246.6988,1291.6453,249.2195,1296.7096,244.1552,1299.2302,253.96,1298.2993" style="stroke: #4A5568; stroke-width: 1.0;"/><!--link A to UC9--><path d="M118.53,953.6993 C140.52,937.9093 170.2,918.6293 199,906.2793 C222.87,896.0493 250.52,888.6093 274.63,883.4093 " fill="none" id="A-UC9" style="stroke: #4A5568; stroke-width: 1.0;"/><polygon fill="#4A5568" points="279.72,882.3393,270.0833,880.3061,274.8302,883.383,271.7533,888.1299,279.72,882.3393" style="stroke: #4A5568; stroke-width: 1.0;"/><!--link A to UC10--><path d="M118.64,975.1693 C154.97,969.8193 213.2,961.2293 260.1,954.3193 " fill="none" id="A-UC10" style="stroke: #4A5568; stroke-width: 1.0;"/><polygon fill="#4A5568" points="265.18,953.5693,255.6929,950.9245,260.2334,954.2984,256.8595,958.8389,265.18,953.5693" style="stroke: #4A5568; stroke-width: 1.0;"/><!--link A to UC11--><path d="M118.64,985.3893 C154.13,990.6193 210.51,998.9293 256.82,1005.7493 " fill="none" id="A-UC11" style="stroke: #4A5568; stroke-width: 1.0;"/><polygon fill="#4A5568" points="261.84,1006.4993,253.5173,1001.2331,256.8931,1005.7722,252.354,1009.1481,261.84,1006.4993" style="stroke: #4A5568; stroke-width: 1.0;"/><!--link A to UC12--><path d="M108.99,940.5593 C125.86,912.0193 147.28,872.0593 160,834.2793 C192.8,736.8493 130.67,683.0893 199,606.2793 C209.97,593.9493 224.53,585.3293 240.04,579.3293 " fill="none" id="A-UC12" style="stroke: #4A5568; stroke-width: 1.0;"/><polygon fill="#4A5568" points="244.88,577.5493,235.0518,576.9114,240.189,579.2798,237.8206,584.417,244.88,577.5493" style="stroke: #4A5568; stroke-width: 1.0;"/><!--link A to UC13--><path d="M107.51,940.7693 C123.9,911.9893 145.37,871.6693 160,834.2793 C184.01,772.9393 153.2,738.6293 199,691.2793 C209.88,680.0293 223.7,671.7793 238.35,665.7193 " fill="none" id="A-UC13" style="stroke: #4A5568; stroke-width: 1.0;"/><polygon fill="#4A5568" points="243.34,663.7493,233.5007,663.3153,238.6859,665.5767,236.4245,670.7619,243.34,663.7493" style="stroke: #4A5568; stroke-width: 1.0;"/><!--link A to UC14--><path d="M118.56,1006.7893 C140.56,1022.5493 170.24,1041.8293 199,1054.2793 C223.61,1064.9293 252.22,1072.7093 276.84,1078.1193 " fill="none" id="A-UC14" style="stroke: #4A5568; stroke-width: 1.0;"/><polygon fill="#4A5568" points="282.02,1079.2293,274.0695,1073.4164,277.1331,1078.1719,272.3776,1081.2355,282.02,1079.2293" style="stroke: #4A5568; stroke-width: 1.0;"/><!--link AD to UC2--><path d="M90.69,1399.5793 C102.36,1343.1493 131.9,1240.4793 199,1185.2793 C219.28,1168.5893 246.74,1160.2993 271.67,1156.2793 " fill="none" id="AD-UC2" style="stroke: #4A5568; stroke-width: 1.0;"/><polygon fill="#4A5568" points="276.62,1155.5293,267.1255,1152.9113,271.6755,1156.2724,268.3144,1160.8225,276.62,1155.5293" style="stroke: #4A5568; stroke-width: 1.0;"/><!--link AD to UC15--><path d="M102.72,1452.4393 C124.83,1467.4793 163.16,1491.9893 199,1507.2793 C220.7,1516.5393 245.3,1524.1993 267.55,1530.1693 " fill="none" id="AD-UC15" style="stroke: #4A5568; stroke-width: 1.0;"/><polygon fill="#4A5568" points="272.56,1531.4893,264.8752,1525.3294,267.7248,1530.2161,262.8381,1533.0657,272.56,1531.4893" style="stroke: #4A5568; stroke-width: 1.0;"/><!--link AD to UC16--><path d="M102.87,1435.7493 C135.56,1429.6293 204.44,1416.7293 258.73,1406.5593 " fill="none" id="AD-UC16" style="stroke: #4A5568; stroke-width: 1.0;"/><polygon fill="#4A5568" points="263.93,1405.5893,254.3502,1403.3029,259.0143,1406.5038,255.8135,1411.168,263.93,1405.5893" style="stroke: #4A5568; stroke-width: 1.0;"/><!--link AD to UC17--><path d="M102.87,1441.5293 C133.85,1445.2393 197.33,1452.8293 250.09,1459.1293 " fill="none" id="AD-UC17" style="stroke: #4A5568; stroke-width: 1.0;"/><polygon fill="#4A5568" points="255.16,1459.7393,246.6915,1454.7109,250.1945,1459.1526,245.7528,1462.6556,255.16,1459.7393" style="stroke: #4A5568; stroke-width: 1.0;"/><!--link SYS to UC18--><path d="M140.64,761.6993 C172.48,756.8893 212.87,750.7693 248.58,745.3593 " fill="none" id="SYS-UC18" style="stroke: #4A5568; stroke-width: 1.0;"/><polygon fill="#4A5568" points="253.81,744.5693,244.3155,741.9513,248.8655,745.3124,245.5044,749.8625,253.81,744.5693" style="stroke: #4A5568; stroke-width: 1.0;"/><!--link SYS to UC19--><path d="M140.64,778.3993 C179.94,784.0393 232.29,791.5493 272.75,797.3493 " fill="none" id="SYS-UC19" style="stroke: #4A5568; stroke-width: 1.0;"/><polygon fill="#4A5568" points="278.13,798.1193,269.7925,792.8766,273.1811,797.4062,268.6515,800.7948,278.13,798.1193" style="stroke: #4A5568; stroke-width: 1.0;"/><!--link UC9 to GMN57--><path d="M399.61,879.0693 C417.91,883.7793 436.36,892.0193 449,906.2793 C650.72,1133.9393 374.09,1342.0893 562,1581.2793 C566.9,1587.5193 572.83,1592.9093 579.36,1597.5593 " fill="none" id="UC9-GMN57" style="stroke: #4A5568; stroke-width: 1.0; stroke-dasharray: 7.0,7.0;"/><!--
+@startuml 01_cas_utilisation
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam ArrowColor #4A5568
+skinparam ArrowFontColor #4A5568
+skinparam ArrowFontSize 11
+skinparam backgroundColor #FFFFFF
+skinparam titleFontSize 18
+skinparam titleFontStyle bold
+skinparam titleFontColor #0E7C5B
+skinparam noteBackgroundColor #FFF7E6
+skinparam noteBorderColor #F59E0B
+
+skinparam actor {
+  BorderColor #0E7C5B
+  BackgroundColor #E6F4EF
+}
+skinparam usecase {
+  BorderColor #0E7C5B
+  BackgroundColor #F2FAF7
+}
+skinparam class {
+  BorderColor #0E7C5B
+  BackgroundColor #F7FBF9
+  HeaderBackgroundColor #E6F4EF
+  AttributeFontSize 12
+}
+skinparam state {
+  BorderColor #0E7C5B
+  BackgroundColor #F2FAF7
+}
+skinparam activity {
+  BorderColor #0E7C5B
+  BackgroundColor #F2FAF7
+  DiamondBorderColor #F59E0B
+  DiamondBackgroundColor #FFF7E6
+}
+skinparam sequence {
+  LifeLineBorderColor #A0AEC0
+  ParticipantBorderColor #0E7C5B
+  ParticipantBackgroundColor #E6F4EF
+  ActorBorderColor #0E7C5B
+  ActorBackgroundColor #E6F4EF
+  BoxBorderColor #CBD5E0
+}
+skinparam component {
+  BorderColor #0E7C5B
+  BackgroundColor #F2FAF7
+}
+skinparam database {
+  BorderColor #4A5568
+  BackgroundColor #EDF2F7
+}
+skinparam queue {
+  BorderColor #F59E0B
+  BackgroundColor #FFF7E6
+}
+skinparam node {
+  BorderColor #4A5568
+  BackgroundColor #FAFAFA
+}
+skinparam package {
+  BorderColor #A0AEC0
+}
+skinparam artifact {
+  BorderColor #0E7C5B
+  BackgroundColor #F2FAF7
+}
+title N3awen — Diagramme de cas d'utilisation
+left to right direction
+
+actor "Visiteur" as V
+actor "Donateur\n(boulangerie, restaurant,\nsupermarché, hôtel)" as D
+actor "Association" as A
+actor "Admin" as AD
+actor "Système\n(tâches planifiées)" as SYS
+
+rectangle "Plateforme N3awen" {
+  usecase "Consulter la mission\net l'impact" as UC0
+  usecase "S'inscrire" as UC1
+  usecase "Confirmer son email" as UC1b
+  usecase "Se connecter" as UC2
+  usecase "Gérer son profil" as UC3
+
+  usecase "Publier un don" as UC4
+  usecase "Ajouter une photo" as UC4b
+  usecase "Modifier / annuler un don" as UC5
+  usecase "Confirmer la collecte\n(scan QR ou code)" as UC6
+
+  usecase "Déposer le dossier\nde vérification" as UC7
+  usecase "Voir les dons proches\n(carte, liste, filtres)" as UC8
+  usecase "Réserver un don" as UC9
+  usecase "Présenter le QR / code" as UC10
+  usecase "Annuler une réservation" as UC11
+
+  usecase "Recevoir des notifications\ntemps réel" as UC12
+  usecase "Consulter son dashboard\n(kg, repas, CO2, points)" as UC13
+  usecase "Signaler un don" as UC14
+
+  usecase "Vérifier les associations" as UC15
+  usecase "Modérer dons et comptes" as UC16
+  usecase "Consulter les statistiques" as UC17
+
+  usecase "Libérer les réservations\nexpirées" as UC18
+  usecase "Expirer les dons" as UC19
+}
+
+V - -> UC0
+V - -> UC1
+UC1 ..> UC1b : <<include>>
+
+D - -> UC2
+D - -> UC3
+D - -> UC4
+UC4b ..> UC4 : <<extend>>
+D - -> UC5
+D - -> UC6
+D - -> UC12
+D - -> UC13
+
+A - -> UC2
+A - -> UC3
+A - -> UC7
+A - -> UC8
+A - -> UC9
+A - -> UC10
+A - -> UC11
+A - -> UC12
+A - -> UC13
+A - -> UC14
+
+AD - -> UC2
+AD - -> UC15
+AD - -> UC16
+AD - -> UC17
+
+SYS - -> UC18
+SYS - -> UC19
+
+note right of UC9
+  Seulement si le compte
+  association est ACTIVE
+  (dossier approuvé par l'admin)
+end note
+@enduml
+
+PlantUML version 1.2019.06(Fri May 24 17:10:25 UTC 2019)
+(GPL source distribution)
+Java Runtime: OpenJDK Runtime Environment
+JVM: OpenJDK 64-Bit Server VM
+Java Version: 21.0.13.1+2-1-24.04.1-Ubuntu
+Operating System: Linux
+OS Version: 6.18.44-fc-v880
+Default Encoding: UTF-8
+Language: en
+Country: US
+--></g></svg>
