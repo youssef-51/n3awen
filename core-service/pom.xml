@@ -24,7 +24,7 @@
         <springdoc.version>3.1.1</springdoc.version>
         <mapstruct.version>1.6.3</mapstruct.version>
         <shedlock.version>7.0.0</shedlock.version>
-        <minio.version>8.5.12</minio.version>
+        <minio.version>9.0.4</minio.version>
         <zxing.version>3.5.3</zxing.version>
         <archunit.version>1.4.2</archunit.version>
         <jacoco.version>0.8.14</jacoco.version>
