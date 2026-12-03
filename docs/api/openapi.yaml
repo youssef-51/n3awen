@@ -3,51 +3,71 @@ info:
   title: N3awen API
   version: 1.0.0
   description: |
-    Contrat de l'API (squelette à compléter au fil des sprints).
-    La documentation générée par springdoc est disponible sur /swagger-ui.html (core-service, hors prod).
+    Contrat de l'API N3awen (CDC v1.1, sections 11 et 13). Le frontend s'y connecte uniquement via l'api-gateway
+    (préfixe `/api`). Les endpoints `/auth`, `/users`, `/donations`, `/reservations`, `/me`, `/leaderboard`,
+    `/admin` et `/public` sont servis par core-service ; `/notifications` par notification-service.
+
+    **Statut d'implémentation** : chaque opération porte `x-status` (`implemented` ou `planned` + ticket Jira).
+    Un endpoint `planned` peut encore recevoir des champs supplémentaires, jamais en perdre sans prévenir le frontend.
+
+    **Écarts connus avec le CDC** (à trancher) :
+    - `POST /donations` accepte pour l'instant du JSON (`photoKey` optionnel) ; le CDC prévoit un multipart avec la photo.
+    - `POST /auth/login` renvoie le refresh token dans le corps ; le CDC prévoit un cookie HttpOnly.
+
+    Temps réel : WebSocket STOMP sur `/ws` (destinations `/user/queue/notifications` et `/topic/donations`), voir `docs/events`.
 servers:
   - url: /api
-components:
-  securitySchemes:
-    bearerAuth:
-      type: http
-      scheme: bearer
-      bearerFormat: JWT
-  schemas:
-    ErrorResponse:
-      type: object
-      properties:
-        timestamp: { type: string, format: date-time }
-        status: { type: integer }
-        code: { type: string, example: DONATION_NOT_AVAILABLE }
-        message: { type: string }
-        path: { type: string }
-    LoginRequest:
-      type: object
-      required: [email, password]
-      properties:
-        email: { type: string, format: email }
-        password: { type: string }
-    TokenResponse:
-      type: object
-      properties:
-        accessToken: { type: string }
-        refreshToken: { type: string }
-        expiresIn: { type: integer }
-    ReservationResponse:
-      type: object
-      properties:
-        id: { type: string, format: uuid }
-        donationId: { type: string, format: uuid }
-        status: { type: string, enum: [ACTIVE, COLLECTED, RELEASED, CANCELLED] }
-        expiresAt: { type: string, format: date-time }
-        pickupCode: { type: string, description: Renvoyé une seule fois }
+tags:
+  - { name: auth }
+  - { name: users }
+  - { name: donations }
+  - { name: reservations }
+  - { name: me }
+  - { name: leaderboard }
+  - { name: reports }
+  - { name: notifications }
+  - { name: admin }
+  - { name: public }
 security:
   - bearerAuth: []
+
 paths:
+  /auth/register:
+    post:
+      tags: [auth]
+      summary: Inscription donateur ou association (US-01)
+      x-status: implemented
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterRequest' }
+      responses:
+        '201':
+          description: Compte créé, email de confirmation envoyé
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RegisterResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /auth/confirm-email:
+    get:
+      tags: [auth]
+      summary: Confirmer l'adresse email (lien reçu par email)
+      x-status: implemented
+      security: []
+      parameters:
+        - { name: token, in: query, required: true, schema: { type: string } }
+      responses:
+        '204': { description: Email confirmé }
+        '401': { $ref: '#/components/responses/Unauthorized' }
   /auth/login:
     post:
       tags: [auth]
+      summary: Connexion (US-02)
+      x-status: implemented
       security: []
       requestBody:
         required: true
@@ -60,31 +80,942 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/TokenResponse' }
-        '401':
-          description: Identifiants invalides
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /auth/refresh:
+    post:
+      tags: [auth]
+      summary: Renouveler le token d'accès (rotation du refresh token)
+      x-status: implemented
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RefreshRequest' }
+      responses:
+        '200':
+          description: Nouveaux tokens
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              schema: { $ref: '#/components/schemas/TokenResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /auth/logout:
+    post:
+      tags: [auth]
+      summary: Déconnexion (révoque le refresh token)
+      x-status: implemented
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RefreshRequest' }
+      responses:
+        '204': { description: Déconnecté }
+
+  /users/me:
+    get:
+      tags: [users]
+      summary: Mon profil (US-04)
+      x-status: 'planned (N3W-15)'
+      responses:
+        '200':
+          description: Profil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserProfile' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    patch:
+      tags: [users]
+      summary: Modifier mon profil (US-04)
+      x-status: 'planned (N3W-15)'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateProfileRequest' }
+      responses:
+        '200':
+          description: Profil mis à jour
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserProfile' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    delete:
+      tags: [users]
+      summary: Supprimer mon compte (US-06, anonymisation)
+      x-status: 'planned (N3W-16)'
+      responses:
+        '204': { description: Compte supprimé }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /users/me/association-profile:
+    put:
+      tags: [users]
+      summary: Déposer ou compléter le dossier de l'association (US-03)
+      x-status: 'planned (N3W-12)'
+      description: Rôle ASSOCIATION. Multipart (document justificatif ≤ 5 Mo) ou JSON selon le ticket N3W-12.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AssociationDossierRequest' }
+      responses:
+        '200': { description: 'Dossier enregistré, statut PENDING' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /donations:
+    post:
+      tags: [donations]
+      summary: Publier un don (US-07, US-08)
+      x-status: implemented
+      description: |
+        Rôle DONOR actif. Obligatoires : `title`, `quantity`, `expireAt`, `hygieneCertified=true`.
+        Position reprise du profil du donateur. Limite : 10 dons par heure et par donateur (429).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateDonationRequest' }
+      responses:
+        '201':
+          description: Don publié (événement `donation.created` émis)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DonationResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    get:
+      tags: [donations]
+      summary: Rechercher des dons autour d'une position (US-10)
+      x-status: 'planned (N3W-19)'
+      description: Rôle ASSOCIATION vérifiée. Tri par distance ou par urgence (heure limite).
+      parameters:
+        - { name: lat, in: query, required: true, schema: { type: number, format: double } }
+        - { name: lng, in: query, required: true, schema: { type: number, format: double } }
+        - { name: radiusKm, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 5 } }
+        - { name: type, in: query, schema: { $ref: '#/components/schemas/DonationType' } }
+        - { name: urgent, in: query, schema: { type: boolean } }
+        - { name: sort, in: query, schema: { type: string, enum: [distance, expireAt], default: distance } }
+        - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+      responses:
+        '200':
+          description: Dons disponibles
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DonationPage' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /donations/{id}:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    get:
+      tags: [donations]
+      summary: Détail d'un don (US-11)
+      x-status: 'planned (N3W-47)'
+      responses:
+        '200':
+          description: Détail
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DonationDetail' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [donations]
+      summary: Modifier un don (US-12) — donateur propriétaire, don non réservé
+      x-status: 'planned (N3W-20)'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateDonationRequest' }
+      responses:
+        '200':
+          description: Don modifié
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DonationResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      tags: [donations]
+      summary: Annuler un don (US-12) — donateur propriétaire
+      x-status: 'planned (N3W-20)'
+      responses:
+        '204': { description: 'Don annulé (événement donation.cancelled)' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /donations/{id}/reservations:
     post:
       tags: [reservations]
-      summary: Réserver un don (association vérifiée)
+      summary: Réserver un don (US-15) — association vérifiée
+      x-status: 'planned (N3W-22)'
+      description: |
+        Réservation atomique (UPDATE conditionnel). TTL 15 min. Maximum 3 réservations actives par association.
+        Rejouer la même requête avec la même `Idempotency-Key` renvoie la même réservation.
       parameters:
-        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: '#/components/parameters/Id' }
         - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
       responses:
         '201':
-          description: Réservé
+          description: Réservé (code de collecte renvoyé une seule fois)
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ReservationResponse' }
-        '409':
-          description: Don déjà réservé, ou trop de réservations actives
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /donations/{id}/reports:
+    post:
+      tags: [reports]
+      summary: Signaler un don (US-28)
+      x-status: 'planned (N3W-37)'
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReportRequest' }
+      responses:
+        '201': { description: Signalement enregistré }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /reservations/{id}:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    delete:
+      tags: [reservations]
+      summary: Annuler une réservation (US-20) — association ou donateur concerné
+      x-status: 'planned (N3W-23)'
+      responses:
+        '204': { description: 'Réservation annulée, don à nouveau disponible' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /reservations/{id}/qr:
+    get:
+      tags: [reservations]
+      summary: QR code de la réservation (US-19, P1) — association concernée
+      x-status: 'planned (N3W-25)'
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200':
+          description: Image PNG
+          content:
+            image/png:
+              schema: { type: string, format: binary }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /reservations/{id}/collect:
+    post:
+      tags: [reservations]
+      summary: Valider la collecte (US-18, US-19) — donateur concerné
+      x-status: 'planned (N3W-26)'
+      description: Code à 6 chiffres ou `qrToken`. 5 codes faux consécutifs bloquent la validation 5 minutes (429).
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CollectRequest' }
+      responses:
+        '200':
+          description: Collecte validée, points attribués
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/ErrorResponse' }
-        '403':
-          description: Association non vérifiée ou bloquée
+              schema: { $ref: '#/components/schemas/CollectResponse' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/InvalidCode' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /reservations/{id}/dispute:
+    post:
+      tags: [reservations]
+      summary: Contester une non-collecte (règle 6.8)
+      x-status: 'planned (N3W-51)'
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DisputeRequest' }
+      responses:
+        '204': { description: 'Contestation enregistrée, examinée par un admin' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /me/donations:
+    get:
+      tags: [me]
+      summary: Mes dons (donateur) — historique (US-14)
+      x-status: 'planned (N3W-41)'
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Size' }
+      responses:
+        '200':
+          description: Dons du donateur connecté
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              schema: { $ref: '#/components/schemas/DonationPage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /me/reservations:
+    get:
+      tags: [me]
+      summary: Mes réservations (association)
+      x-status: 'planned (N3W-41)'
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Size' }
+      responses:
+        '200':
+          description: Réservations de l'association connectée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReservationPage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /me/stats:
+    get:
+      tags: [me]
+      summary: Mes statistiques d'impact (US-27)
+      x-status: 'planned (N3W-40)'
+      responses:
+        '200':
+          description: Statistiques personnelles
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MyStats' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /leaderboard:
+    get:
+      tags: [leaderboard]
+      summary: Classement du mois (US-26)
+      x-status: 'planned (N3W-36)'
+      parameters:
+        - { name: scope, in: query, schema: { type: string, enum: [global, quartier], default: global } }
+        - { name: month, in: query, description: 'Mois au format AAAA-MM (défaut : mois courant)', schema: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$' } }
+      responses:
+        '200':
+          description: Classement
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/LeaderboardEntry' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /notifications:
+    get:
+      tags: [notifications]
+      summary: Liste paginée, plus récentes d'abord (US-23) — notification-service
+      x-status: 'planned (N3W-32)'
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Size' }
+      responses:
+        '200':
+          description: Notifications
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NotificationPage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /notifications/unread-count:
+    get:
+      tags: [notifications]
+      summary: Nombre de notifications non lues (badge)
+      x-status: 'planned (N3W-32)'
+      responses:
+        '200':
+          description: Compteur
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count]
+                properties:
+                  count: { type: integer, minimum: 0 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /notifications/{id}/read:
+    patch:
+      tags: [notifications]
+      summary: Marquer une notification comme lue
+      x-status: 'planned (N3W-32)'
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '204': { description: Marquée comme lue }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /notifications/read-all:
+    patch:
+      tags: [notifications]
+      summary: Tout marquer comme lu
+      x-status: 'planned (N3W-32)'
+      responses:
+        '204': { description: Toutes marquées comme lues }
+
+  /admin/users:
+    get:
+      tags: [admin]
+      summary: Lister les comptes, filtrer par statut de vérification (US-03, US-05)
+      x-status: 'planned (N3W-14)'
+      parameters:
+        - { name: type, in: query, schema: { $ref: '#/components/schemas/UserType' } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/AccountStatus' } }
+        - { name: verification, in: query, schema: { $ref: '#/components/schemas/VerificationStatus' } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Size' }
+      responses:
+        '200':
+          description: Comptes
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminUserPage' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/users/{id}/verification:
+    patch:
+      tags: [admin]
+      summary: Valider, refuser ou demander un complément pour une association (US-03)
+      x-status: 'planned (N3W-14)'
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VerificationDecisionRequest' }
+      responses:
+        '204': { description: 'Décision enregistrée (événement association.verified)' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /admin/users/{id}/status:
+    patch:
+      tags: [admin]
+      summary: Suspendre, bannir ou réactiver un compte (US-05)
+      x-status: 'planned (N3W-39)'
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChangeStatusRequest' }
+      responses:
+        '204': { description: Statut modifié }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /admin/reports:
+    get:
+      tags: [admin]
+      summary: Signalements à traiter (US-28)
+      x-status: 'planned (N3W-38)'
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [OPEN, ACCEPTED, REJECTED], default: OPEN } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Size' }
+      responses:
+        '200':
+          description: Signalements
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReportPage' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/reports/{id}:
+    patch:
+      tags: [admin]
+      summary: Accepter ou rejeter un signalement (US-28)
+      x-status: 'planned (N3W-38)'
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [ACCEPTED, REJECTED] }
+      responses:
+        '204': { description: Signalement traité }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /admin/donations/{id}/visibility:
+    patch:
+      tags: [admin]
+      summary: Masquer ou rendre visible un don (US-28)
+      x-status: 'planned (N3W-38)'
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [hidden]
+              properties:
+                hidden: { type: boolean }
+      responses:
+        '204': { description: Visibilité modifiée }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /admin/stats:
+    get:
+      tags: [admin]
+      summary: Statistiques globales de la plateforme (US-27)
+      x-status: 'planned (N3W-50)'
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: Statistiques
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminStats' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /public/impact:
+    get:
+      tags: [public]
+      summary: Compteurs d'impact de la page d'accueil
+      x-status: 'planned (N3W-62)'
+      security: []
+      responses:
+        '200':
+          description: Impact cumulé
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PublicImpact' }
+  /public/latest-donations:
+    get:
+      tags: [public]
+      summary: Derniers dons (sans données personnelles)
+      x-status: 'planned (N3W-62)'
+      security: []
+      responses:
+        '200':
+          description: Derniers dons publiés
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/PublicDonation' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Token d'accès RS256 (15 min), claims `sub`, `role`, `status`.
+
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 0, default: 0 }
+    Size:
+      name: size
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+
+  responses:
+    ValidationError:
+      description: Données invalides (code VALIDATION_ERROR)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Unauthorized:
+      description: Non authentifié, token invalide ou identifiants invalides
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Forbidden:
+      description: Rôle ou statut de compte insuffisant (ACCOUNT_NOT_ACTIVE, ASSOCIATION_BLOCKED, FORBIDDEN, EMAIL_NOT_CONFIRMED)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    NotFound:
+      description: Ressource introuvable
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Conflict:
+      description: Conflit métier (EMAIL_ALREADY_USED, DONATION_NOT_AVAILABLE, TOO_MANY_ACTIVE_RESERVATIONS, RESERVATION_EXPIRED...)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    InvalidCode:
+      description: Code de collecte faux (INVALID_PICKUP_CODE)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    TooManyRequests:
+      description: Quota dépassé (DONATION_RATE_LIMIT, PICKUP_CODE_LOCKED, limite IP de la gateway)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [timestamp, status, code, message, path]
+      properties:
+        timestamp: { type: string, format: date-time }
+        status: { type: integer, example: 409 }
+        code: { type: string, example: DONATION_NOT_AVAILABLE }
+        message: { type: string }
+        path: { type: string }
+
+    UserType: { type: string, enum: [DONOR, ASSOCIATION, ADMIN] }
+    AccountStatus: { type: string, enum: [PENDING, ACTIVE, REJECTED, SUSPENDED, BANNED, DELETED] }
+    VerificationStatus: { type: string, enum: [PENDING, MORE_INFO, APPROVED, REJECTED] }
+    DonationType: { type: string, enum: [PLAT, PAIN, FRUIT, PACK, AUTRE] }
+    StorageType: { type: string, enum: [CHAUD, FROID, AMBIANT] }
+    DonationStatus: { type: string, enum: [AVAILABLE, RESERVED, COLLECTED, EXPIRED, CANCELLED, HIDDEN] }
+    ReservationStatus: { type: string, enum: [ACTIVE, COLLECTED, RELEASED, CANCELLED] }
+
+    RegisterRequest:
+      type: object
+      required: [type, name, email, password, latitude, longitude]
+      properties:
+        type: { type: string, enum: [DONOR, ASSOCIATION] }
+        name: { type: string, maxLength: 150 }
+        email: { type: string, format: email }
+        password: { type: string, minLength: 8, maxLength: 72 }
+        phone: { type: string }
+        quartier: { type: string, maxLength: 100 }
+        address: { type: string, maxLength: 255 }
+        latitude: { type: number, format: double }
+        longitude: { type: number, format: double }
+        locale: { type: string, enum: [fr, ar, en], default: fr }
+        legalName: { type: string, description: Requis si type = ASSOCIATION }
+        registrationNumber: { type: string, description: Requis si type = ASSOCIATION }
+        managerName: { type: string }
+        managerPhone: { type: string }
+    RegisterResponse:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        status: { $ref: '#/components/schemas/AccountStatus' }
+        message: { type: string }
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string }
+    RefreshRequest:
+      type: object
+      required: [refreshToken]
+      properties:
+        refreshToken: { type: string }
+    TokenResponse:
+      type: object
+      properties:
+        accessToken: { type: string }
+        refreshToken: { type: string }
+        expiresInSeconds: { type: integer, example: 900 }
+        role: { $ref: '#/components/schemas/UserType' }
+        status: { $ref: '#/components/schemas/AccountStatus' }
+
+    UserProfile:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        type: { $ref: '#/components/schemas/UserType' }
+        status: { $ref: '#/components/schemas/AccountStatus' }
+        name: { type: string }
+        email: { type: string, format: email }
+        phone: { type: string }
+        quartier: { type: string }
+        address: { type: string }
+        latitude: { type: number, format: double }
+        longitude: { type: number, format: double }
+        points: { type: integer }
+        totalKg: { type: number }
+        blockedUntil: { type: string, format: date-time, nullable: true }
+        locale: { type: string }
+        badges:
+          type: array
+          items: { type: string, example: HERO }
+        verificationStatus: { $ref: '#/components/schemas/VerificationStatus' }
+    UpdateProfileRequest:
+      type: object
+      properties:
+        name: { type: string, maxLength: 150 }
+        phone: { type: string }
+        quartier: { type: string }
+        address: { type: string }
+        latitude: { type: number, format: double }
+        longitude: { type: number, format: double }
+        locale: { type: string, enum: [fr, ar, en] }
+    AssociationDossierRequest:
+      type: object
+      properties:
+        legalName: { type: string }
+        registrationNumber: { type: string }
+        registrationDate: { type: string, format: date }
+        managerName: { type: string }
+        managerPhone: { type: string }
+        documentKey: { type: string, description: Clé MinIO du justificatif }
+
+    CreateDonationRequest:
+      type: object
+      required: [title, quantity, expireAt, hygieneCertified]
+      properties:
+        title: { type: string, maxLength: 150 }
+        quantity: { type: integer, minimum: 1, maximum: 10000 }
+        expireAt: { type: string, format: date-time, description: Heure limite de collecte (dans le futur) }
+        hygieneCertified: { type: boolean, description: Doit être true (CDC 14.4) }
+        type: { $ref: '#/components/schemas/DonationType' }
+        weightKg: { type: number, minimum: 0.01, maximum: 9999.99, description: 'Défaut : quantité × 0,5 kg' }
+        description: { type: string, maxLength: 2000 }
+        storage: { $ref: '#/components/schemas/StorageType' }
+        allergens:
+          type: array
+          items: { type: string, pattern: '^[A-Za-z0-9_]{1,50}$', example: GLUTEN }
+        photoKey: { type: string, maxLength: 255 }
+    DonationResponse:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        type: { $ref: '#/components/schemas/DonationType' }
+        quantity: { type: integer }
+        weightKg: { type: number }
+        expireAt: { type: string, format: date-time }
+        status: { $ref: '#/components/schemas/DonationStatus' }
+        createdAt: { type: string, format: date-time }
+    DonationDetail:
+      allOf:
+        - $ref: '#/components/schemas/DonationResponse'
+        - type: object
+          properties:
+            description: { type: string }
+            storage: { $ref: '#/components/schemas/StorageType' }
+            allergens: { type: array, items: { type: string } }
+            photoUrl: { type: string }
+            latitude: { type: number, format: double }
+            longitude: { type: number, format: double }
+            distanceKm: { type: number, description: Distance au demandeur (association) }
+            donorName: { type: string }
+    DonationPage:
+      type: object
+      properties:
+        content:
+          type: array
+          items: { $ref: '#/components/schemas/DonationDetail' }
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer, format: int64 }
+        totalPages: { type: integer }
+
+    ReservationResponse:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        donationId: { type: string, format: uuid }
+        status: { $ref: '#/components/schemas/ReservationStatus' }
+        reservedAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+        pickupCode: { type: string, description: 'Code à 6 chiffres, renvoyé une seule fois à la création' }
+    ReservationPage:
+      type: object
+      properties:
+        content:
+          type: array
+          items: { $ref: '#/components/schemas/ReservationResponse' }
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer, format: int64 }
+        totalPages: { type: integer }
+    CollectRequest:
+      type: object
+      description: Un seul des deux champs
+      properties:
+        code: { type: string, pattern: '^\d{6}$' }
+        qrToken: { type: string }
+    CollectResponse:
+      type: object
+      properties:
+        reservationId: { type: string, format: uuid }
+        weightKg: { type: number }
+        pointsDonor: { type: integer }
+        pointsAssociation: { type: integer }
+    DisputeRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string, maxLength: 1000 }
+
+    ReportRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string, maxLength: 50, example: PRODUIT_PERIME }
+        comment: { type: string, maxLength: 1000 }
+    ReportPage:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string, format: uuid }
+              donationId: { type: string, format: uuid }
+              reporterId: { type: string, format: uuid }
+              reason: { type: string }
+              comment: { type: string }
+              status: { type: string, enum: [OPEN, ACCEPTED, REJECTED] }
+              createdAt: { type: string, format: date-time }
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer, format: int64 }
+        totalPages: { type: integer }
+
+    MyStats:
+      type: object
+      properties:
+        points: { type: integer }
+        totalKg: { type: number }
+        donationsCount: { type: integer }
+        mealsEstimate: { type: integer }
+        co2SavedKg: { type: number }
+        badges:
+          type: array
+          items: { type: string }
+        monthlyKg:
+          type: array
+          items:
+            type: object
+            properties:
+              month: { type: string, example: 2026-12 }
+              kg: { type: number }
+    LeaderboardEntry:
+      type: object
+      properties:
+        rank: { type: integer }
+        userId: { type: string, format: uuid }
+        name: { type: string }
+        quartier: { type: string }
+        points: { type: integer }
+        totalKg: { type: number }
+
+    NotificationPage:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string, format: uuid }
+              type: { type: string, example: donation.reserved }
+              title: { type: string }
+              message: { type: string }
+              donationId: { type: string, format: uuid }
+              read: { type: boolean }
+              createdAt: { type: string, format: date-time }
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer, format: int64 }
+        totalPages: { type: integer }
+
+    AdminUserPage:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string, format: uuid }
+              type: { $ref: '#/components/schemas/UserType' }
+              status: { $ref: '#/components/schemas/AccountStatus' }
+              name: { type: string }
+              email: { type: string, format: email }
+              verificationStatus: { $ref: '#/components/schemas/VerificationStatus' }
+              legalName: { type: string }
+              registrationNumber: { type: string }
+              documentUrl: { type: string }
+              createdAt: { type: string, format: date-time }
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer, format: int64 }
+        totalPages: { type: integer }
+    VerificationDecisionRequest:
+      type: object
+      required: [decision]
+      properties:
+        decision: { type: string, enum: [APPROVED, REJECTED, MORE_INFO] }
+        reason: { type: string, description: Obligatoire si REJECTED ou MORE_INFO }
+    ChangeStatusRequest:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [ACTIVE, SUSPENDED, BANNED] }
+        reason: { type: string }
+    AdminStats:
+      type: object
+      properties:
+        donationsCount: { type: integer }
+        collectedCount: { type: integer }
+        totalKg: { type: number }
+        activeUsers: { type: integer }
+        collectionRate: { type: number, description: Part des dons collectés (0 à 1) }
+        averageReservationToCollectMinutes: { type: number }
+        perDay:
+          type: array
+          items:
+            type: object
+            properties:
+              date: { type: string, format: date }
+              donations: { type: integer }
+              kg: { type: number }
+
+    PublicImpact:
+      type: object
+      properties:
+        totalKg: { type: number }
+        mealsEstimate: { type: integer }
+        co2SavedKg: { type: number }
+        donationsCount: { type: integer }
+    PublicDonation:
+      type: object
+      properties:
+        title: { type: string }
+        type: { $ref: '#/components/schemas/DonationType' }
+        quartier: { type: string }
+        createdAt: { type: string, format: date-time }

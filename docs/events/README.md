@@ -45,6 +45,31 @@ Le détail formel est dans [`asyncapi.yaml`](asyncapi.yaml) (AsyncAPI = l'équiv
 | `association.verified` | l'admin traite une demande | associationId, decision (APPROVED, REJECTED, MORE_INFO), reason | association |
 | `association.blocked` | 3 non-collectes dans la fenêtre | associationId, blockedUntil, penaltyPoints | association |
 
+## Exemple complet : `donation.created` (émis par `POST /api/donations`)
+
+```json
+{
+  "eventId": "0c9d5e0a-6d4b-4b0e-8b9a-5a7f3f1c2d44",
+  "type": "donation.created",
+  "version": 1,
+  "occurredAt": "2026-12-14T10:00:00Z",
+  "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+  "data": {
+    "donationId": "00000000-0000-0000-0000-000000001001",
+    "donorId": "00000000-0000-0000-0000-000000000102",
+    "title": "Couscous du restaurant",
+    "type": "PLAT",
+    "weightKg": 10.0,
+    "expireAt": "2026-12-14T13:00:00Z",
+    "lat": 31.6295,
+    "lng": -7.9811,
+    "recipientIds": ["00000000-0000-0000-0000-000000000201"]
+  }
+}
+```
+
+Notes : l'événement est écrit dans la table `outbox_events` dans la même transaction que le don, puis publié sur Kafka par le relais (N3W-52). Tant que le matching (N3W-29) n'est pas livré, `recipientIds` est une liste vide.
+
 ## Exemple complet : `donation.reserved`
 
 ```json
