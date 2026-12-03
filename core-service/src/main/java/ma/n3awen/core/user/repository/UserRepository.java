@@ -45,4 +45,18 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     @Modifying
     @Query("update User u set u.emailVerified = true, u.updatedAt = :now where u.id = :id")
     int markEmailVerified(@Param("id") UUID id, @Param("now") Instant now);
+
+    /** Position du compte (lat/lng extraits de la colonne geography). */
+    @Query(value = """
+            SELECT public.ST_Y(CAST(location AS public.geometry)) AS lat,
+                   public.ST_X(CAST(location AS public.geometry)) AS lng
+            FROM users WHERE id = :id
+            """, nativeQuery = true)
+    Optional<LocationView> findLocation(@Param("id") UUID id);
+
+    interface LocationView {
+        Double getLat();
+
+        Double getLng();
+    }
 }
