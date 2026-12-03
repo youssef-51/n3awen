@@ -16,7 +16,7 @@ export default defineConfig({
         short_name: 'N3awen',
         description: 'Plateforme de don de nourriture en temps réel à Marrakech',
         lang: 'fr',
-        theme_color: '#16a34a',
+        theme_color: '#0e7c5b',
         background_color: '#ffffff',
         display: 'standalone',
         start_url: '/',

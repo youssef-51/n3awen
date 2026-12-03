@@ -5,6 +5,42 @@
   },
   "auth": {
     "login": "Se connecter",
-    "register": "Créer un compte"
+    "register": "Créer un compte",
+    "email": "Adresse email",
+    "password": "Mot de passe",
+    "name": "Nom",
+    "accountType": "Type de compte",
+    "donor": "Donateur",
+    "association": "Association",
+    "legalName": "Nom légal de l'association",
+    "registrationNumber": "Numéro d'enregistrement",
+    "checkEmailTitle": "Vérifiez votre boîte mail",
+    "checkEmailBody": "Un lien de confirmation vous a été envoyé. Cliquez dessus avant de vous connecter."
+  },
+  "donation": {
+    "postTitle": "Poster un don",
+    "title": "Titre",
+    "quantity": "Quantité (portions ou unités)",
+    "expireAt": "À récupérer avant",
+    "hygiene": "Je certifie que ces produits sont consommables et respectent les règles d'hygiène.",
+    "publish": "Publier le don",
+    "published": "Don publié ! Les associations proches sont prévenues."
+  },
+  "errors": {
+    "required": "Ce champ est obligatoire.",
+    "email": "Adresse email invalide.",
+    "password": "8 à 72 caractères.",
+    "quantity": "La quantité doit être au moins 1.",
+    "future": "L'heure limite doit être dans le futur.",
+    "hygiene": "La certification est obligatoire."
+  },
+  "apiErrors": {
+    "INVALID_CREDENTIALS": "Email ou mot de passe incorrect.",
+    "EMAIL_NOT_CONFIRMED": "Confirmez d'abord votre email grâce au lien reçu.",
+    "ACCOUNT_NOT_ACTIVE": "Votre compte n'est pas actif.",
+    "EMAIL_ALREADY_USED": "Cette adresse email est déjà utilisée.",
+    "DONATION_RATE_LIMIT": "Limite de 10 dons par heure atteinte. Réessayez plus tard.",
+    "VALIDATION_ERROR": "Certaines données sont invalides.",
+    "UNKNOWN": "Une erreur est survenue. Réessayez."
   }
 }

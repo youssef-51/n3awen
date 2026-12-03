@@ -1,6 +1,10 @@
 import { Link, Route, Routes } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { setLanguage } from '../shared/i18n/i18n';
+import LoginPage from '../features/auth/LoginPage';
+import RegisterPage from '../features/auth/RegisterPage';
+import PostDonationPage from '../features/donations/PostDonationPage';
+import { RequireRole } from '../shared/auth/RequireRole';
 
 function Home() {
   const { t } = useTranslation();
@@ -31,7 +35,9 @@ export default function App() {
   return (
     <div className="min-h-screen bg-white">
       <header className="flex items-center justify-between border-b px-4 py-3">
-        <Link to="/" className="text-xl font-bold text-brand">N3awen</Link>
+        <Link to="/" className="text-xl font-bold text-brand">
+          N3awen
+        </Link>
         <button onClick={() => setLanguage(next)} className="text-sm text-gray-600">
           {next === 'ar' ? 'العربية' : 'Français'}
         </button>
@@ -39,8 +45,16 @@ export default function App() {
       <main>
         <Routes>
           <Route path="/" element={<Home />} />
-          <Route path="/login" element={<Placeholder name="Connexion" />} />
-          <Route path="/register" element={<Placeholder name="Inscription" />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route
+            path="/donations/new"
+            element={
+              <RequireRole role="DONOR">
+                <PostDonationPage />
+              </RequireRole>
+            }
+          />
           <Route path="/donations" element={<Placeholder name="Carte des dons" />} />
           <Route path="/dashboard" element={<Placeholder name="Tableau de bord" />} />
           <Route path="/admin/*" element={<Placeholder name="Back-office" />} />
