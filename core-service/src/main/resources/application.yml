@@ -50,6 +50,7 @@ spring:
 
 # ---- Paramètres métier N3awen (voir N3awenProperties) ----
 n3awen:
+  public-base-url: ${PUBLIC_BASE_URL:http://localhost:5173}   # utilisé dans les liens des emails
   jwt:
     # préfixe file: ou classpath: ; en local, les clés sont dans keys/ à la racine du dépôt
     public-key: ${JWT_PUBLIC_KEY:file:../keys/public.pem}

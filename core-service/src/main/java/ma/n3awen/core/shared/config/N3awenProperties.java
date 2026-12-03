@@ -10,11 +10,16 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  */
 @ConfigurationProperties(prefix = "n3awen")
 public record N3awenProperties(
+        String publicBaseUrl,
+        Jwt jwt,
         Reservation reservation,
         Matching matching,
         Impact impact,
         Points points,
         Penalty penalty) {
+
+    public record Jwt(Duration accessTokenTtl, Duration refreshTokenTtl) {
+    }
 
     public record Reservation(Duration ttl, int maxActivePerAssociation) {
     }
