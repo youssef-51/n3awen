@@ -1,0 +1,48 @@
+package ma.n3awen.core.user.repository;
+
+import java.time.Instant;
+import java.util.Optional;
+import java.util.UUID;
+import ma.n3awen.core.user.entity.User;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+public interface UserRepository extends JpaRepository<User, UUID> {
+
+    boolean existsByEmailIgnoreCase(String email);
+
+    Optional<User> findByEmailIgnoreCase(String email);
+
+    /**
+     * Insère un compte avec sa position (colonne geography, non mappée dans l'entité).
+     * ST_MakePoint attend (longitude, latitude).
+     */
+    @Modifying
+    @Query(value = """
+            INSERT INTO users (id, type, status, name, email, email_verified, phone, password_hash,
+                               quartier, address, location, locale, created_at, updated_at)
+            VALUES (:id, :type, :status, :name, :email, FALSE, :phone, :passwordHash,
+                    :quartier, :address,
+                    CAST(public.ST_SetSRID(public.ST_MakePoint(:lng, :lat), 4326) AS public.geography),
+                    :locale, :now, :now)
+            """, nativeQuery = true)
+    int insert(@Param("id") UUID id,
+               @Param("type") String type,
+               @Param("status") String status,
+               @Param("name") String name,
+               @Param("email") String email,
+               @Param("phone") String phone,
+               @Param("passwordHash") String passwordHash,
+               @Param("quartier") String quartier,
+               @Param("address") String address,
+               @Param("lat") double lat,
+               @Param("lng") double lng,
+               @Param("locale") String locale,
+               @Param("now") Instant now);
+
+    @Modifying
+    @Query("update User u set u.emailVerified = true, u.updatedAt = :now where u.id = :id")
+    int markEmailVerified(@Param("id") UUID id, @Param("now") Instant now);
+}

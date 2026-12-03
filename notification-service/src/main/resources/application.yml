@@ -8,7 +8,7 @@ spring:
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${POSTGRES_DB:n3awen}?currentSchema=notification
     username: ${POSTGRES_USER:n3awen}
-    password: ${POSTGRES_PASSWORD:changeme}
+    password: ${POSTGRES_PASSWORD:00000000}
 
   jpa:
     open-in-view: false
