@@ -289,19 +289,48 @@ export interface paths {
         };
         trace?: never;
     };
-    "/users/me/association-profile": {
+    "/associations/me/verification": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
         /**
-         * Déposer ou compléter le dossier de l'association (US-03)
-         * @description Rôle ASSOCIATION. Multipart (document justificatif ≤ 5 Mo) ou JSON selon le ticket N3W-12.
+         * État de mon dossier de vérification (US-03)
+         * @description Rôle ASSOCIATION.
          */
-        put: {
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description État du dossier */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["VerificationStatusResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        /**
+         * Déposer ou compléter mon dossier de vérification (US-03)
+         * @description Rôle ASSOCIATION, dossier PENDING ou MORE_INFO. Multipart. Le scan (PDF, JPG ou PNG, 5 Mo max) est obligatoire
+         *     au premier dépôt, facultatif ensuite. Le type du fichier est vérifié sur son contenu.
+         *     Après dépôt le dossier est PENDING (vérification sous 48 h).
+         *     Erreurs : 409 REGISTRATION_NUMBER_TAKEN (numéro déjà utilisé), 409 VERIFICATION_NOT_EDITABLE (dossier validé ou refusé).
+         */
+        post: {
             parameters: {
                 query?: never;
                 header?: never;
@@ -310,23 +339,25 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["AssociationDossierRequest"];
+                    "multipart/form-data": components["schemas"]["DossierForm"];
                 };
             };
             responses: {
-                /** @description Dossier enregistré, statut PENDING */
+                /** @description Dossier déposé */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["VerificationStatusResponse"];
+                    };
                 };
                 400: components["responses"]["ValidationError"];
+                401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
                 409: components["responses"]["Conflict"];
             };
         };
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1565,15 +1596,32 @@ export interface components {
             /** @enum {string} */
             locale?: "fr" | "ar" | "en";
         };
-        AssociationDossierRequest: {
+        DossierForm: {
+            /** @description Nom officiel de l'association */
+            legalName: string;
+            /** @description Numéro du récépissé définitif */
+            registrationNumber: string;
+            /**
+             * Format: date
+             * @description Date du récépissé (pas dans le futur)
+             */
+            registrationDate: string;
+            managerName: string;
+            managerPhone: string;
+            /** @description Adresse du local de distribution */
+            distributionAddress: string;
+            /**
+             * Format: binary
+             * @description Scan du récépissé (PDF, JPG ou PNG, 5 Mo max)
+             */
+            document?: string;
+        };
+        VerificationStatusResponse: {
+            status?: components["schemas"]["VerificationStatus"];
+            dossierSubmitted?: boolean;
+            rejectionReason?: string | null;
             legalName?: string;
             registrationNumber?: string;
-            /** Format: date */
-            registrationDate?: string;
-            managerName?: string;
-            managerPhone?: string;
-            /** @description Clé MinIO du justificatif */
-            documentKey?: string;
         };
         CreateDonationRequest: {
             title: string;
@@ -1830,7 +1878,7 @@ export interface components {
                 "application/json": components["schemas"]["ErrorResponse"];
             };
         };
-        /** @description Conflit métier (EMAIL_ALREADY_USED, DONATION_NOT_AVAILABLE, TOO_MANY_ACTIVE_RESERVATIONS, RESERVATION_EXPIRED...) */
+        /** @description Conflit métier (EMAIL_ALREADY_USED, REGISTRATION_NUMBER_TAKEN, VERIFICATION_NOT_EDITABLE, DONATION_NOT_AVAILABLE, TOO_MANY_ACTIVE_RESERVATIONS, RESERVATION_EXPIRED...) */
         Conflict: {
             headers: {
                 [name: string]: unknown;

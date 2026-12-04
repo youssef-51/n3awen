@@ -7,6 +7,15 @@ const error = (status: number, code: string, message: string, path: string) =>
     { status },
   );
 
+/** État du dossier association simulé (en mémoire, remis à zéro au rechargement). */
+const verification = {
+  status: 'PENDING',
+  dossierSubmitted: false,
+  rejectionReason: null as string | null,
+  legalName: 'Association Al Amal',
+  registrationNumber: 'REC-123',
+};
+
 export const handlers = [
   http.post('/api/auth/register', async ({ request }) => {
     const body = (await request.json()) as { email: string; type: string };
@@ -40,6 +49,25 @@ export const handlers = [
       role,
       status: 'ACTIVE',
     });
+  }),
+
+  http.get('/api/associations/me/verification', () => HttpResponse.json(verification)),
+
+  http.post('/api/associations/me/verification', async ({ request }) => {
+    const form = await request.formData();
+    if (form.get('registrationNumber') === 'DEJA-PRIS') {
+      return error(
+        409,
+        'REGISTRATION_NUMBER_TAKEN',
+        'REGISTRATION_NUMBER_TAKEN',
+        '/api/associations/me/verification',
+      );
+    }
+    verification.status = 'PENDING';
+    verification.dossierSubmitted = true;
+    verification.legalName = String(form.get('legalName'));
+    verification.registrationNumber = String(form.get('registrationNumber'));
+    return HttpResponse.json(verification);
   }),
 
   http.post('/api/auth/logout', () => new HttpResponse(null, { status: 204 })),

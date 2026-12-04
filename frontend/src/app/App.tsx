@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { setLanguage } from '../shared/i18n/i18n';
 import LoginPage from '../features/auth/LoginPage';
 import RegisterPage from '../features/auth/RegisterPage';
+import VerificationPage from '../features/association/VerificationPage';
 import PostDonationPage from '../features/donations/PostDonationPage';
 import { RequireRole } from '../shared/auth/RequireRole';
 
@@ -47,6 +48,14 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route
+            path="/association/verification"
+            element={
+              <RequireRole role="ASSOCIATION">
+                <VerificationPage />
+              </RequireRole>
+            }
+          />
           <Route
             path="/donations/new"
             element={
