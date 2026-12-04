@@ -34,4 +34,18 @@ public class UserService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.ACCOUNT_NOT_ACTIVE));
         return new GeoPoint(loc.getLat(), loc.getLng());
     }
+
+    /**
+     * Garde d'accès (US-03) : une association non ACTIVE (dossier en attente, refusé, suspendue...) n'a accès
+     * ni à la recherche de dons, ni au détail, ni à la réservation. À appeler au début de chacun de ces services.
+     */
+    @Transactional(readOnly = true)
+    public void requireActiveAssociation(UUID userId) {
+        User user = users.findById(userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.ACCOUNT_NOT_ACTIVE));
+        if (user.getType() != UserType.ASSOCIATION || user.getStatus() != AccountStatus.ACTIVE) {
+            throw new BusinessException(ErrorCode.ACCOUNT_NOT_ACTIVE,
+                    "Votre association doit être vérifiée pour accéder à cette fonctionnalité");
+        }
+    }
 }

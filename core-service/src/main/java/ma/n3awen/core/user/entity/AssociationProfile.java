@@ -92,4 +92,23 @@ public class AssociationProfile {
         this.verificationStatus = VerificationStatus.PENDING;
         this.rejectionReason = null;
     }
+
+    public void approve(UUID adminId, Instant now) {
+        decide(VerificationStatus.APPROVED, null, adminId, now);
+    }
+
+    public void reject(UUID adminId, String reason, Instant now) {
+        decide(VerificationStatus.REJECTED, reason, adminId, now);
+    }
+
+    public void requestMoreInfo(UUID adminId, String reason, Instant now) {
+        decide(VerificationStatus.MORE_INFO, reason, adminId, now);
+    }
+
+    private void decide(VerificationStatus status, String reason, UUID adminId, Instant now) {
+        this.verificationStatus = status;
+        this.rejectionReason = reason;
+        this.reviewedBy = adminId;
+        this.reviewedAt = now;
+    }
 }

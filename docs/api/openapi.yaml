@@ -506,7 +506,6 @@ paths:
       parameters:
         - { name: type, in: query, schema: { $ref: '#/components/schemas/UserType' } }
         - { name: status, in: query, schema: { $ref: '#/components/schemas/AccountStatus' } }
-        - { name: verification, in: query, schema: { $ref: '#/components/schemas/VerificationStatus' } }
         - { $ref: '#/components/parameters/Page' }
         - { $ref: '#/components/parameters/Size' }
       responses:
@@ -516,11 +515,32 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/AdminUserPage' }
         '403': { $ref: '#/components/responses/Forbidden' }
-  /admin/users/{id}/verification:
+  /admin/associations:
+    get:
+      tags: [admin]
+      summary: Associations à valider (US-03)
+      x-status: implemented
+      description: Dossiers réellement déposés (scan présent), du plus ancien au plus récent.
+      parameters:
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/VerificationStatus' } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Size' }
+      responses:
+        '200':
+          description: Dossiers (par défaut PENDING)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminAssociationPage' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/associations/{id}/verification:
     patch:
       tags: [admin]
-      summary: Valider, refuser ou demander un complément pour une association (US-03)
-      x-status: 'planned (N3W-14)'
+      summary: Valider, refuser ou demander un complément (US-03)
+      x-status: implemented
+      description: |
+        Décision sur un dossier PENDING. `reason` obligatoire pour REJECTED et MORE_INFO.
+        APPROVED passe le compte en ACTIVE. La décision est journalisée (admin_actions) et l'événement
+        `association.verified` est émis. Dossier déjà traité : 409 VERIFICATION_NOT_PENDING.
       parameters:
         - { $ref: '#/components/parameters/Id' }
       requestBody:
@@ -529,10 +549,26 @@ paths:
           application/json:
             schema: { $ref: '#/components/schemas/VerificationDecisionRequest' }
       responses:
-        '204': { description: 'Décision enregistrée (événement association.verified)' }
+        '204': { description: Décision enregistrée }
+        '400': { $ref: '#/components/responses/ValidationError' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+  /admin/associations/{id}/document:
+    get:
+      tags: [admin]
+      summary: URL signée du scan du récépissé (valable 5 minutes)
+      x-status: implemented
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200':
+          description: URL temporaire
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DocumentUrlResponse' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /admin/users/{id}/status:
     patch:
       tags: [admin]
@@ -1012,7 +1048,37 @@ components:
       required: [decision]
       properties:
         decision: { type: string, enum: [APPROVED, REJECTED, MORE_INFO] }
-        reason: { type: string, description: Obligatoire si REJECTED ou MORE_INFO }
+        reason: { type: string, maxLength: 1000, description: Obligatoire si REJECTED ou MORE_INFO }
+    AdminAssociation:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        email: { type: string, format: email }
+        phone: { type: string }
+        legalName: { type: string }
+        registrationNumber: { type: string }
+        registrationDate: { type: string, format: date }
+        managerName: { type: string }
+        managerPhone: { type: string }
+        distributionAddress: { type: string }
+        status: { $ref: '#/components/schemas/VerificationStatus' }
+        reason: { type: string, nullable: true }
+    AdminAssociationPage:
+      type: object
+      properties:
+        content:
+          type: array
+          items: { $ref: '#/components/schemas/AdminAssociation' }
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer, format: int64 }
+        totalPages: { type: integer }
+    DocumentUrlResponse:
+      type: object
+      properties:
+        url: { type: string }
+        expiresInSeconds: { type: integer, example: 300 }
     ChangeStatusRequest:
       type: object
       required: [status]

@@ -3,8 +3,11 @@ package ma.n3awen.core.shared.storage;
 import io.minio.BucketExistsArgs;
 import io.minio.MakeBucketArgs;
 import io.minio.MinioClient;
+import io.minio.GetPresignedObjectUrlArgs;
 import io.minio.PutObjectArgs;
+import io.minio.http.Method;
 import java.io.ByteArrayInputStream;
+import java.time.Duration;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -37,6 +40,20 @@ public class MinioDocumentStorage implements DocumentStorage {
             return key;
         } catch (Exception e) {
             throw new IllegalStateException("Impossible d'enregistrer le document dans MinIO", e);
+        }
+    }
+
+    @Override
+    public String presignedUrl(String key, Duration validity) {
+        try {
+            return client.getPresignedObjectUrl(GetPresignedObjectUrlArgs.builder()
+                    .method(Method.GET)
+                    .bucket(bucket)
+                    .object(key)
+                    .expiry((int) validity.toSeconds())
+                    .build());
+        } catch (Exception e) {
+            throw new IllegalStateException("Impossible de signer l'URL du document", e);
         }
     }
 

@@ -45,7 +45,9 @@
     "VALIDATION_ERROR": "Certaines données sont invalides.",
     "UNKNOWN": "Une erreur est survenue. Réessayez.",
     "REGISTRATION_NUMBER_TAKEN": "Ce numéro de récépissé est déjà utilisé par un autre compte.",
-    "VERIFICATION_NOT_EDITABLE": "Votre dossier ne peut plus être modifié."
+    "VERIFICATION_NOT_EDITABLE": "Votre dossier ne peut plus être modifié.",
+    "VERIFICATION_NOT_PENDING": "Ce dossier a déjà été traité.",
+    "ASSOCIATION_NOT_FOUND": "Association introuvable."
   },
   "verification": {
     "title": "Vérification de votre association",
@@ -64,5 +66,16 @@
     "document": "Scan du récépissé (PDF, JPG ou PNG, 5 Mo max)",
     "submit": "Envoyer mon dossier",
     "sent": "Dossier envoyé. Réponse sous 48 h."
+  },
+  "admin": {
+    "toValidateTitle": "Associations à valider",
+    "nothingToValidate": "Aucun dossier en attente.",
+    "viewScan": "Voir le scan du récépissé",
+    "approve": "Valider",
+    "moreInfo": "Compléter",
+    "reject": "Refuser",
+    "reasonLabel": "Motif (envoyé à l'association)",
+    "confirm": "Confirmer",
+    "cancel": "Annuler"
   }
 }

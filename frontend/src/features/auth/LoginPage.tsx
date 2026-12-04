@@ -19,7 +19,7 @@ type FormValues = z.infer<typeof schema>;
 const HOME_BY_ROLE = {
   DONOR: '/donations/new',
   ASSOCIATION: '/association/verification',
-  ADMIN: '/admin',
+  ADMIN: '/admin/associations',
 } as const;
 
 export default function LoginPage() {
