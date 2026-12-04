@@ -3,6 +3,9 @@ package ma.n3awen.core.donation.controller;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import ma.n3awen.core.donation.dto.DonationDetailResponse;
+import ma.n3awen.core.donation.service.DonationDetailService;
+import ma.n3awen.core.user.model.UserType;
+import org.springframework.web.bind.annotation.PathVariable;
 import ma.n3awen.core.donation.dto.DonationSearchCriteria;
 import ma.n3awen.core.donation.model.DonationType;
 import ma.n3awen.core.donation.service.DonationSearchService;
@@ -30,6 +33,7 @@ public class DonationController {
 
     private final DonationService service;
     private final DonationSearchService searchService;
+    private final DonationDetailService detailService;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -53,5 +57,20 @@ public class DonationController {
             @RequestParam(defaultValue = "20") int size) {
         return searchService.search(UUID.fromString(jwt.getSubject()),
                 new DonationSearchCriteria(lat, lng, radiusKm, type, urgent, sort, page, size));
+    }
+
+    /**
+     * Détail d'un don (US-11), tout rôle connecté. Association non ACTIVE : 403.
+     * lat/lng (optionnels) : position du demandeur pour la distance ; sinon l'adresse de son compte.
+     */
+    @GetMapping("/{id}")
+    @PreAuthorize("isAuthenticated()")
+    public DonationDetailResponse detail(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable UUID id,
+            @RequestParam(required = false) Double lat,
+            @RequestParam(required = false) Double lng) {
+        return detailService.get(UUID.fromString(jwt.getSubject()), UserType.valueOf(jwt.getClaimAsString("role")),
+                id, lat, lng);
     }
 }

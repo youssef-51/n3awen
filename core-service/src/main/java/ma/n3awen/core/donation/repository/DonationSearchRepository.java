@@ -71,7 +71,9 @@ public class DonationSearchRepository {
                         rs.getDouble("lat"),
                         rs.getDouble("lng"),
                         Math.round(rs.getDouble("distance_m") / 10.0) / 100.0, // km, 2 décimales
-                        rs.getString("donor_name")))
+                        rs.getString("donor_name"),
+                        null, // le téléphone n'apparaît jamais dans la liste
+                        false))
                 .list();
     }
 
