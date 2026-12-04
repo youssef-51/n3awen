@@ -217,7 +217,7 @@ paths:
     get:
       tags: [donations]
       summary: Rechercher des dons autour d'une position (US-10)
-      x-status: 'planned (N3W-19)'
+      x-status: implemented
       description: Rôle ASSOCIATION vérifiée. Tri par distance ou par urgence (heure limite).
       parameters:
         - { name: lat, in: query, required: true, schema: { type: number, format: double } }
