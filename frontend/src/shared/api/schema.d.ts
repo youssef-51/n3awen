@@ -1128,7 +1128,6 @@ export interface paths {
                 query?: {
                     type?: components["schemas"]["UserType"];
                     status?: components["schemas"]["AccountStatus"];
-                    verification?: components["schemas"]["VerificationStatus"];
                     page?: components["parameters"]["Page"];
                     size?: components["parameters"]["Size"];
                 };
@@ -1158,7 +1157,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/admin/users/{id}/verification": {
+    "/admin/associations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Associations à valider (US-03)
+         * @description Dossiers réellement déposés (scan présent), du plus ancien au plus récent.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    status?: components["schemas"]["VerificationStatus"];
+                    page?: components["parameters"]["Page"];
+                    size?: components["parameters"]["Size"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Dossiers (par défaut PENDING) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminAssociationPage"];
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/associations/{id}/verification": {
         parameters: {
             query?: never;
             header?: never;
@@ -1171,7 +1214,12 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Valider, refuser ou demander un complément pour une association (US-03) */
+        /**
+         * Valider, refuser ou demander un complément (US-03)
+         * @description Décision sur un dossier PENDING. `reason` obligatoire pour REJECTED et MORE_INFO.
+         *     APPROVED passe le compte en ACTIVE. La décision est journalisée (admin_actions) et l'événement
+         *     `association.verified` est émis. Dossier déjà traité : 409 VERIFICATION_NOT_PENDING.
+         */
         patch: {
             parameters: {
                 query?: never;
@@ -1187,18 +1235,59 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Décision enregistrée (événement association.verified) */
+                /** @description Décision enregistrée */
                 204: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content?: never;
                 };
+                400: components["responses"]["ValidationError"];
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
                 409: components["responses"]["Conflict"];
             };
         };
+        trace?: never;
+    };
+    "/admin/associations/{id}/document": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** URL signée du scan du récépissé (valable 5 minutes) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description URL temporaire */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DocumentUrlResponse"];
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/admin/users/{id}/status": {
@@ -1806,6 +1895,36 @@ export interface components {
             decision: "APPROVED" | "REJECTED" | "MORE_INFO";
             /** @description Obligatoire si REJECTED ou MORE_INFO */
             reason?: string;
+        };
+        AdminAssociation: {
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            /** Format: email */
+            email?: string;
+            phone?: string;
+            legalName?: string;
+            registrationNumber?: string;
+            /** Format: date */
+            registrationDate?: string;
+            managerName?: string;
+            managerPhone?: string;
+            distributionAddress?: string;
+            status?: components["schemas"]["VerificationStatus"];
+            reason?: string | null;
+        };
+        AdminAssociationPage: {
+            content?: components["schemas"]["AdminAssociation"][];
+            page?: number;
+            size?: number;
+            /** Format: int64 */
+            totalElements?: number;
+            totalPages?: number;
+        };
+        DocumentUrlResponse: {
+            url?: string;
+            /** @example 300 */
+            expiresInSeconds?: number;
         };
         ChangeStatusRequest: {
             /** @enum {string} */

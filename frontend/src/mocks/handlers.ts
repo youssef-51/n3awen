@@ -16,6 +16,30 @@ const verification = {
   registrationNumber: 'REC-123',
 };
 
+/** Dossiers à valider simulés (espace admin). */
+const initialToValidate = () => [
+  {
+    id: '00000000-0000-0000-0000-000000000301',
+    name: 'Association Nour',
+    email: 'nour@demo.ma',
+    phone: '+212600000301',
+    legalName: 'Association Nour pour la solidarité',
+    registrationNumber: 'REC-2020-045',
+    registrationDate: '2020-05-01',
+    managerName: 'Fatima Zahra',
+    managerPhone: '+212600000302',
+    distributionAddress: 'Rue 12, Daoudiate, Marrakech',
+    status: 'PENDING',
+    reason: null,
+  },
+];
+let toValidate = initialToValidate();
+
+/** Remet les données simulées à l'état initial (utilisé entre deux tests). */
+export function resetMockData() {
+  toValidate = initialToValidate();
+}
+
 export const handlers = [
   http.post('/api/auth/register', async ({ request }) => {
     const body = (await request.json()) as { email: string; type: string };
@@ -68,6 +92,29 @@ export const handlers = [
     verification.legalName = String(form.get('legalName'));
     verification.registrationNumber = String(form.get('registrationNumber'));
     return HttpResponse.json(verification);
+  }),
+
+  http.get('/api/admin/associations', () =>
+    HttpResponse.json({
+      content: toValidate,
+      page: 0,
+      size: 20,
+      totalElements: toValidate.length,
+      totalPages: 1,
+    }),
+  ),
+
+  http.get('/api/admin/associations/:id/document', () =>
+    HttpResponse.json({ url: 'https://example.org/recepisse.pdf', expiresInSeconds: 300 }),
+  ),
+
+  http.patch('/api/admin/associations/:id/verification', async ({ params, request }) => {
+    const { decision, reason } = (await request.json()) as { decision: string; reason?: string };
+    if (decision !== 'APPROVED' && !reason) {
+      return error(400, 'VALIDATION_ERROR', 'VALIDATION_ERROR', request.url);
+    }
+    toValidate = toValidate.filter((a) => a.id !== params.id);
+    return new HttpResponse(null, { status: 204 });
   }),
 
   http.post('/api/auth/logout', () => new HttpResponse(null, { status: 204 })),

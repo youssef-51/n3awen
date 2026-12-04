@@ -4,6 +4,7 @@ import { setLanguage } from '../shared/i18n/i18n';
 import LoginPage from '../features/auth/LoginPage';
 import RegisterPage from '../features/auth/RegisterPage';
 import VerificationPage from '../features/association/VerificationPage';
+import AssociationsToValidatePage from '../features/admin/AssociationsToValidatePage';
 import PostDonationPage from '../features/donations/PostDonationPage';
 import { RequireRole } from '../shared/auth/RequireRole';
 
@@ -66,6 +67,14 @@ export default function App() {
           />
           <Route path="/donations" element={<Placeholder name="Carte des dons" />} />
           <Route path="/dashboard" element={<Placeholder name="Tableau de bord" />} />
+          <Route
+            path="/admin/associations"
+            element={
+              <RequireRole role="ADMIN">
+                <AssociationsToValidatePage />
+              </RequireRole>
+            }
+          />
           <Route path="/admin/*" element={<Placeholder name="Back-office" />} />
           <Route path="*" element={<Placeholder name="Page introuvable" />} />
         </Routes>

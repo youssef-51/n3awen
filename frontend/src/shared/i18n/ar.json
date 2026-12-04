@@ -45,7 +45,9 @@
     "VALIDATION_ERROR": "بعض البيانات غير صالحة.",
     "UNKNOWN": "حدث خطأ. حاولوا مرة أخرى.",
     "REGISTRATION_NUMBER_TAKEN": "رقم الوصل هذا مستخدم من حساب آخر.",
-    "VERIFICATION_NOT_EDITABLE": "لا يمكن تعديل ملفكم بعد الآن."
+    "VERIFICATION_NOT_EDITABLE": "لا يمكن تعديل ملفكم بعد الآن.",
+    "VERIFICATION_NOT_PENDING": "تمت معالجة هذا الملف مسبقًا.",
+    "ASSOCIATION_NOT_FOUND": "الجمعية غير موجودة."
   },
   "verification": {
     "title": "التحقق من جمعيتكم",
@@ -64,5 +66,16 @@
     "document": "نسخة من الوصل (PDF أو JPG أو PNG، 5 ميغابايت كحد أقصى)",
     "submit": "إرسال ملفي",
     "sent": "تم إرسال الملف. الجواب خلال 48 ساعة."
+  },
+  "admin": {
+    "toValidateTitle": "جمعيات في انتظار التحقق",
+    "nothingToValidate": "لا توجد ملفات في الانتظار.",
+    "viewScan": "عرض نسخة الوصل",
+    "approve": "قبول",
+    "moreInfo": "طلب استكمال",
+    "reject": "رفض",
+    "reasonLabel": "السبب (يُرسل إلى الجمعية)",
+    "confirm": "تأكيد",
+    "cancel": "إلغاء"
   }
 }

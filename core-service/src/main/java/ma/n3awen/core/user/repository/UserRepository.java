@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 import ma.n3awen.core.user.entity.User;
+import ma.n3awen.core.user.model.AccountStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -41,6 +42,10 @@ public interface UserRepository extends JpaRepository<User, UUID> {
                @Param("lng") double lng,
                @Param("locale") String locale,
                @Param("now") Instant now);
+
+    @Modifying
+    @Query("update User u set u.status = :status, u.updatedAt = :now where u.id = :id")
+    int updateStatus(@Param("id") UUID id, @Param("status") AccountStatus status, @Param("now") Instant now);
 
     @Modifying
     @Query("update User u set u.emailVerified = true, u.updatedAt = :now where u.id = :id")
