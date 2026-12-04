@@ -14,6 +14,8 @@ import ma.n3awen.core.user.dto.RegisterResponse;
 import ma.n3awen.core.user.entity.EmailVerificationToken;
 import ma.n3awen.core.user.model.AccountStatus;
 import ma.n3awen.core.user.model.UserType;
+import ma.n3awen.core.user.entity.AssociationProfile;
+import ma.n3awen.core.user.repository.AssociationProfileRepository;
 import ma.n3awen.core.user.repository.EmailVerificationTokenRepository;
 import ma.n3awen.core.user.repository.UserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -29,6 +31,7 @@ public class RegistrationService {
     private static final Duration VERIFICATION_TTL = Duration.ofHours(24);
 
     private final UserRepository users;
+    private final AssociationProfileRepository profiles;
     private final EmailVerificationTokenRepository verificationTokens;
     private final PasswordEncoder passwordEncoder;
     private final Clock clock;
@@ -49,6 +52,13 @@ public class RegistrationService {
             throw new BusinessException(ErrorCode.EMAIL_ALREADY_USED);
         }
 
+        String registrationNumber = req.type() == UserType.ASSOCIATION
+                ? AssociationVerificationService.normalizeRegistrationNumber(req.registrationNumber())
+                : null;
+        if (registrationNumber != null && profiles.existsByRegistrationNumber(registrationNumber)) {
+            throw new BusinessException(ErrorCode.REGISTRATION_NUMBER_TAKEN);
+        }
+
         UUID id = UUID.randomUUID();
         Instant now = clock.instant();
         // Association : PENDING jusqu'à validation admin (US-03) ; donateur : ACTIVE après confirmation d'email.
@@ -56,6 +66,11 @@ public class RegistrationService {
         users.insert(id, req.type().name(), status.name(), req.name().trim(), email, req.phone(),
                 passwordEncoder.encode(req.password()), req.quartier(), req.address(),
                 req.latitude(), req.longitude(), req.locale() == null ? "fr" : req.locale(), now);
+
+        if (req.type() == UserType.ASSOCIATION) {
+            profiles.save(AssociationProfile.initial(id, req.legalName().trim(), registrationNumber,
+                    req.managerName(), req.managerPhone(), now));
+        }
 
         String token = TokenHasher.newToken();
         verificationTokens.save(new EmailVerificationToken(UUID.randomUUID(), id,

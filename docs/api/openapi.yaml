@@ -152,20 +152,42 @@ paths:
         '204': { description: Compte supprimé }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '409': { $ref: '#/components/responses/Conflict' }
-  /users/me/association-profile:
-    put:
+  /associations/me/verification:
+    get:
       tags: [users]
-      summary: Déposer ou compléter le dossier de l'association (US-03)
-      x-status: 'planned (N3W-12)'
-      description: Rôle ASSOCIATION. Multipart (document justificatif ≤ 5 Mo) ou JSON selon le ticket N3W-12.
+      summary: État de mon dossier de vérification (US-03)
+      x-status: implemented
+      description: Rôle ASSOCIATION.
+      responses:
+        '200':
+          description: État du dossier
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VerificationStatusResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [users]
+      summary: Déposer ou compléter mon dossier de vérification (US-03)
+      x-status: implemented
+      description: |
+        Rôle ASSOCIATION, dossier PENDING ou MORE_INFO. Multipart. Le scan (PDF, JPG ou PNG, 5 Mo max) est obligatoire
+        au premier dépôt, facultatif ensuite. Le type du fichier est vérifié sur son contenu.
+        Après dépôt le dossier est PENDING (vérification sous 48 h).
+        Erreurs : 409 REGISTRATION_NUMBER_TAKEN (numéro déjà utilisé), 409 VERIFICATION_NOT_EDITABLE (dossier validé ou refusé).
       requestBody:
         required: true
         content:
-          application/json:
-            schema: { $ref: '#/components/schemas/AssociationDossierRequest' }
+          multipart/form-data:
+            schema: { $ref: '#/components/schemas/DossierForm' }
       responses:
-        '200': { description: 'Dossier enregistré, statut PENDING' }
+        '200':
+          description: Dossier déposé
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VerificationStatusResponse' }
         '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '409': { $ref: '#/components/responses/Conflict' }
 
@@ -671,7 +693,7 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/ErrorResponse' }
     Conflict:
-      description: Conflit métier (EMAIL_ALREADY_USED, DONATION_NOT_AVAILABLE, TOO_MANY_ACTIVE_RESERVATIONS, RESERVATION_EXPIRED...)
+      description: Conflit métier (EMAIL_ALREADY_USED, REGISTRATION_NUMBER_TAKEN, VERIFICATION_NOT_EDITABLE, DONATION_NOT_AVAILABLE, TOO_MANY_ACTIVE_RESERVATIONS, RESERVATION_EXPIRED...)
       content:
         application/json:
           schema: { $ref: '#/components/schemas/ErrorResponse' }
@@ -780,15 +802,25 @@ components:
         latitude: { type: number, format: double }
         longitude: { type: number, format: double }
         locale: { type: string, enum: [fr, ar, en] }
-    AssociationDossierRequest:
+    DossierForm:
       type: object
+      required: [legalName, registrationNumber, registrationDate, managerName, managerPhone, distributionAddress]
       properties:
-        legalName: { type: string }
-        registrationNumber: { type: string }
-        registrationDate: { type: string, format: date }
+        legalName: { type: string, description: Nom officiel de l'association }
+        registrationNumber: { type: string, description: Numéro du récépissé définitif }
+        registrationDate: { type: string, format: date, description: Date du récépissé (pas dans le futur) }
         managerName: { type: string }
         managerPhone: { type: string }
-        documentKey: { type: string, description: Clé MinIO du justificatif }
+        distributionAddress: { type: string, description: Adresse du local de distribution }
+        document: { type: string, format: binary, description: 'Scan du récépissé (PDF, JPG ou PNG, 5 Mo max)' }
+    VerificationStatusResponse:
+      type: object
+      properties:
+        status: { $ref: '#/components/schemas/VerificationStatus' }
+        dossierSubmitted: { type: boolean }
+        rejectionReason: { type: string, nullable: true }
+        legalName: { type: string }
+        registrationNumber: { type: string }
 
     CreateDonationRequest:
       type: object

@@ -32,7 +32,9 @@
     "password": "8 à 72 caractères.",
     "quantity": "La quantité doit être au moins 1.",
     "future": "L'heure limite doit être dans le futur.",
-    "hygiene": "La certification est obligatoire."
+    "hygiene": "La certification est obligatoire.",
+    "file": "Ajoutez un fichier PDF, JPG ou PNG de 5 Mo maximum.",
+    "dateFuture": "La date ne peut pas être dans le futur."
   },
   "apiErrors": {
     "INVALID_CREDENTIALS": "Email ou mot de passe incorrect.",
@@ -41,6 +43,26 @@
     "EMAIL_ALREADY_USED": "Cette adresse email est déjà utilisée.",
     "DONATION_RATE_LIMIT": "Limite de 10 dons par heure atteinte. Réessayez plus tard.",
     "VALIDATION_ERROR": "Certaines données sont invalides.",
-    "UNKNOWN": "Une erreur est survenue. Réessayez."
+    "UNKNOWN": "Une erreur est survenue. Réessayez.",
+    "REGISTRATION_NUMBER_TAKEN": "Ce numéro de récépissé est déjà utilisé par un autre compte.",
+    "VERIFICATION_NOT_EDITABLE": "Votre dossier ne peut plus être modifié."
+  },
+  "verification": {
+    "title": "Vérification de votre association",
+    "statusPENDING": "Dossier en cours de vérification (48 h)",
+    "statusPENDING_EMPTY": "Déposez votre dossier pour pouvoir réserver des dons.",
+    "statusMORE_INFO": "Un complément est demandé. Mettez votre dossier à jour.",
+    "statusAPPROVED": "Votre association est vérifiée. Vous pouvez réserver des dons.",
+    "statusREJECTED": "Votre dossier a été refusé.",
+    "reason": "Motif : {{reason}}",
+    "legalName": "Nom officiel de l'association",
+    "registrationNumber": "Numéro du récépissé définitif",
+    "registrationDate": "Date du récépissé",
+    "managerName": "Nom du responsable",
+    "managerPhone": "Téléphone du responsable",
+    "distributionAddress": "Adresse du local de distribution",
+    "document": "Scan du récépissé (PDF, JPG ou PNG, 5 Mo max)",
+    "submit": "Envoyer mon dossier",
+    "sent": "Dossier envoyé. Réponse sous 48 h."
   }
 }
