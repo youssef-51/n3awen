@@ -5,6 +5,7 @@ import LoginPage from '../features/auth/LoginPage';
 import RegisterPage from '../features/auth/RegisterPage';
 import VerificationPage from '../features/association/VerificationPage';
 import AssociationsToValidatePage from '../features/admin/AssociationsToValidatePage';
+import DonationMapPage from '../features/donations/DonationMapPage';
 import PostDonationPage from '../features/donations/PostDonationPage';
 import { RequireRole } from '../shared/auth/RequireRole';
 
@@ -65,7 +66,14 @@ export default function App() {
               </RequireRole>
             }
           />
-          <Route path="/donations" element={<Placeholder name="Carte des dons" />} />
+          <Route
+            path="/donations"
+            element={
+              <RequireRole role="ASSOCIATION">
+                <DonationMapPage />
+              </RequireRole>
+            }
+          />
           <Route path="/dashboard" element={<Placeholder name="Tableau de bord" />} />
           <Route
             path="/admin/associations"

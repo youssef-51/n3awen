@@ -77,5 +77,30 @@
     "reasonLabel": "Motif (envoyé à l'association)",
     "confirm": "Confirmer",
     "cancel": "Annuler"
+  },
+  "map": {
+    "title": "Dons près de vous",
+    "distance": "Distance",
+    "type": "Type",
+    "allTypes": "Tous",
+    "urgentOnly": "Urgent (< 1 h)",
+    "locate": "Me localiser",
+    "locateHelp": "Votre position sert uniquement à recentrer la carte.",
+    "empty": "Aucun don à proximité pour le moment.",
+    "away": "à {{km}} km",
+    "left": "reste {{time}}",
+    "urgent": "Urgent",
+    "minutes": "{{count}} min",
+    "hours": "{{h}} h {{m}} min",
+    "expired": "expiré",
+    "notVerified": "Votre association doit être vérifiée pour voir les dons.",
+    "goVerification": "Voir l'état de mon dossier",
+    "types": {
+      "PLAT": "Plat",
+      "PAIN": "Pain",
+      "FRUIT": "Fruits",
+      "PACK": "Pack",
+      "AUTRE": "Autre"
+    }
   }
 }

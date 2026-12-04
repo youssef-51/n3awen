@@ -40,6 +40,40 @@ export function resetMockData() {
   toValidate = initialToValidate();
 }
 
+const inHours = (h: number) => new Date(Date.now() + h * 3600_000).toISOString();
+
+/** Dons proches simulés (carte des dons). */
+const nearbyDonations = () => [
+  {
+    id: '00000000-0000-0000-0000-000000001001',
+    title: 'Couscous du restaurant',
+    type: 'PLAT',
+    quantity: 20,
+    weightKg: 10,
+    expireAt: inHours(0.5),
+    status: 'AVAILABLE',
+    createdAt: new Date().toISOString(),
+    latitude: 31.6258,
+    longitude: -7.9891,
+    distanceKm: 1.2,
+    donorName: 'Restaurant Médina',
+  },
+  {
+    id: '00000000-0000-0000-0000-000000001002',
+    title: 'Pain du jour',
+    type: 'PAIN',
+    quantity: 40,
+    weightKg: 8,
+    expireAt: inHours(3),
+    status: 'AVAILABLE',
+    createdAt: new Date().toISOString(),
+    latitude: 31.6345,
+    longitude: -8.0095,
+    distanceKm: 2.8,
+    donorName: 'Boulangerie Guéliz',
+  },
+];
+
 export const handlers = [
   http.post('/api/auth/register', async ({ request }) => {
     const body = (await request.json()) as { email: string; type: string };
@@ -118,6 +152,26 @@ export const handlers = [
   }),
 
   http.post('/api/auth/logout', () => new HttpResponse(null, { status: 204 })),
+
+  http.get('/api/donations', ({ request }) => {
+    const url = new URL(request.url);
+    const type = url.searchParams.get('type');
+    const urgent = url.searchParams.get('urgent') === 'true';
+    const radius = Number(url.searchParams.get('radiusKm') ?? 5);
+    const content = nearbyDonations().filter(
+      (d) =>
+        (!type || d.type === type) &&
+        d.distanceKm <= radius &&
+        (!urgent || new Date(d.expireAt).getTime() - Date.now() < 3600_000),
+    );
+    return HttpResponse.json({
+      content,
+      page: 0,
+      size: 20,
+      totalElements: content.length,
+      totalPages: 1,
+    });
+  }),
 
   http.post('/api/donations', async ({ request }) => {
     const body = (await request.json()) as { title: string; quantity: number; expireAt: string };

@@ -38,7 +38,11 @@ export default function LoginPage() {
     try {
       const tokens = await login(values);
       signIn(tokens);
-      navigate(HOME_BY_ROLE[tokens.role ?? 'DONOR'], { replace: true });
+      const home =
+        tokens.role === 'ASSOCIATION' && tokens.status === 'ACTIVE'
+          ? '/donations'
+          : HOME_BY_ROLE[tokens.role ?? 'DONOR'];
+      navigate(home, { replace: true });
     } catch (error) {
       const code = apiErrorCode(error);
       setServerError(
