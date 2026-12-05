@@ -12,6 +12,7 @@ import ma.n3awen.core.donation.dto.DonationResponse;
 import ma.n3awen.core.donation.model.DonationStatus;
 import ma.n3awen.core.donation.model.DonationType;
 import ma.n3awen.core.donation.repository.DonationRepository;
+import ma.n3awen.core.matching.service.MatchingService;
 import ma.n3awen.core.shared.config.N3awenProperties;
 import ma.n3awen.core.shared.event.DonationEvents.DonationCreated;
 import ma.n3awen.core.shared.event.Topics;
@@ -33,6 +34,7 @@ public class DonationService {
 
     private final DonationRepository donations;
     private final UserService userService;
+    private final MatchingService matching;
     private final OutboxService outbox;
     private final N3awenProperties props;
     private final Clock clock;
@@ -59,8 +61,8 @@ public class DonationService {
                 weight, req.storage() == null ? null : req.storage().name(), toPgArray(req.allergens()),
                 req.photoKey(), position.lat(), position.lng(), req.expireAt(), radiusKm, now);
 
-        // Destinataires : calculés par le module matching (N3W-29). Liste vide en attendant.
-        List<UUID> recipientIds = List.of();
+        // Associations ACTIVE à moins de radiusKm, de la plus proche à la plus éloignée (module matching).
+        List<UUID> recipientIds = matching.findRecipients(position, radiusKm);
         outbox.publish(Topics.DONATION_CREATED, id, new DonationCreated(
                 id, donorId, req.title().trim(), type.name(), weight, req.expireAt(),
                 position.lat(), position.lng(), recipientIds));

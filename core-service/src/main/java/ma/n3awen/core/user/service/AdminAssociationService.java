@@ -9,6 +9,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import ma.n3awen.core.matching.service.MatchingService;
 import ma.n3awen.core.shared.api.PageResponse;
 import ma.n3awen.core.shared.audit.AdminActionLog;
 import ma.n3awen.core.shared.event.AssociationEvents.AssociationVerified;
@@ -41,6 +42,7 @@ public class AdminAssociationService {
     private final AssociationProfileRepository profiles;
     private final UserRepository users;
     private final DocumentStorage storage;
+    private final MatchingService matching;
     private final OutboxService outbox;
     private final AdminActionLog adminLog;
     private final Clock clock;
@@ -74,6 +76,7 @@ public class AdminAssociationService {
             case APPROVED -> {
                 profile.approve(adminId, now);
                 users.updateStatus(associationId, AccountStatus.ACTIVE, now);
+                matching.refreshAssociation(associationId); // elle reçoit désormais les notifications de dons proches
             }
             case REJECTED -> {
                 profile.reject(adminId, cleanReason, now);

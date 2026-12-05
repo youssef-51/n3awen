@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.time.Clock;
@@ -16,6 +17,7 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.Optional;
 import java.util.UUID;
+import ma.n3awen.core.matching.service.MatchingService;
 import ma.n3awen.core.shared.audit.AdminActionLog;
 import ma.n3awen.core.shared.event.AssociationEvents.AssociationVerified;
 import ma.n3awen.core.shared.event.Topics;
@@ -36,11 +38,12 @@ class AdminAssociationServiceTest {
     private final AssociationProfileRepository profiles = mock(AssociationProfileRepository.class);
     private final UserRepository users = mock(UserRepository.class);
     private final DocumentStorage storage = mock(DocumentStorage.class);
+    private final MatchingService matching = mock(MatchingService.class);
     private final OutboxService outbox = mock(OutboxService.class);
     private final AdminActionLog adminLog = mock(AdminActionLog.class);
     private final Clock clock = Clock.fixed(Instant.parse("2026-12-04T10:00:00Z"), ZoneOffset.UTC);
     private final AdminAssociationService service =
-            new AdminAssociationService(profiles, users, storage, outbox, adminLog, clock);
+            new AdminAssociationService(profiles, users, storage, matching, outbox, adminLog, clock);
 
     private final UUID adminId = UUID.randomUUID();
     private final UUID assoId = UUID.randomUUID();
@@ -61,6 +64,7 @@ class AdminAssociationServiceTest {
         assertThat(p.getVerificationStatus()).isEqualTo(VerificationStatus.APPROVED);
         assertThat(p.getReviewedBy()).isEqualTo(adminId);
         verify(users).updateStatus(assoId, AccountStatus.ACTIVE, clock.instant());
+        verify(matching).refreshAssociation(assoId); // elle entre dans l'index Redis Geo
         verify(adminLog).record(adminId, "VERIFY_ASSOCIATION_APPROVED", "ASSOCIATION", assoId, null);
         verify(outbox).publish(eq(Topics.ASSOCIATION_VERIFIED), eq(assoId),
                 eq(new AssociationVerified(assoId, "APPROVED", null)));
@@ -86,6 +90,7 @@ class AdminAssociationServiceTest {
         assertThat(p.getVerificationStatus()).isEqualTo(VerificationStatus.REJECTED);
         assertThat(p.getRejectionReason()).isEqualTo("Récépissé illisible");
         verify(users).updateStatus(assoId, AccountStatus.REJECTED, clock.instant());
+        verifyNoInteractions(matching); // une association rejetée n'a jamais été indexée
     }
 
     @Test
@@ -96,6 +101,7 @@ class AdminAssociationServiceTest {
 
         assertThat(p.getVerificationStatus()).isEqualTo(VerificationStatus.MORE_INFO);
         verify(users, never()).updateStatus(any(), any(), any());
+        verifyNoInteractions(matching);
         verify(outbox).publish(eq(Topics.ASSOCIATION_VERIFIED), eq(assoId), any());
     }
 

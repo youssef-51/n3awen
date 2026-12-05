@@ -64,4 +64,25 @@ class ArchitectureTest {
                 .allowEmptyShould(true)
                 .check(classes);
     }
+
+    @Test
+    void matching_does_not_use_other_repositories() {
+        noClasses().that().resideInAPackage("..core.matching..")
+                .should().dependOnClassesThat().resideInAnyPackage(
+                        "..core.donation.repository..",
+                        "..core.reservation.repository..",
+                        "..core.user.repository..")
+                .because("matching lit les associations avec sa propre requête SQL et ne passe pas par les repositories des autres modules")
+                .allowEmptyShould(true)
+                .check(classes);
+    }
+
+    @Test
+    void user_does_not_use_matching_repository() {
+        noClasses().that().resideInAPackage("..core.user..")
+                .should().dependOnClassesThat().resideInAPackage("..core.matching.repository..")
+                .because("un module appelle le service d'un autre module, jamais son repository")
+                .allowEmptyShould(true)
+                .check(classes);
+    }
 }

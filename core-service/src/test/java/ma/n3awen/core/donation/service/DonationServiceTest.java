@@ -20,7 +20,9 @@ import java.util.List;
 import java.util.UUID;
 import ma.n3awen.core.donation.dto.CreateDonationRequest;
 import ma.n3awen.core.donation.repository.DonationRepository;
+import ma.n3awen.core.matching.service.MatchingService;
 import ma.n3awen.core.shared.config.N3awenProperties;
+import ma.n3awen.core.shared.event.DonationEvents.DonationCreated;
 import ma.n3awen.core.shared.event.Topics;
 import ma.n3awen.core.shared.exception.BusinessException;
 import ma.n3awen.core.shared.exception.ErrorCode;
@@ -28,16 +30,18 @@ import ma.n3awen.core.shared.outbox.OutboxService;
 import ma.n3awen.core.user.model.GeoPoint;
 import ma.n3awen.core.user.service.UserService;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 class DonationServiceTest {
 
     private final DonationRepository donations = mock(DonationRepository.class);
     private final UserService userService = mock(UserService.class);
+    private final MatchingService matching = mock(MatchingService.class);
     private final OutboxService outbox = mock(OutboxService.class);
     private final Clock clock = Clock.fixed(Instant.parse("2026-12-03T10:00:00Z"), ZoneOffset.UTC);
     private final N3awenProperties props = new N3awenProperties("http://localhost", null, null,
             new N3awenProperties.Matching(5, 10, Duration.ofMinutes(10)), null, null, null);
-    private final DonationService service = new DonationService(donations, userService, outbox, props, clock);
+    private final DonationService service = new DonationService(donations, userService, matching, outbox, props, clock);
 
     private final UUID donorId = UUID.randomUUID();
 
@@ -48,7 +52,11 @@ class DonationServiceTest {
 
     @Test
     void create_inserts_donation_and_outbox_event_with_defaults() {
-        when(userService.requireActiveDonorLocation(donorId)).thenReturn(new GeoPoint(31.63, -8.0));
+        var position = new GeoPoint(31.63, -8.0);
+        var near = UUID.randomUUID();
+        var far = UUID.randomUUID();
+        when(userService.requireActiveDonorLocation(donorId)).thenReturn(position);
+        when(matching.findRecipients(position, 5)).thenReturn(List.of(near, far)); // rayon par défaut : 5 km
 
         var res = service.create(donorId, request(null));
 
@@ -57,7 +65,10 @@ class DonationServiceTest {
         assertThat(res.weightKg()).isEqualByComparingTo("10.0"); // 20 × 0,5 kg
         verify(donations).insert(eq(res.id()), eq(donorId), eq("Couscous"), any(), eq("AUTRE"), eq(20),
                 eq(new BigDecimal("10.0")), any(), eq("{GLUTEN}"), any(), eq(31.63), eq(-8.0), any(), eq(5), any());
-        verify(outbox).publish(eq(Topics.DONATION_CREATED), eq(res.id()), any());
+        var event = ArgumentCaptor.forClass(Object.class);
+        verify(outbox).publish(eq(Topics.DONATION_CREATED), eq(res.id()), event.capture());
+        assertThat(event.getValue()).isInstanceOfSatisfying(DonationCreated.class,
+                e -> assertThat(e.recipientIds()).containsExactly(near, far)); // du plus proche au plus éloigné
     }
 
     @Test
