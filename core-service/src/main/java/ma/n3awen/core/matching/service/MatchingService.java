@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import ma.n3awen.core.matching.dto.Recipient;
 import ma.n3awen.core.matching.repository.MatchingRepository;
 import ma.n3awen.core.user.model.GeoPoint;
 import org.springframework.stereotype.Service;
@@ -32,13 +33,16 @@ public class MatchingService {
     private final AssociationGeoIndex index;
     private final MatchingRepository repository;
 
-    /** Identifiants des associations ACTIVE à moins de radiusKm de la position, de la plus proche à la plus éloignée. */
-    public List<UUID> findRecipients(GeoPoint location, int radiusKm) {
+    /**
+     * Associations ACTIVE à moins de radiusKm de la position avec leur distance en mètres,
+     * de la plus proche à la plus éloignée.
+     */
+    public List<Recipient> findRecipients(GeoPoint location, int radiusKm) {
         try {
             return index.search(location.lat(), location.lng(), radiusKm);
         } catch (RuntimeException e) {
             log.warn("Redis Geo indisponible, recherche des associations dans PostgreSQL : {}", e.toString());
-            return repository.findActiveAssociationIdsWithin(location.lat(), location.lng(), radiusKm * 1000.0);
+            return repository.findActiveAssociationsWithin(location.lat(), location.lng(), radiusKm * 1000.0);
         }
     }
 

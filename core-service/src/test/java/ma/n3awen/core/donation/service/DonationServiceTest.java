@@ -20,9 +20,11 @@ import java.util.List;
 import java.util.UUID;
 import ma.n3awen.core.donation.dto.CreateDonationRequest;
 import ma.n3awen.core.donation.repository.DonationRepository;
+import ma.n3awen.core.matching.dto.Recipient;
 import ma.n3awen.core.matching.service.MatchingService;
 import ma.n3awen.core.shared.config.N3awenProperties;
 import ma.n3awen.core.shared.event.DonationEvents.DonationCreated;
+import ma.n3awen.core.shared.event.DonationEvents.RecipientDistance;
 import ma.n3awen.core.shared.event.Topics;
 import ma.n3awen.core.shared.exception.BusinessException;
 import ma.n3awen.core.shared.exception.ErrorCode;
@@ -56,7 +58,8 @@ class DonationServiceTest {
         var near = UUID.randomUUID();
         var far = UUID.randomUUID();
         when(userService.requireActiveDonorLocation(donorId)).thenReturn(position);
-        when(matching.findRecipients(position, 5)).thenReturn(List.of(near, far)); // rayon par défaut : 5 km
+        when(matching.findRecipients(position, 5))
+                .thenReturn(List.of(new Recipient(near, 800), new Recipient(far, 3300))); // rayon par défaut : 5 km
 
         var res = service.create(donorId, request(null));
 
@@ -68,7 +71,11 @@ class DonationServiceTest {
         var event = ArgumentCaptor.forClass(Object.class);
         verify(outbox).publish(eq(Topics.DONATION_CREATED), eq(res.id()), event.capture());
         assertThat(event.getValue()).isInstanceOfSatisfying(DonationCreated.class,
-                e -> assertThat(e.recipientIds()).containsExactly(near, far)); // du plus proche au plus éloigné
+                e -> {
+                    assertThat(e.recipientIds()).containsExactly(near, far); // du plus proche au plus éloigné
+                    assertThat(e.recipients()).containsExactly(
+                            new RecipientDistance(near, 800), new RecipientDistance(far, 3300)); // « à 800 m »
+                });
     }
 
     @Test

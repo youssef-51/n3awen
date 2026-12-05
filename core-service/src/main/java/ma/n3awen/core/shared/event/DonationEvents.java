@@ -21,7 +21,12 @@ public final class DonationEvents {
             Instant expireAt,
             double lat,
             double lng,
-            List<UUID> recipientIds) {
+            List<UUID> recipientIds,
+            List<RecipientDistance> recipients) {
+    }
+
+    /** Association à prévenir et sa distance au don en mètres (pour « Nouveau don à 800 m »). */
+    public record RecipientDistance(UUID associationId, int distanceM) {
     }
 
     public record DonationReserved(

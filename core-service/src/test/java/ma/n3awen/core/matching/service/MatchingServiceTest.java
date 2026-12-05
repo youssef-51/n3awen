@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import ma.n3awen.core.matching.dto.Recipient;
 import ma.n3awen.core.matching.repository.MatchingRepository;
 import ma.n3awen.core.matching.repository.MatchingRepository.LocatedAssociation;
 import ma.n3awen.core.user.model.GeoPoint;
@@ -41,19 +42,19 @@ class MatchingServiceTest {
 
     @Test
     void recipients_come_from_the_redis_index_in_the_order_it_returns() {
-        var near = UUID.randomUUID();
-        var far = UUID.randomUUID();
+        var near = new Recipient(UUID.randomUUID(), 800);
+        var far = new Recipient(UUID.randomUUID(), 3300);
         when(index.search(31.63, -8.0, 5)).thenReturn(List.of(near, far));
 
         assertThat(service.findRecipients(donation, 5)).containsExactly(near, far);
-        verify(repository, never()).findActiveAssociationIdsWithin(anyDouble(), anyDouble(), anyDouble());
+        verify(repository, never()).findActiveAssociationsWithin(anyDouble(), anyDouble(), anyDouble());
     }
 
     @Test
     void when_redis_is_down_the_same_search_is_done_in_postgres() {
-        var near = UUID.randomUUID();
+        var near = new Recipient(UUID.randomUUID(), 800);
         when(index.search(anyDouble(), anyDouble(), anyInt())).thenThrow(new IllegalStateException("redis down"));
-        when(repository.findActiveAssociationIdsWithin(31.63, -8.0, 5000.0)).thenReturn(List.of(near));
+        when(repository.findActiveAssociationsWithin(31.63, -8.0, 5000.0)).thenReturn(List.of(near));
 
         assertThat(service.findRecipients(donation, 5)).containsExactly(near);
     }

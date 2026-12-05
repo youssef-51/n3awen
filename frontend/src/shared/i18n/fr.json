@@ -178,5 +178,17 @@
     "locked": "Trop de codes faux. Réessayez dans {{time}}.",
     "collected": "Collecte confirmée : {{weight}} kg sauvés du gaspillage. Merci !",
     "reservationEnded": "Le délai de réservation est écoulé : le don va redevenir disponible."
+  },
+  "notifications": {
+    "region": "Notifications",
+    "newDonation": "Nouveau don à {{distance}} : {{title}}",
+    "newDonationNoDistance": "Nouveau don près de chez vous : {{title}}",
+    "missed_one": "{{count}} nouveau don est arrivé pendant votre absence.",
+    "missed_other": "{{count}} nouveaux dons sont arrivés pendant votre absence.",
+    "view": "Voir le don",
+    "viewMap": "Voir la carte des dons",
+    "dismiss": "Fermer",
+    "meters": "{{value}} m",
+    "kilometers": "{{value}} km"
   }
 }

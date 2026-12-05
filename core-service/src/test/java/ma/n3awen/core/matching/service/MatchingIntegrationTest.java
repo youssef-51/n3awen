@@ -6,6 +6,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.util.List;
 import java.util.UUID;
+import ma.n3awen.core.matching.dto.Recipient;
 import ma.n3awen.core.matching.repository.MatchingRepository;
 import ma.n3awen.core.user.model.GeoPoint;
 import org.flywaydb.core.Flyway;
@@ -93,6 +94,10 @@ class MatchingIntegrationTest {
         }
     }
 
+    private static List<UUID> ids(List<Recipient> recipients) {
+        return recipients.stream().map(Recipient::associationId).toList();
+    }
+
     private static UUID insertAssociation(String status, double lat, double lng) throws Exception {
         UUID id = UUID.randomUUID();
         try (Connection c = dataSource.getConnection();
@@ -131,10 +136,13 @@ class MatchingIntegrationTest {
         matching.refreshAssociation(at51);
 
         var viaRedis = matching.findRecipients(new GeoPoint(lat, lng), 5);
-        var viaPostgis = repository.findActiveAssociationIdsWithin(lat, lng, 5000);
+        var viaPostgis = repository.findActiveAssociationsWithin(lat, lng, 5000);
 
-        assertThat(viaRedis).containsExactly(at49);
-        assertThat(viaPostgis).containsExactly(at49); // le repli PostgreSQL donne la même réponse
+        assertThat(ids(viaRedis)).containsExactly(at49);
+        assertThat(ids(viaPostgis)).containsExactly(at49); // le repli PostgreSQL donne la même réponse
+        // La distance est celle du message « Nouveau don à 4,9 km » : mètres, arrondis, identiques à 30 m près.
+        assertThat(viaRedis.get(0).distanceMeters()).isBetween(4880, 4930);
+        assertThat(viaPostgis.get(0).distanceMeters()).isBetween(4880, 4930);
     }
 
     @Test
@@ -148,8 +156,8 @@ class MatchingIntegrationTest {
             matching.refreshAssociation(id);
         }
 
-        assertThat(matching.findRecipients(new GeoPoint(lat, lng), 5)).containsExactly(near, middle, far);
-        assertThat(repository.findActiveAssociationIdsWithin(lat, lng, 5000)).containsExactly(near, middle, far);
+        assertThat(ids(matching.findRecipients(new GeoPoint(lat, lng), 5))).containsExactly(near, middle, far);
+        assertThat(ids(repository.findActiveAssociationsWithin(lat, lng, 5000))).containsExactly(near, middle, far);
     }
 
     @Test
@@ -163,8 +171,8 @@ class MatchingIntegrationTest {
             matching.refreshAssociation(id); // PENDING et REJECTED : pas d'ajout
         }
 
-        assertThat(matching.findRecipients(new GeoPoint(lat, lng), 5)).containsExactly(active);
-        assertThat(repository.findActiveAssociationIdsWithin(lat, lng, 5000)).containsExactly(active);
+        assertThat(ids(matching.findRecipients(new GeoPoint(lat, lng), 5))).containsExactly(active);
+        assertThat(ids(repository.findActiveAssociationsWithin(lat, lng, 5000))).containsExactly(active);
     }
 
     @Test
@@ -177,14 +185,14 @@ class MatchingIntegrationTest {
         for (UUID id : List.of(suspended, banned, staying)) {
             matching.refreshAssociation(id);
         }
-        assertThat(matching.findRecipients(new GeoPoint(lat, lng), 5)).containsExactly(suspended, banned, staying);
+        assertThat(ids(matching.findRecipients(new GeoPoint(lat, lng), 5))).containsExactly(suspended, banned, staying);
 
         setStatus(suspended, "SUSPENDED");
         setStatus(banned, "BANNED");
         matching.refreshAssociation(suspended);
         matching.refreshAssociation(banned);
 
-        assertThat(matching.findRecipients(new GeoPoint(lat, lng), 5)).containsExactly(staying);
+        assertThat(ids(matching.findRecipients(new GeoPoint(lat, lng), 5))).containsExactly(staying);
     }
 
     @Test
@@ -195,16 +203,16 @@ class MatchingIntegrationTest {
         UUID goneInDb = insertAssociation("ACTIVE", lat + 0.02, lng);
         matching.refreshAssociation(goneInDb);                 // indexée, puis devenue inactive sans mise à jour
         setStatus(goneInDb, "SUSPENDED");
-        assertThat(matching.findRecipients(new GeoPoint(lat, lng), 5)).containsExactly(goneInDb); // Redis est en retard
+        assertThat(ids(matching.findRecipients(new GeoPoint(lat, lng), 5))).containsExactly(goneInDb); // Redis est en retard
 
         matching.reindexAll();
 
-        assertThat(matching.findRecipients(new GeoPoint(lat, lng), 5)).containsExactly(active);
+        assertThat(ids(matching.findRecipients(new GeoPoint(lat, lng), 5))).containsExactly(active);
 
         emptyRedis();                                          // Redis redémarré sans données
-        assertThat(matching.findRecipients(new GeoPoint(lat, lng), 5)).isEmpty();
+        assertThat(ids(matching.findRecipients(new GeoPoint(lat, lng), 5))).isEmpty();
         matching.reindexAll();
-        assertThat(matching.findRecipients(new GeoPoint(lat, lng), 5)).containsExactly(active);
+        assertThat(ids(matching.findRecipients(new GeoPoint(lat, lng), 5))).containsExactly(active);
     }
 
     @Test
@@ -217,7 +225,7 @@ class MatchingIntegrationTest {
         try {
             var service = new MatchingService(new AssociationGeoIndex(new StringRedisTemplate(brokenRedis)), repository);
 
-            assertThat(service.findRecipients(new GeoPoint(lat, lng), 5)).containsExactly(active);
+            assertThat(ids(service.findRecipients(new GeoPoint(lat, lng), 5))).containsExactly(active);
         } finally {
             brokenRedis.destroy();
         }

@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import ma.n3awen.core.matching.dto.Recipient;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -51,22 +52,27 @@ public class MatchingRepository {
                 .list();
     }
 
-    /** Associations ACTIVE à moins de radiusMeters de la position, de la plus proche à la plus éloignée. */
-    public List<UUID> findActiveAssociationIdsWithin(double lat, double lng, double radiusMeters) {
+    /**
+     * Associations ACTIVE à moins de radiusMeters de la position, avec leur distance en mètres,
+     * de la plus proche à la plus éloignée.
+     */
+    public List<Recipient> findActiveAssociationsWithin(double lat, double lng, double radiusMeters) {
         return jdbc.sql("""
-                SELECT id
+                SELECT id,
+                       public.ST_Distance(location,
+                           CAST(public.ST_SetSRID(public.ST_MakePoint(:lng, :lat), 4326) AS public.geography)) AS distance_m
                 FROM users
                 WHERE type = 'ASSOCIATION' AND status = 'ACTIVE'
                   AND public.ST_DWithin(location,
                         CAST(public.ST_SetSRID(public.ST_MakePoint(:lng, :lat), 4326) AS public.geography),
                         :radiusMeters)
-                ORDER BY public.ST_Distance(location,
-                        CAST(public.ST_SetSRID(public.ST_MakePoint(:lng, :lat), 4326) AS public.geography)), id
+                ORDER BY distance_m, id
                 """)
                 .param("lat", lat)
                 .param("lng", lng)
                 .param("radiusMeters", radiusMeters)
-                .query((rs, rowNum) -> rs.getObject("id", UUID.class))
+                .query((rs, rowNum) -> new Recipient(
+                        rs.getObject("id", UUID.class), (int) Math.round(rs.getDouble("distance_m"))))
                 .list();
     }
 }

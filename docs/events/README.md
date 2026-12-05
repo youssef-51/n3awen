@@ -35,7 +35,7 @@ Le détail formel est dans [`asyncapi.yaml`](asyncapi.yaml) (AsyncAPI = l'équiv
 
 | Topic | Publié quand | Champs de `data` | Notifié à |
 |---|---|---|---|
-| `donation.created` | un don est publié | donationId, donorId, title, type, weightKg, expireAt, lat, lng, recipientIds | associations proches (`recipientIds`) |
+| `donation.created` | un don est publié | donationId, donorId, title, type, weightKg, expireAt, lat, lng, recipientIds, recipients (associationId + distanceM) | associations proches (`recipientIds`) |
 | `donation.widened` | personne n'a réservé, rayon élargi | donationId, radiusKm, recipientIds | nouvelles associations |
 | `donation.reserved` | une association réserve | donationId, reservationId, donorId, associationId, expiresAt | donateur |
 | `donation.released` | la réservation expire sans collecte | donationId, reservationId, donorId, associationId, noShowCount | donateur, association |
@@ -63,12 +63,15 @@ Le détail formel est dans [`asyncapi.yaml`](asyncapi.yaml) (AsyncAPI = l'équiv
     "expireAt": "2026-12-14T13:00:00Z",
     "lat": 31.6295,
     "lng": -7.9811,
-    "recipientIds": ["00000000-0000-0000-0000-000000000201"]
+    "recipientIds": ["00000000-0000-0000-0000-000000000201"],
+    "recipients": [
+      { "associationId": "00000000-0000-0000-0000-000000000201", "distanceM": 800 }
+    ]
   }
 }
 ```
 
-Notes : l'événement est écrit dans la table `outbox_events` dans la même transaction que le don, puis publié sur Kafka par le relais (N3W-52). `recipientIds` vient du module matching (N3W-29) : les associations ACTIVE à moins de 5 km (`n3awen.matching.default-radius-km`), de la plus proche à la plus éloignée. Redis Geo (`GEOSEARCH`, clé `geo:associations`) répond en premier ; si Redis est indisponible, la même recherche est faite dans PostgreSQL (`ST_DWithin`). L'index contient les associations dont le compte est ACTIVE : ajout à l'approbation du dossier, retrait à la suspension ou au bannissement (`MatchingService.refreshAssociation`), et reconstruction depuis PostgreSQL au démarrage puis toutes les 5 minutes (`n3awen.matching.reindex-delay`).
+Notes : `recipients` (ajouté avec N3W-30, la version reste 1) donne la distance en mètres de chaque association au don, dans le même ordre que `recipientIds` : notification-service en fait « Nouveau don à 800 m ». Un consommateur doit tolérer son absence (événement d'un ancien core-service) : la notification dit alors « près de chez vous ». L'événement est écrit dans la table `outbox_events` dans la même transaction que le don, puis publié sur Kafka par le relais (N3W-52). `recipientIds` vient du module matching (N3W-29) : les associations ACTIVE à moins de 5 km (`n3awen.matching.default-radius-km`), de la plus proche à la plus éloignée. Redis Geo (`GEOSEARCH`, clé `geo:associations`) répond en premier ; si Redis est indisponible, la même recherche est faite dans PostgreSQL (`ST_DWithin`). L'index contient les associations dont le compte est ACTIVE : ajout à l'approbation du dossier, retrait à la suspension ou au bannissement (`MatchingService.refreshAssociation`), et reconstruction depuis PostgreSQL au démarrage puis toutes les 5 minutes (`n3awen.matching.reindex-delay`).
 
 ## Exemple complet : `donation.reserved`
 
@@ -155,3 +158,16 @@ Notes : le job passe toutes les 15 s (réglable avec `n3awen.reservations.releas
 ```
 
 Notes : le donateur saisit le code à 6 chiffres que l'association lui dicte. Réservation `COLLECTED`, don `COLLECTED` et événement sont écrits dans la même transaction (outbox). Chaque code faux est enregistré (`failed_attempts`) ; le 5e de suite bloque la validation 5 minutes (`collect_locked_until`, erreur 429 `PICKUP_CODE_LOCKED`), même pour le bon code. `pointsDonor` et `pointsAssociation` valent 0 tant que le ticket des points n'est pas livré : il les calculera avant la publication.
+
+## Temps réel : WebSocket (STOMP)
+
+notification-service consomme `donation.created` (une seule fois par `eventId`, table `processed_events`), enregistre **une notification par destinataire**, connecté ou non, puis, après le commit, la pousse en direct. Le navigateur se connecte sur `/ws` en envoyant `Authorization: Bearer <JWT>` dans la trame STOMP `CONNECT` (battement de cœur de 10 s dans les deux sens).
+
+| Destination | Qui peut s'abonner | Contenu |
+|---|---|---|
+| `/user/queue/notifications` | tout utilisateur connecté (il ne reçoit que SES messages) | `id, type, title, message, donationId, donationTitle, distanceM, lat, lng, expireAt, weightKg, donationCreatedAt, createdAt` |
+| `/topic/donations` | associations et administrateurs | `donationId, status, lat, lng, expireAt` : un don vient d'apparaître. Aucune donnée personnelle ; le frontend recharge sa carte. |
+
+Toute autre destination est refusée. Une association hors ligne ne reçoit rien en direct : elle retrouve ses notifications avec `GET /api/notifications` à la reconnexion.
+
+**Mesure du délai** (objectif : moins de 2 s au p95) : le champ `donationCreatedAt` du message est l'heure de publication du don ; le navigateur la compare à l'heure de réception (affichée dans la console en développement). Côté serveur, la métrique Micrometer `notification.delivery.delay` (`/actuator/prometheus`) donne le délai publication -> envoi WebSocket avec ses percentiles.

@@ -12,9 +12,11 @@ import ma.n3awen.core.donation.dto.DonationResponse;
 import ma.n3awen.core.donation.model.DonationStatus;
 import ma.n3awen.core.donation.model.DonationType;
 import ma.n3awen.core.donation.repository.DonationRepository;
+import ma.n3awen.core.matching.dto.Recipient;
 import ma.n3awen.core.matching.service.MatchingService;
 import ma.n3awen.core.shared.config.N3awenProperties;
 import ma.n3awen.core.shared.event.DonationEvents.DonationCreated;
+import ma.n3awen.core.shared.event.DonationEvents.RecipientDistance;
 import ma.n3awen.core.shared.event.Topics;
 import ma.n3awen.core.shared.exception.BusinessException;
 import ma.n3awen.core.shared.exception.ErrorCode;
@@ -62,10 +64,12 @@ public class DonationService {
                 req.photoKey(), position.lat(), position.lng(), req.expireAt(), radiusKm, now);
 
         // Associations ACTIVE à moins de radiusKm, de la plus proche à la plus éloignée (module matching).
-        List<UUID> recipientIds = matching.findRecipients(position, radiusKm);
+        List<Recipient> recipients = matching.findRecipients(position, radiusKm);
         outbox.publish(Topics.DONATION_CREATED, id, new DonationCreated(
                 id, donorId, req.title().trim(), type.name(), weight, req.expireAt(),
-                position.lat(), position.lng(), recipientIds));
+                position.lat(), position.lng(),
+                recipients.stream().map(Recipient::associationId).toList(),
+                recipients.stream().map(r -> new RecipientDistance(r.associationId(), r.distanceMeters())).toList()));
 
         return new DonationResponse(id, req.title().trim(), type.name(), req.quantity(), weight,
                 req.expireAt(), DonationStatus.AVAILABLE.name(), now);

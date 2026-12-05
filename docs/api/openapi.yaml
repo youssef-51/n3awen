@@ -497,7 +497,8 @@ paths:
     get:
       tags: [notifications]
       summary: Liste paginée, plus récentes d'abord (US-23) — notification-service
-      x-status: 'planned (N3W-32)'
+      x-status: 'implemented (N3W-30, liste ; compteur et marquage « lu » avec N3W-32)'
+      description: Les associations hors ligne y retrouvent les dons arrivés pendant leur absence (US-21). Les alertes en direct passent par WebSocket (STOMP), voir docs/events/README.md.
       parameters:
         - { $ref: '#/components/parameters/Page' }
         - { $ref: '#/components/parameters/Size' }

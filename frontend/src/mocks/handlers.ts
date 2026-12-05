@@ -368,6 +368,31 @@ export const handlers = [
     });
   }),
 
+  /** Notifications de l'association connectée : deux dons proches arrivés il y a 5 minutes, non lus. */
+  http.get('/api/notifications', () => {
+    const content = [
+      {
+        id: '00000000-0000-0000-0000-000000003002',
+        type: 'donation.created',
+        title: 'Nouveau don',
+        message: 'Nouveau don à 3,3 km : Pain du jour',
+        donationId: '00000000-0000-0000-0000-000000001002',
+        read: false,
+        createdAt: inMinutes(-5),
+      },
+      {
+        id: '00000000-0000-0000-0000-000000003001',
+        type: 'donation.created',
+        title: 'Nouveau don',
+        message: 'Nouveau don à 800 m : Couscous du restaurant',
+        donationId: '00000000-0000-0000-0000-000000001001',
+        read: false,
+        createdAt: inMinutes(-6),
+      },
+    ];
+    return HttpResponse.json({ content, page: 0, size: 20, totalElements: 2, totalPages: 1 });
+  }),
+
   http.post('/api/donations', async ({ request }) => {
     const body = (await request.json()) as { title: string; quantity: number; expireAt: string };
     return HttpResponse.json(
