@@ -24,12 +24,18 @@ class NotificationQueryServiceTest {
     private final NotificationQueryService service = new NotificationQueryService(repository);
     private final UUID userId = UUID.randomUUID();
 
-    private Pageable query(int page, int size) {
-        Notification n = new Notification(UUID.randomUUID(), userId, "donation.created", "Nouveau don",
+    private Notification notification() {
+        return new Notification(UUID.randomUUID(), userId, "donation.created", "Nouveau don",
                 "Nouveau don à 800 m : Pain", UUID.randomUUID(), Instant.parse("2026-12-14T10:15:30Z"));
+    }
+
+    /** Appelle le service puis renvoie la demande de page qu'il a transmise au repository. */
+    private Pageable requestedPage(int page, int size) {
         when(repository.findByUserId(eq(userId), any(Pageable.class)))
-                .thenReturn(new PageImpl<>(List.of(n), org.springframework.data.domain.PageRequest.of(page, size), 1));
+                .thenReturn(new PageImpl<Notification>(List.of()));
+
         service.list(userId, page, size);
+
         var captor = ArgumentCaptor.forClass(Pageable.class);
         verify(repository).findByUserId(eq(userId), captor.capture());
         return captor.getValue();
@@ -37,19 +43,19 @@ class NotificationQueryServiceTest {
 
     @Test
     void newest_notifications_come_first() {
-        var pageable = query(0, 20);
+        var pageable = requestedPage(0, 20);
 
         assertThat(pageable.getSort().getOrderFor("createdAt").getDirection()).isEqualTo(Sort.Direction.DESC);
     }
 
     @Test
     void the_page_size_is_capped_at_fifty() {
-        assertThat(query(0, 500).getPageSize()).isEqualTo(50);
+        assertThat(requestedPage(0, 500).getPageSize()).isEqualTo(50);
     }
 
     @Test
     void a_negative_page_or_zero_size_is_corrected() {
-        var pageable = query(-3, 0);
+        var pageable = requestedPage(-3, 0);
 
         assertThat(pageable.getPageNumber()).isZero();
         assertThat(pageable.getPageSize()).isEqualTo(1);
@@ -57,10 +63,8 @@ class NotificationQueryServiceTest {
 
     @Test
     void the_response_carries_the_notification_fields() {
-        Notification n = new Notification(UUID.randomUUID(), userId, "donation.created", "Nouveau don",
-                "Nouveau don à 800 m : Pain", UUID.randomUUID(), Instant.parse("2026-12-14T10:15:30Z"));
         when(repository.findByUserId(eq(userId), any(Pageable.class)))
-                .thenReturn(new PageImpl<>(List.of(n), org.springframework.data.domain.PageRequest.of(0, 20), 1));
+                .thenReturn(new PageImpl<Notification>(List.of(notification())));
 
         var page = service.list(userId, 0, 20);
 
