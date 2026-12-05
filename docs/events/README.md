@@ -89,6 +89,24 @@ Notes : l'événement est écrit dans la table `outbox_events` dans la même tra
 }
 ```
 
+## Exemple complet : `donation.expired` (émis par `DonationExpirationJob`)
+
+```json
+{
+  "eventId": "a3e1c5d2-8f4b-4c6e-9b1a-7d2f0c3e4a55",
+  "type": "donation.expired",
+  "version": 1,
+  "occurredAt": "2026-12-14T13:00:20Z",
+  "traceId": null,
+  "data": {
+    "donationId": "00000000-0000-0000-0000-000000001001",
+    "donorId": "00000000-0000-0000-0000-000000000102"
+  }
+}
+```
+
+Notes : le job passe toutes les 30 s (réglable avec `n3awen.donations.expiration-delay`). Il ne touche que les dons `AVAILABLE` dont `expire_at` est dépassé. Un don `RESERVED` garde sa réservation jusqu'à son `expiresAt` ; si elle est libérée après l'heure limite, le don redevient `AVAILABLE` et expire au passage suivant. Le changement de statut et l'événement sont écrits dans la même transaction (outbox).
+
 ## Vérifier le contrat dans les tests
 
 - core-service : un test sérialise chaque événement et compare le JSON aux exemples de ce dossier.
