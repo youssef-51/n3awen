@@ -163,4 +163,53 @@ describe('MyDonationsPage', () => {
 
     expect(await screen.findByText("Vous n'avez pas encore posté de don.")).toBeInTheDocument();
   });
+
+  it('affiche le compte à rebours de la réservation, en orange, avec le formulaire de code', async () => {
+    renderPage();
+
+    const timer = await screen.findByRole('timer');
+    expect(timer).toHaveTextContent(/^(9|10):\d\d$/);
+    expect(timer).toHaveClass('text-orange-700');
+    expect(screen.getAllByRole('timer')).toHaveLength(1);
+  });
+
+  it('relit l’état dès que le délai est écoulé et affiche le don de nouveau disponible', async () => {
+    let calls = 0;
+    server.use(
+      http.get('/api/me/donations', () => {
+        calls += 1;
+        const released = calls > 1;
+        return HttpResponse.json({
+          content: [
+            {
+              id: '00000000-0000-0000-0000-000000001001',
+              title: 'Couscous du restaurant',
+              type: 'PLAT',
+              quantity: 20,
+              weightKg: 10,
+              expireAt: new Date(Date.now() + 1_800_000).toISOString(),
+              status: released ? 'AVAILABLE' : 'RESERVED',
+              createdAt: new Date().toISOString(),
+              ...(released
+                ? {}
+                : {
+                    reservationId: '00000000-0000-0000-0000-000000002001',
+                    reservationExpiresAt: new Date(Date.now() - 1000).toISOString(),
+                    associationName: 'Association Al Amal',
+                  }),
+            },
+          ],
+          page: 0,
+          size: 20,
+          totalElements: 1,
+          totalPages: 1,
+        });
+      }),
+    );
+    renderPage();
+
+    expect(await screen.findByText('Disponible')).toBeInTheDocument();
+    expect(calls).toBeGreaterThanOrEqual(2);
+    expect(screen.queryByRole('timer')).not.toBeInTheDocument();
+  });
 });

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -11,13 +11,9 @@ import {
 import { apiErrorCode, apiErrorDetails } from '../../shared/api/errors';
 import { Button } from '../../shared/ui/Button';
 import { Field } from '../../shared/ui/Field';
+import { serverNow } from '../../shared/time/serverClock';
+import { Countdown, formatRemaining } from '../reservations/Countdown';
 import { useNow } from '../reservations/useNow';
-
-/** Minutes et secondes restantes, ex. « 4:05 ». */
-function formatRemaining(ms: number) {
-  const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
-  return `${Math.floor(totalSeconds / 60)}:${String(totalSeconds % 60).padStart(2, '0')}`;
-}
 
 type CollectError =
   | { kind: 'invalid'; attemptsLeft: number | null }
@@ -115,10 +111,27 @@ export default function MyDonationsPage() {
   const now = useNow();
   const [collected, setCollected] = useState<CollectResult | null>(null);
 
-  const { data, error, isLoading } = useQuery({
+  const waitingForRelease = (donations: MyDonation[] | undefined, at: number) =>
+    donations?.some(
+      (d) =>
+        d.status === 'RESERVED' &&
+        d.reservationExpiresAt &&
+        Date.parse(d.reservationExpiresAt) <= at,
+    ) ?? false;
+
+  const { data, error, isLoading, refetch } = useQuery({
     queryKey: ['my-donations'],
     queryFn: () => listMyDonations(),
+    // Délai écoulé mais pas encore libérée par le serveur : on relit toutes les 5 s jusqu'au changement de statut.
+    refetchInterval: (query) =>
+      waitingForRelease(query.state.data?.content, serverNow()) ? 5000 : false,
   });
+
+  // Délai écoulé : on relit tout de suite l'état, puis refetchInterval prend le relais jusqu'à la libération.
+  const elapsed = waitingForRelease(data?.content, now);
+  useEffect(() => {
+    if (elapsed) void refetch();
+  }, [elapsed, refetch]);
 
   return (
     <section className="mx-auto max-w-md space-y-4 p-4">
@@ -156,13 +169,18 @@ export default function MyDonationsPage() {
                 </span>
               </div>
               {reservationOpen ? (
-                <CollectForm
-                  donation={donation}
-                  onCollected={(result) => {
-                    setCollected(result);
-                    void queryClient.invalidateQueries({ queryKey: ['my-donations'] });
-                  }}
-                />
+                <>
+                  <div className="mt-3">
+                    <Countdown expiresAt={donation.reservationExpiresAt!} />
+                  </div>
+                  <CollectForm
+                    donation={donation}
+                    onCollected={(result) => {
+                      setCollected(result);
+                      void queryClient.invalidateQueries({ queryKey: ['my-donations'] });
+                    }}
+                  />
+                </>
               ) : (
                 donation.status === 'RESERVED' && (
                   <p className="mt-2 text-sm text-gray-600">{t('myDonations.reservationEnded')}</p>

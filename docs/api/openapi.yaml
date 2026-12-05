@@ -14,6 +14,9 @@ info:
     - `POST /donations` accepte pour l'instant du JSON (`photoKey` optionnel) ; le CDC prévoit un multipart avec la photo.
     - `POST /auth/login` renvoie le refresh token dans le corps ; le CDC prévoit un cookie HttpOnly.
 
+    **Heure du serveur** : core-service ajoute `X-Server-Time` (millisecondes depuis 1970, UTC) à chaque réponse, erreurs
+    comprises. Le frontend l'utilise pour les compte à rebours (`expiresAt`, `lockedUntil`) au lieu de l'horloge du téléphone.
+
     Temps réel : WebSocket STOMP sur `/ws` (destinations `/user/queue/notifications` et `/topic/donations`), voir `docs/events`.
 servers:
   - url: /api

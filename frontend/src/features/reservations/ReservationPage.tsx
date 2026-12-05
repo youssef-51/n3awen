@@ -1,17 +1,12 @@
+import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { getDonation } from '../../shared/api/donations';
 import { getReservation } from '../../shared/api/reservations';
+import { serverNow } from '../../shared/time/serverClock';
 import { useNow } from './useNow';
-
-/** Minutes et secondes restantes, ex. « 14:05 ». */
-function formatRemaining(ms: number) {
-  const totalSeconds = Math.max(0, Math.floor(ms / 1000));
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-  return `${minutes}:${String(seconds).padStart(2, '0')}`;
-}
+import { Countdown } from './Countdown';
 
 /**
  * « Ma réservation » (US-15) : compte à rebours, code de collecte et coordonnées du donateur.
@@ -24,10 +19,20 @@ export default function ReservationPage() {
   const pickupCode = (location.state as { pickupCode?: string | null } | null)?.pickupCode ?? null;
   const now = useNow();
 
-  const { data: reservation, error } = useQuery({
+  const {
+    data: reservation,
+    error,
+    refetch,
+  } = useQuery({
     queryKey: ['reservation', id],
     queryFn: () => getReservation(id),
     retry: false,
+    // Délai écoulé mais pas encore libérée par le serveur : on relit toutes les 5 s jusqu'au changement de statut.
+    refetchInterval: (query) =>
+      query.state.data?.status === 'ACTIVE' &&
+      Date.parse(query.state.data.expiresAt!) <= serverNow()
+        ? 5000
+        : false,
   });
   const donationId = reservation?.donationId;
   const { data: donation } = useQuery({
@@ -36,6 +41,13 @@ export default function ReservationPage() {
     enabled: Boolean(donationId),
     retry: false,
   });
+
+  // Délai écoulé : on relit tout de suite l'état, puis refetchInterval prend le relais jusqu'à la libération.
+  const elapsedWhileActive =
+    reservation?.status === 'ACTIVE' && Date.parse(reservation.expiresAt!) <= now;
+  useEffect(() => {
+    if (elapsedWhileActive) void refetch();
+  }, [elapsedWhileActive, refetch]);
 
   if (error) {
     return (
@@ -62,12 +74,7 @@ export default function ReservationPage() {
       {donation && <p className="text-lg font-semibold">{donation.title}</p>}
 
       {active && remainingMs > 0 ? (
-        <div className="rounded-lg bg-gray-100 p-4 text-center">
-          <p className="text-sm text-gray-600">{t('reservation.timeLeft')}</p>
-          <p className="text-4xl font-bold tabular-nums" aria-live="off">
-            {formatRemaining(remainingMs)}
-          </p>
-        </div>
+        <Countdown expiresAt={reservation.expiresAt!} />
       ) : (
         <p role="status" className="rounded-lg bg-gray-100 p-4 text-center font-semibold">
           {active ? t('reservation.expired') : t(`reservation.status.${reservation.status}`)}
