@@ -35,6 +35,25 @@ public class DonationStateRepository {
                 .optional();
     }
 
+    /**
+     * Remet le don à AVAILABLE quand sa réservation est libérée : RESERVED -> AVAILABLE, atomiquement.
+     * Un don dans un autre statut (annulé, masqué, collecté...) n'est pas touché.
+     *
+     * @return l'identifiant du donateur si le don est redevenu disponible, vide sinon
+     */
+    public Optional<UUID> markAvailable(UUID donationId, Instant now) {
+        return jdbc.sql("""
+                UPDATE donations
+                SET status = 'AVAILABLE', version = version + 1, updated_at = :now
+                WHERE id = :id AND status = 'RESERVED'
+                RETURNING donor_id
+                """)
+                .param("id", donationId)
+                .param("now", OffsetDateTime.ofInstant(now, ZoneOffset.UTC))
+                .query((rs, rowNum) -> rs.getObject("donor_id", UUID.class))
+                .optional();
+    }
+
     public boolean exists(UUID donationId) {
         return jdbc.sql("SELECT EXISTS (SELECT 1 FROM donations WHERE id = :id)")
                 .param("id", donationId)

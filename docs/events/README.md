@@ -107,6 +107,27 @@ Notes : l'événement est écrit dans la table `outbox_events` dans la même tra
 
 Notes : le job passe toutes les 30 s (réglable avec `n3awen.donations.expiration-delay`). Il ne touche que les dons `AVAILABLE` dont `expire_at` est dépassé. Un don `RESERVED` garde sa réservation jusqu'à son `expiresAt` ; si elle est libérée après l'heure limite, le don redevient `AVAILABLE` et expire au passage suivant. Le changement de statut et l'événement sont écrits dans la même transaction (outbox).
 
+## Exemple complet : `donation.released` (émis par `ReservationReleaseJob`)
+
+```json
+{
+  "eventId": "5d0b7c1e-2a9f-4e3d-8c64-1f7a9b2d3e66",
+  "type": "donation.released",
+  "version": 1,
+  "occurredAt": "2026-12-14T13:15:10Z",
+  "traceId": null,
+  "data": {
+    "donationId": "00000000-0000-0000-0000-000000001001",
+    "reservationId": "00000000-0000-0000-0000-000000002001",
+    "donorId": "00000000-0000-0000-0000-000000000102",
+    "associationId": "00000000-0000-0000-0000-000000000201",
+    "noShowCount": 1
+  }
+}
+```
+
+Notes : le job passe toutes les 15 s (réglable avec `n3awen.reservations.release-delay`). Il libère les réservations `ACTIVE` dont `expiresAt` est dépassé : la réservation passe `RELEASED`, le don repasse `AVAILABLE` et l'événement est écrit dans la même transaction (outbox). `noShowCount` est le nombre de réservations `RELEASED` de l'association sur la fenêtre de pénalité (30 jours), celle qui vient d'être libérée comprise. Une annulation volontaire est `CANCELLED` et ne compte pas. Si l'heure limite du don est aussi passée, `DonationExpirationJob` le fait expirer au passage suivant. Scénario 5 en mode demo (TTL 1 min) : réserver un don, ne rien faire pendant une minute, le don revient sur la carte.
+
 ## Vérifier le contrat dans les tests
 
 - core-service : un test sérialise chaque événement et compare le JSON aux exemples de ce dossier.
