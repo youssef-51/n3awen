@@ -1,6 +1,7 @@
 package ma.n3awen.core.donation.service;
 
 import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import ma.n3awen.core.donation.repository.DonationStateRepository;
@@ -29,5 +30,16 @@ public class DonationStateService {
                 repository.exists(donationId)
                         ? new BusinessException(ErrorCode.DONATION_NOT_AVAILABLE, "Ce don n'est plus disponible")
                         : new BusinessException(ErrorCode.DONATION_NOT_FOUND));
+    }
+
+    /**
+     * Libère le don quand sa réservation expire : RESERVED -> AVAILABLE. Si l'heure limite du don est aussi passée,
+     * DonationExpirationJob le fera expirer au passage suivant.
+     *
+     * @return l'identifiant du donateur si le don est redevenu disponible, vide si son statut avait déjà changé
+     */
+    @Transactional
+    public Optional<UUID> release(UUID donationId, Instant now) {
+        return repository.markAvailable(donationId, now);
     }
 }

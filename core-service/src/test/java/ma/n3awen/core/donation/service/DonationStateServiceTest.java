@@ -48,4 +48,19 @@ class DonationStateServiceTest {
                 .isInstanceOfSatisfying(BusinessException.class,
                         e -> assertThat(e.code()).isEqualTo(ErrorCode.DONATION_NOT_FOUND));
     }
+
+    @Test
+    void releasing_a_reserved_donation_makes_it_available_again_and_returns_the_donor() {
+        UUID donorId = UUID.randomUUID();
+        when(repository.markAvailable(donationId, NOW)).thenReturn(Optional.of(donorId));
+
+        assertThat(service.release(donationId, NOW)).contains(donorId);
+    }
+
+    @Test
+    void releasing_a_donation_whose_status_already_changed_does_nothing() {
+        when(repository.markAvailable(donationId, NOW)).thenReturn(Optional.empty());
+
+        assertThat(service.release(donationId, NOW)).isEmpty();
+    }
 }
