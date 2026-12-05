@@ -57,7 +57,7 @@ export default function App() {
           {next === 'ar' ? 'العربية' : 'Français'}
         </button>
       </header>
-      {role === 'ASSOCIATION' && <RealtimeNotifications />}
+      {(role === 'ASSOCIATION' || role === 'DONOR') && <RealtimeNotifications />}
       <main>
         <Routes>
           <Route path="/" element={<Home />} />

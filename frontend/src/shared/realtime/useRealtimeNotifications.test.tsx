@@ -93,7 +93,7 @@ const push = (overrides: Record<string, unknown> = {}) => ({
   }),
 });
 
-describe('temps réel des associations', () => {
+describe('temps réel des associations et des donateurs', () => {
   beforeEach(() => {
     clients.length = 0;
     window.localStorage.clear();
@@ -107,12 +107,107 @@ describe('temps réel des associations', () => {
     );
   });
 
-  it('ne se connecte pas sans session ni pour un donateur', () => {
+  it('ne se connecte pas sans session', () => {
     renderRealtime();
+
     expect(clients).toHaveLength(0);
+  });
+
+  it('se connecte aussi pour un donateur, mais sans suivre la carte des dons', async () => {
+    renderRealtime();
 
     act(() => signInAs('DONOR'));
-    expect(clients).toHaveLength(0);
+    expect(clients).toHaveLength(1);
+    const client = await connectClient();
+
+    expect(client.subscriptions.has('/user/queue/notifications')).toBe(true);
+    expect(client.subscriptions.has('/topic/donations')).toBe(false);
+  });
+
+  it('prévient le donateur que son don est réservé et relit « Mes dons »', async () => {
+    signInAs('DONOR');
+    const { invalidate } = renderRealtime();
+    const client = await connectClient();
+
+    act(() =>
+      client.subscriptions.get('/user/queue/notifications')!(
+        push({ type: 'donation.reserved', distanceM: null, message: 'x' }),
+      ),
+    );
+
+    expect(
+      await screen.findByText(
+        'Votre don « Couscous du restaurant » a été réservé par une association.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Voir mes dons' })).toHaveAttribute(
+      'href',
+      '/me/donations',
+    );
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['my-donations'] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['notifications'] });
+  });
+
+  it('annonce la collecte au donateur avec le poids et les points', async () => {
+    signInAs('DONOR');
+    renderRealtime();
+    const client = await connectClient();
+
+    act(() =>
+      client.subscriptions.get('/user/queue/notifications')!(
+        push({ type: 'donation.collected', distanceM: null, weightKg: 10, points: 15 }),
+      ),
+    );
+
+    expect(
+      await screen.findByText(
+        'Collecte confirmée : « Couscous du restaurant », 10 kg sauvés. +15 points',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('prévient l’association quand sa réservation expire, sans toucher aux dons manqués', async () => {
+    signInAs('ASSOCIATION');
+    const { invalidate } = renderRealtime();
+    const client = await connectClient();
+    invalidate.mockClear();
+
+    act(() =>
+      client.subscriptions.get('/user/queue/notifications')!(
+        push({ type: 'donation.released', distanceM: null }),
+      ),
+    );
+
+    expect(
+      await screen.findByText(
+        'Votre réservation de « Couscous du restaurant » a expiré sans collecte.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Voir la carte des dons' })).toHaveAttribute(
+      'href',
+      '/donations',
+    );
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['donations'] });
+    expect(window.localStorage.length).toBe(1); // seule la date de dernière visite écrite à la connexion
+  });
+
+  it('retombe sur le texte du serveur quand le titre du don est inconnu', async () => {
+    signInAs('DONOR');
+    renderRealtime();
+    const client = await connectClient();
+
+    act(() =>
+      client.subscriptions.get('/user/queue/notifications')!(
+        push({
+          type: 'donation.expired',
+          donationTitle: null,
+          distanceM: null,
+          message: 'Votre don a expiré sans être collecté.',
+        }),
+      ),
+    );
+
+    expect(await screen.findByText('Votre don a expiré sans être collecté.')).toBeInTheDocument();
   });
 
   it('se connecte avec le jeton de session et un battement de cœur de 10 s', () => {

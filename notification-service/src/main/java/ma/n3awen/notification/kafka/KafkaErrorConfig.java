@@ -2,8 +2,10 @@ package ma.n3awen.notification.kafka;
 
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Duration;
+import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import ma.n3awen.notification.event.Topics;
+import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.common.TopicPartition;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -38,6 +40,10 @@ public class KafkaErrorConfig {
 
     static final String DLT_SUFFIX = ".DLT";
     static final int PARTITIONS = 3;
+    /** Topics lus par ce service : chacun a son topic de rejet. */
+    static final List<String> CONSUMED_TOPICS = List.of(
+            Topics.DONATION_CREATED, Topics.DONATION_RESERVED, Topics.DONATION_RELEASED,
+            Topics.DONATION_COLLECTED, Topics.DONATION_EXPIRED, Topics.DONATION_CANCELLED);
 
     /** n3awen.kafka.retry.* : les valeurs par défaut sont celles du CDC ; les tests raccourcissent les délais. */
     @ConfigurationProperties("n3awen.kafka.retry")
@@ -64,9 +70,14 @@ public class KafkaErrorConfig {
     /** Topics de rejet des topics consommés : même nombre de partitions (3), créés au démarrage s'ils manquent. */
     @Bean
     KafkaAdmin.NewTopics deadLetterTopics() {
-        return new KafkaAdmin.NewTopics(
-                TopicBuilder.name(Topics.DONATION_CREATED + DLT_SUFFIX).partitions(PARTITIONS).replicas(1).build());
-        // Un consommateur de plus (N3W-31 : réservation, libération...) ajoute ici le .DLT de son topic.
+        return new KafkaAdmin.NewTopics(deadLetterTopicDefinitions().toArray(NewTopic[]::new));
+    }
+
+    /** Un consommateur de plus ajoute son topic à CONSUMED_TOPICS. */
+    static List<NewTopic> deadLetterTopicDefinitions() {
+        return CONSUMED_TOPICS.stream()
+                .map(topic -> TopicBuilder.name(topic + DLT_SUFFIX).partitions(PARTITIONS).replicas(1).build())
+                .toList();
     }
 
     static BackOff backOff(RetryProperties retry) {

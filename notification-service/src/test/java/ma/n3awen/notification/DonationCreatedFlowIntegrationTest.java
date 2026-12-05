@@ -310,4 +310,77 @@ class DonationCreatedFlowIntegrationTest {
         assertThat(processed(old)).isZero();
         assertThat(processed(recent)).isEqualTo(1);
     }
+
+    // --- N3W-31 : cycle de vie d'un don en temps réel ----------------------------------------------------
+
+    private String donationReserved(UUID eventId, UUID donationId, Instant at) {
+        return """
+                {"eventId":"%s","type":"donation.reserved","version":1,"occurredAt":"%s","traceId":null,
+                 "data":{"donationId":"%s","reservationId":"%s","donorId":"%s","associationId":"%s","expiresAt":"%s"}}
+                """.formatted(eventId, at, donationId, UUID.randomUUID(), donor, connectedAssociation,
+                at.plusSeconds(900));
+    }
+
+    private static String pollContaining(BlockingQueue<String> queue, String text, long seconds) throws Exception {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(seconds);
+        while (System.nanoTime() < deadline) {
+            String message = queue.poll(500, TimeUnit.MILLISECONDS);
+            if (message != null && message.contains(text)) {
+                return message;
+            }
+        }
+        return null;
+    }
+
+    @Test
+    void a_reservation_notifies_the_donor_live_and_the_association_map_only_sees_the_status() throws Exception {
+        UUID donationId = UUID.randomUUID();
+        kafka.send("donation.created", donationId.toString(), donationCreated(UUID.randomUUID(), donationId)).get();
+        awaitNotifications(connectedAssociation, 1);   // le titre du don est maintenant connu du service
+
+        var donorQueue = new LinkedBlockingQueue<String>();
+        var associationQueue = new LinkedBlockingQueue<String>();
+        var pins = new LinkedBlockingQueue<String>();
+        var donorSession = connect("token-donor", "/user/queue/notifications", donorQueue);
+        var associationSession = connect("token-connected", "/user/queue/notifications", associationQueue);
+        var mapSession = connect("token-connected", "/topic/donations", pins);
+
+        UUID eventId = UUID.randomUUID();
+        kafka.send("donation.reserved", donationId.toString(),
+                donationReserved(eventId, donationId, Instant.now())).get();
+
+        String message = pollContaining(donorQueue, "donation.reserved", 15);
+        assertThat(message).as("le donateur reçoit la notification").isNotNull();
+        assertThat(message).contains("Votre don « Couscous du restaurant » a été réservé")
+                .contains("elle a 15 min");
+        String pin = pollContaining(pins, "RESERVED", 5);
+        assertThat(pin).as("la carte reçoit le nouveau statut").isNotNull();
+        assertThat(pin).contains(donationId.toString()).doesNotContain("Couscous").doesNotContain(donor.toString());
+        assertThat(pollContaining(associationQueue, "donation.reserved", 2))
+                .as("l'association n'est pas notifiée de sa propre réservation").isNull();
+
+        // Enregistrée pour le donateur, retrouvée par GET /api/notifications, et un doublon ne notifie pas deux fois.
+        assertThat(notificationsOf(donor)).isEqualTo(1);
+        assertThat(get("/api/notifications", "token-donor").body()).contains("a été réservé");
+        kafka.send("donation.reserved", donationId.toString(),
+                donationReserved(eventId, donationId, Instant.now())).get();
+        assertThat(pollContaining(donorQueue, "donation.reserved", 3)).as("pas de doublon").isNull();
+        assertThat(notificationsOf(donor)).isEqualTo(1);
+
+        donorSession.disconnect();
+        associationSession.disconnect();
+        mapSession.disconnect();
+    }
+
+    @Test
+    void a_donor_cannot_subscribe_to_the_public_donation_feed() throws Exception {
+        var queue = new LinkedBlockingQueue<String>();
+        var session = connect("token-donor", "/topic/donations", queue);   // abonnement refusé par le serveur
+
+        UUID donationId = UUID.randomUUID();
+        kafka.send("donation.created", donationId.toString(), donationCreated(UUID.randomUUID(), donationId)).get();
+
+        assertThat(queue.poll(3, TimeUnit.SECONDS)).isNull();
+        assertThat(session).isNotNull();
+    }
 }

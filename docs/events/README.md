@@ -184,13 +184,29 @@ Lecture tolérante : un champ inconnu dans l'enveloppe ou dans `data` est ignor�
 
 ## Temps réel : WebSocket (STOMP)
 
-notification-service consomme `donation.created` (une seule fois par `eventId`, table `processed_events`), enregistre **une notification par destinataire**, connecté ou non, puis, après le commit, la pousse en direct. Le navigateur se connecte sur `/ws` en envoyant `Authorization: Bearer <JWT>` dans la trame STOMP `CONNECT` (battement de cœur de 10 s dans les deux sens).
+notification-service consomme `donation.created` et les événements de cycle de vie (`donation.reserved`, `released`, `collected`, `expired`, `cancelled`), chacun une seule fois par `eventId` (table `processed_events`), enregistre **une notification par destinataire**, connecté ou non, puis, après le commit, la pousse en direct. Le navigateur se connecte sur `/ws` en envoyant `Authorization: Bearer <JWT>` dans la trame STOMP `CONNECT` (battement de cœur de 10 s dans les deux sens).
 
 | Destination | Qui peut s'abonner | Contenu |
 |---|---|---|
-| `/user/queue/notifications` | tout utilisateur connecté (il ne reçoit que SES messages) | `id, type, title, message, donationId, donationTitle, distanceM, lat, lng, expireAt, weightKg, donationCreatedAt, createdAt` |
-| `/topic/donations` | associations et administrateurs | `donationId, status, lat, lng, expireAt` : un don vient d'apparaître. Aucune donnée personnelle ; le frontend recharge sa carte. |
+| `/user/queue/notifications` | tout utilisateur connecté (il ne reçoit que SES messages) | `id, type, title, message, donationId, donationTitle, distanceM, lat, lng, expireAt, weightKg, donationCreatedAt, createdAt, points, noShowCount` (les champs qui ne s'appliquent pas au type valent `null`) |
+| `/topic/donations` | associations et administrateurs | `donationId, status, lat, lng, expireAt` : un don vient d'apparaître (`AVAILABLE`, avec position) ou change de statut (`RESERVED`, `AVAILABLE`, `COLLECTED`, `EXPIRED`, `CANCELLED`, sans position). Aucune donnée personnelle ; le frontend recharge sa carte. |
 
 Toute autre destination est refusée. Une association hors ligne ne reçoit rien en direct : elle retrouve ses notifications avec `GET /api/notifications` à la reconnexion.
 
 **Mesure du délai** (objectif : moins de 2 s au p95) : le champ `donationCreatedAt` du message est l'heure de publication du don ; le navigateur la compare à l'heure de réception (affichée dans la console en développement). Côté serveur, la métrique Micrometer `notification.delivery.delay` (`/actuator/prometheus`) donne le délai publication -> envoi WebSocket avec ses percentiles.
+
+### Notifications de cycle de vie (US-22)
+
+| Événement | Destinataires | Statut diffusé sur `/topic/donations` | Texte (français, enregistré) |
+|---|---|---|---|
+| `donation.reserved` | donateur | `RESERVED` (le don quitte la carte) | « Votre don « X » a été réservé par une association : elle a 15 min pour venir le récupérer. » |
+| `donation.released` | donateur et association | `AVAILABLE` (le don revient) | donateur : « ... est de nouveau disponible » ; association : « Votre réservation de « X » a expiré sans collecte. Non-collectes récentes : n. » (`noShowCount`) |
+| `donation.collected` | donateur et association | `COLLECTED` | « Collecte confirmée : votre don « X », 10 kg (+15 points). » (points absents tant qu'ils valent 0) |
+| `donation.expired` | donateur | `EXPIRED` | « Votre don « X » a expiré sans être collecté. » |
+| `donation.cancelled` | l'autre partie : l'association si `cancelledBy = DONOR` et qu'une réservation était en cours, le donateur si `cancelledBy = ASSOCIATION` | `CANCELLED` (donateur) ou `AVAILABLE` (association) | |
+
+- Les événements ne portent que des identifiants. Le **titre** du don vient de `donation.created`, retenu par notification-service dans la table `donation_info` (purgée après 90 jours, comme les notifications). Pour un don créé avant ce service, le texte n'a pas de titre (« Votre don a expiré... ») et le frontend affiche le texte du serveur.
+- Le frontend affiche un texte traduit (français, arabe) construit avec le type, le titre, le poids et les points ; le champ `message` n'est qu'un repli.
+- Le donateur ne peut pas s'abonner à `/topic/donations` (réservé aux associations et administrateurs).
+- L'annulation (`donation.cancelled`) n'est pas encore émise par core-service (N3W-20 et N3W-23) : le consommateur est prêt, ces tickets devront confirmer le sens de `cancelledBy`.
+- Les compte à rebours (N3W-49) relisent encore l'état toutes les 5 s après l'expiration comme filet de sécurité ; le message de libération les rafraîchit immédiatement.

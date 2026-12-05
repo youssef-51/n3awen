@@ -197,6 +197,33 @@
     "viewMap": "عرض خريطة التبرعات",
     "dismiss": "إغلاق",
     "meters": "{{value}} م",
-    "kilometers": "{{value}} كم"
+    "kilometers": "{{value}} كم",
+    "lifecycle": {
+      "reserved": {
+        "donor": "تم حجز تبرعكم « {{title}} » من طرف جمعية."
+      },
+      "released": {
+        "donor": "انتهى حجز « {{title}} » : تبرعكم متاح من جديد.",
+        "association": "انتهى حجزكم لـ « {{title}} » دون استلام."
+      },
+      "collected": {
+        "donor": "تم تأكيد الاستلام : « {{title}} »، {{weight}} كغ تم إنقاذها.",
+        "association": "تم تأكيد الاستلام : « {{title}} »، {{weight}} كغ تم استلامها."
+      },
+      "expired": {
+        "donor": "انتهت صلاحية تبرعكم « {{title}} » دون استلام."
+      },
+      "cancelled": {
+        "donor": "ألغت الجمعية حجزها لـ « {{title}} » : التبرع متاح من جديد.",
+        "association": "ألغى المتبرع التبرع « {{title}} »."
+      },
+      "points_zero": "+{{count}} نقطة",
+      "points_one": "+نقطة واحدة",
+      "points_two": "+نقطتان",
+      "points_few": "+{{count}} نقاط",
+      "points_many": "+{{count}} نقطة",
+      "points_other": "+{{count}} نقطة"
+    },
+    "viewMyDonations": "عرض تبرعاتي"
   }
 }
