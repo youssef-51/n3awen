@@ -33,6 +33,11 @@ spring:
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.apache.kafka.common.serialization.StringDeserializer   # JSON parsé avec ObjectMapper
       enable-auto-commit: false
+    producer:
+      # Utilisé pour le topic de rejet (DLT) : on y recopie le message tel qu'il est arrivé (texte).
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
 
   security:
     oauth2:
@@ -45,6 +50,11 @@ spring:
     time-zone: UTC          # Jackson 3 écrit déjà les dates en ISO 8601 (texte) par défaut
 
 n3awen:
+  kafka:
+    retry:               # erreur de traitement : 3 nouvelles tentatives (2 s, 6 s, 18 s) puis topic <topic>.DLT
+      max-retries: 3
+      initial-interval: 2s
+      multiplier: 3
   notifications:
     retention: 90d
   processed-events:

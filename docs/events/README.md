@@ -159,6 +159,29 @@ Notes : le job passe toutes les 15 s (réglable avec `n3awen.reservations.releas
 
 Notes : le donateur saisit le code à 6 chiffres que l'association lui dicte. Réservation `COLLECTED`, don `COLLECTED` et événement sont écrits dans la même transaction (outbox). Chaque code faux est enregistré (`failed_attempts`) ; le 5e de suite bloque la validation 5 minutes (`collect_locked_until`, erreur 429 `PICKUP_CODE_LOCKED`), même pour le bon code. `pointsDonor` et `pointsAssociation` valent 0 tant que le ticket des points n'est pas livré : il les calculera avant la publication.
 
+## Consommation : une seule fois, erreurs et topics de rejet (DLT)
+
+Kafka livre « au moins une fois » : un événement peut arriver deux fois. notification-service le traite **une seule fois** :
+
+1. Dans une seule transaction, il enregistre l'`eventId` dans `processed_events` (`INSERT ... ON CONFLICT DO NOTHING`) et écrit les notifications. Si `eventId` existe déjà, l'événement est ignoré. Si la transaction échoue, l'`eventId` n'est pas enregistré et l'événement pourra être retraité.
+2. `processed_events` est vidée chaque nuit (3 h 30) des événements de plus de 7 jours (`n3awen.processed-events.retention`, même durée que la rétention Kafka).
+
+En cas d'erreur de traitement :
+
+| Cas | Comportement |
+|---|---|
+| Erreur passagère (base indisponible...) | 3 nouvelles tentatives espacées de 2 s, 6 s puis 18 s (`n3awen.kafka.retry.*`) |
+| Les 3 tentatives échouent | le message part dans `<topic>.DLT` (ex. `donation.created.DLT`, 3 partitions) et la lecture continue |
+| Message illisible (JSON invalide) | pas de nouvelle tentative, directement dans `<topic>.DLT` |
+| Envoi dans le topic de rejet impossible | le message est relu et retraité : il n'est abandonné qu'une fois sauvegardé |
+| Version d'événement non gérée | ignoré avec un avertissement dans les journaux |
+
+Le message du topic de rejet est **identique à l'original** (même clé, même contenu). Les en-têtes `kafka_dlt-original-topic`, `kafka_dlt-exception-message` et `kafka_dlt-exception-stacktrace` donnent la raison de l'échec. La métrique `notification.events.dead_lettered` (étiquette `topic`) compte les messages rejetés : toute valeur supérieure à 0 mérite une alerte.
+
+Rejouer après correction de la cause : relire `<topic>.DLT` et republier chaque message dans le topic d'origine avec la même clé. L'idempotence rend ce rejeu sans risque : un événement déjà traité est ignoré.
+
+Lecture tolérante : un champ inconnu dans l'enveloppe ou dans `data` est ignoré (`@JsonIgnoreProperties(ignoreUnknown = true)`), car ajouter un champ ne change pas la version. Les événements ne contiennent ni téléphone ni email ; `EventContractTest` le vérifie sur les exemples JSON.
+
 ## Temps réel : WebSocket (STOMP)
 
 notification-service consomme `donation.created` (une seule fois par `eventId`, table `processed_events`), enregistre **une notification par destinataire**, connecté ou non, puis, après le commit, la pousse en direct. Le navigateur se connecte sur `/ws` en envoyant `Authorization: Bearer <JWT>` dans la trame STOMP `CONNECT` (battement de cœur de 10 s dans les deux sens).

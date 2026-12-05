@@ -1,5 +1,7 @@
 package ma.n3awen.notification.repository;
 
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -22,5 +24,12 @@ public class ProcessedEventStore {
         return jdbc.sql("INSERT INTO processed_events (event_id) VALUES (:id) ON CONFLICT (event_id) DO NOTHING")
                 .param("id", eventId)
                 .update() == 1;
+    }
+
+    /** Oublie les événements traités avant cette date (Kafka ne les redonnera plus après sa propre rétention). */
+    public int deleteProcessedBefore(Instant limit) {
+        return jdbc.sql("DELETE FROM processed_events WHERE processed_at < :limit")
+                .param("limit", Timestamp.from(limit))
+                .update();
     }
 }
