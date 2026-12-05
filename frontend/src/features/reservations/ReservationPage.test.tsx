@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { http, HttpResponse } from 'msw';
@@ -75,5 +75,33 @@ describe('ReservationPage', () => {
     renderPage('00000000-0000-0000-0000-00000000dead');
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Réservation introuvable');
+  });
+
+  it('affiche le compte à rebours en orange', async () => {
+    renderPage(RESERVATION_ID, { pickupCode: '482915' });
+
+    const timer = await screen.findByRole('timer');
+    expect(timer).toHaveTextContent(/^(9|10):\d\d$/);
+    expect(timer).toHaveClass('text-orange-700');
+  });
+
+  it('relit l’état dès que le délai est écoulé et affiche la libération', async () => {
+    let calls = 0;
+    server.use(
+      http.get('/api/reservations/:id', () => {
+        calls += 1;
+        return HttpResponse.json({
+          id: RESERVATION_ID,
+          donationId: DONATION_ID,
+          status: calls > 1 ? 'RELEASED' : 'ACTIVE',
+          reservedAt: new Date(Date.now() - 60_000).toISOString(),
+          expiresAt: new Date(Date.now() - 1000).toISOString(),
+        });
+      }),
+    );
+    renderPage(RESERVATION_ID, { pickupCode: '482915' });
+
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Libérée'));
+    expect(calls).toBeGreaterThanOrEqual(2);
   });
 });

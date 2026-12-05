@@ -1,4 +1,5 @@
-import axios from 'axios';
+import axios, { type InternalAxiosRequestConfig } from 'axios';
+import { syncServerClock } from '../time/serverClock';
 
 /**
  * Client HTTP commun. Les URL sont relatives (/api/...) :
@@ -18,3 +19,33 @@ http.interceptors.request.use((config) => {
   }
   return config;
 });
+
+// Heure du serveur (en-tête X-Server-Time) : réponses réussies comme erreurs (409, 429…).
+const sentAt = new WeakMap<InternalAxiosRequestConfig, number>();
+
+http.interceptors.request.use((config) => {
+  sentAt.set(config, Date.now());
+  return config;
+});
+
+http.interceptors.response.use(
+  (response) => {
+    syncServerClock(
+      response.headers['x-server-time'],
+      sentAt.get(response.config) ?? Date.now(),
+      Date.now(),
+    );
+    return response;
+  },
+  (error) => {
+    const response = error?.response;
+    if (response) {
+      syncServerClock(
+        response.headers?.['x-server-time'],
+        sentAt.get(response.config) ?? Date.now(),
+        Date.now(),
+      );
+    }
+    return Promise.reject(error);
+  },
+);
