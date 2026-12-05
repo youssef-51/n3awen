@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import ma.n3awen.core.donation.dto.DonationCollection;
 import ma.n3awen.core.donation.repository.DonationStateRepository;
 import ma.n3awen.core.shared.exception.BusinessException;
 import ma.n3awen.core.shared.exception.ErrorCode;
@@ -41,5 +42,15 @@ public class DonationStateService {
     @Transactional
     public Optional<UUID> release(UUID donationId, Instant now) {
         return repository.markAvailable(donationId, now);
+    }
+
+    /**
+     * Collecte confirmée : RESERVED -> COLLECTED.
+     *
+     * @return le donateur et le poids, vide si le don n'est plus RESERVED (annulé ou masqué entre-temps)
+     */
+    @Transactional
+    public Optional<DonationCollection> collect(UUID donationId, Instant now) {
+        return repository.markCollected(donationId, now);
     }
 }

@@ -6,10 +6,12 @@ import RegisterPage from '../features/auth/RegisterPage';
 import VerificationPage from '../features/association/VerificationPage';
 import AssociationsToValidatePage from '../features/admin/AssociationsToValidatePage';
 import DonationDetailPage from '../features/donations/DonationDetailPage';
+import MyDonationsPage from '../features/donations/MyDonationsPage';
 import DonationMapPage from '../features/donations/DonationMapPage';
 import PostDonationPage from '../features/donations/PostDonationPage';
 import ReservationPage from '../features/reservations/ReservationPage';
 import { RequireRole } from '../shared/auth/RequireRole';
+import { useSession } from '../shared/auth/session';
 
 function Home() {
   const { t } = useTranslation();
@@ -34,7 +36,8 @@ function Placeholder({ name }: { name: string }) {
 }
 
 export default function App() {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const role = useSession((s) => s.role);
   const next = i18n.language === 'ar' ? 'fr' : 'ar';
 
   return (
@@ -43,6 +46,11 @@ export default function App() {
         <Link to="/" className="text-xl font-bold text-brand">
           N3awen
         </Link>
+        {role === 'DONOR' && (
+          <Link to="/me/donations" className="text-sm font-medium text-brand">
+            {t('myDonations.title')}
+          </Link>
+        )}
         <button onClick={() => setLanguage(next)} className="text-sm text-gray-600">
           {next === 'ar' ? 'العربية' : 'Français'}
         </button>
@@ -65,6 +73,14 @@ export default function App() {
             element={
               <RequireRole role="DONOR">
                 <PostDonationPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/me/donations"
+            element={
+              <RequireRole role="DONOR">
+                <MyDonationsPage />
               </RequireRole>
             }
           />

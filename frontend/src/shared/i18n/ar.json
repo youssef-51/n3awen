@@ -51,7 +51,10 @@
     "DONATION_NOT_AVAILABLE": "تم حجز هذا التبرع من جمعية أخرى أو لم يعد متاحًا.",
     "TOO_MANY_ACTIVE_RESERVATIONS": "لديكم 3 حجوزات نشطة بالفعل. أنهوا أحدها قبل إجراء حجز جديد.",
     "ASSOCIATION_BLOCKED": "حجوزاتكم موقوفة إلى غاية {{date}}.",
-    "DONATION_NOT_FOUND": "التبرع غير موجود."
+    "DONATION_NOT_FOUND": "التبرع غير موجود.",
+    "RESERVATION_NOT_FOUND": "الحجز غير موجود.",
+    "RESERVATION_EXPIRED": "انتهت مهلة الحجز.",
+    "RESERVATION_NOT_ACTIVE": "لم يعد هذا الحجز نشطًا (تم استلامه أو تحريره)."
   },
   "verification": {
     "title": "التحقق من جمعيتكم",
@@ -159,5 +162,25 @@
       "CANCELLED": "ملغى"
     },
     "back": "عرض التبرعات القريبة"
+  },
+  "myDonations": {
+    "title": "تبرعاتي",
+    "loading": "جارٍ التحميل…",
+    "empty": "لم تنشروا أي تبرع بعد.",
+    "post": "نشر تبرّع",
+    "reservedBy": "حجزته {{name}}. اطلبوا منها الرمز المكوّن من 6 أرقام عند الاستلام.",
+    "codeLabel": "رمز الاستلام (6 أرقام)",
+    "confirm": "تأكيد الاستلام",
+    "confirming": "جارٍ التحقق…",
+    "invalidCode": "الرمز غير صحيح.",
+    "invalidCodeLeft_zero": "الرمز غير صحيح.",
+    "invalidCodeLeft_one": "الرمز غير صحيح. بقيت لكم محاولة واحدة.",
+    "invalidCodeLeft_two": "الرمز غير صحيح. بقيت لكم محاولتان.",
+    "invalidCodeLeft_few": "الرمز غير صحيح. بقيت لكم {{count}} محاولات.",
+    "invalidCodeLeft_many": "الرمز غير صحيح. بقيت لكم {{count}} محاولة.",
+    "invalidCodeLeft_other": "الرمز غير صحيح. بقيت لكم {{count}} محاولة.",
+    "locked": "عدد كبير من الرموز الخاطئة. حاولوا مجددًا بعد {{time}}.",
+    "collected": "تم تأكيد الاستلام: {{weight}} كلغ أُنقذت من الهدر. شكرًا!",
+    "reservationEnded": "انتهت مهلة الحجز: سيعود التبرع متاحًا."
   }
 }

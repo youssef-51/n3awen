@@ -388,8 +388,12 @@ paths:
     post:
       tags: [reservations]
       summary: Valider la collecte (US-18, US-19) — donateur concerné
-      x-status: 'planned (N3W-26)'
-      description: Code à 6 chiffres ou `qrToken`. 5 codes faux consécutifs bloquent la validation 5 minutes (429).
+      x-status: 'implemented (N3W-26, code à 6 chiffres ; qrToken avec N3W-25)'
+      description: |
+        Code à 6 chiffres (le `qrToken` arrive avec N3W-25). Un code ne sert qu'une fois : 409 RESERVATION_NOT_ACTIVE ensuite.
+        Code faux : 422 INVALID_PICKUP_CODE avec `details.attemptsLeft`. 5 codes faux consécutifs bloquent la validation
+        5 minutes : 429 PICKUP_CODE_LOCKED avec `details.lockedUntil`, même pour le bon code.
+        Les points valent 0 tant que le ticket des points n'est pas livré.
       parameters:
         - { $ref: '#/components/parameters/Id' }
       requestBody:
@@ -399,7 +403,7 @@ paths:
             schema: { $ref: '#/components/schemas/CollectRequest' }
       responses:
         '200':
-          description: Collecte validée, points attribués
+          description: Collecte validée (points à 0 en attendant le ticket des points)
           content:
             application/json:
               schema: { $ref: '#/components/schemas/CollectResponse' }
@@ -429,8 +433,9 @@ paths:
   /me/donations:
     get:
       tags: [me]
-      summary: Mes dons (donateur) — historique (US-14)
-      x-status: 'planned (N3W-41)'
+      summary: Mes dons (donateur) — du plus récent au plus ancien (US-14)
+      x-status: 'implemented (N3W-26, première version ; filtres et statistiques avec N3W-41)'
+      description: Chaque don porte sa réservation active (id, expiration, association) pour saisir le code de collecte.
       parameters:
         - { $ref: '#/components/parameters/Page' }
         - { $ref: '#/components/parameters/Size' }
@@ -439,8 +444,9 @@ paths:
           description: Dons du donateur connecté
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/DonationPage' }
+              schema: { $ref: '#/components/schemas/MyDonationPage' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
   /me/reservations:
     get:
       tags: [me]
@@ -767,7 +773,7 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/ErrorResponse' }
     Conflict:
-      description: Conflit métier (EMAIL_ALREADY_USED, REGISTRATION_NUMBER_TAKEN, VERIFICATION_NOT_EDITABLE, DONATION_NOT_AVAILABLE, TOO_MANY_ACTIVE_RESERVATIONS, RESERVATION_EXPIRED...)
+      description: Conflit métier (EMAIL_ALREADY_USED, REGISTRATION_NUMBER_TAKEN, VERIFICATION_NOT_EDITABLE, DONATION_NOT_AVAILABLE, TOO_MANY_ACTIVE_RESERVATIONS, RESERVATION_EXPIRED, RESERVATION_NOT_ACTIVE...)
       content:
         application/json:
           schema: { $ref: '#/components/schemas/ErrorResponse' }
@@ -954,6 +960,32 @@ components:
         totalElements: { type: integer, format: int64 }
         totalPages: { type: integer }
 
+    MyDonation:
+      type: object
+      description: Don vu par son donateur. Les champs reservation* et associationName n'existent que si une réservation est active.
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        type: { $ref: '#/components/schemas/DonationType' }
+        quantity: { type: integer }
+        weightKg: { type: number }
+        expireAt: { type: string, format: date-time }
+        status: { $ref: '#/components/schemas/DonationStatus' }
+        createdAt: { type: string, format: date-time }
+        reservationId: { type: string, format: uuid, nullable: true }
+        reservationExpiresAt: { type: string, format: date-time, nullable: true }
+        associationName: { type: string, nullable: true }
+    MyDonationPage:
+      type: object
+      properties:
+        content:
+          type: array
+          items: { $ref: '#/components/schemas/MyDonation' }
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer, format: int64 }
+        totalPages: { type: integer }
+
     ReservationResponse:
       type: object
       properties:
@@ -975,10 +1007,10 @@ components:
         totalPages: { type: integer }
     CollectRequest:
       type: object
-      description: Un seul des deux champs
+      description: Code à 6 chiffres ou, avec N3W-25, `qrToken` (un seul des deux)
       properties:
         code: { type: string, pattern: '^\d{6}$' }
-        qrToken: { type: string }
+        qrToken: { type: string, description: 'planned (N3W-25), ignoré pour l instant' }
     CollectResponse:
       type: object
       properties:

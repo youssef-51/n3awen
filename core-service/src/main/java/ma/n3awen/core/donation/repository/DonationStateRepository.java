@@ -6,6 +6,7 @@ import java.time.ZoneOffset;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import ma.n3awen.core.donation.dto.DonationCollection;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -51,6 +52,26 @@ public class DonationStateRepository {
                 .param("id", donationId)
                 .param("now", OffsetDateTime.ofInstant(now, ZoneOffset.UTC))
                 .query((rs, rowNum) -> rs.getObject("donor_id", UUID.class))
+                .optional();
+    }
+
+    /**
+     * Marque le don comme collecté : RESERVED -> COLLECTED, atomiquement. Un don dans un autre statut
+     * (annulé, masqué...) n'est pas touché.
+     *
+     * @return le donateur et le poids pour l'événement donation.collected, vide si le statut n'était pas RESERVED
+     */
+    public Optional<DonationCollection> markCollected(UUID donationId, Instant now) {
+        return jdbc.sql("""
+                UPDATE donations
+                SET status = 'COLLECTED', version = version + 1, updated_at = :now
+                WHERE id = :id AND status = 'RESERVED'
+                RETURNING donor_id, weight_kg
+                """)
+                .param("id", donationId)
+                .param("now", OffsetDateTime.ofInstant(now, ZoneOffset.UTC))
+                .query((rs, rowNum) -> new DonationCollection(
+                        rs.getObject("donor_id", UUID.class), rs.getBigDecimal("weight_kg")))
                 .optional();
     }
 

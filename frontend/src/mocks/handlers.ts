@@ -75,10 +75,16 @@ const publicReservation = (r: MockReservation) => ({
   expiresAt: r.expiresAt,
 });
 
+/** Collecte simulée (côté donateur) : code juste 482915, 5 codes faux de suite bloquent 5 minutes. */
+const MAX_FAILED_CODES = 5;
+const initialCollect = () => ({ failed: 0, lockedUntil: null as number | null, collected: false });
+let collect = initialCollect();
+
 /** Remet les données simulées à l'état initial (utilisé entre deux tests). */
 export function resetMockData() {
   toValidate = initialToValidate();
   reservations = initialReservations();
+  collect = initialCollect();
 }
 
 /** Dons proches simulés (carte des dons). */
@@ -281,6 +287,85 @@ export const handlers = [
       );
     }
     return HttpResponse.json(publicReservation(found));
+  }),
+
+  /** « Mes dons » du donateur : le don 1001 est réservé (réservation 2001) tant que la collecte n'est pas confirmée. */
+  http.get('/api/me/donations', () => {
+    const reservedId = '00000000-0000-0000-0000-000000002001';
+    const reservation = reservations.find((r) => r.id === reservedId);
+    const open = Boolean(reservation) && !collect.collected;
+    const content = [
+      {
+        id: '00000000-0000-0000-0000-000000001001',
+        title: 'Couscous du restaurant',
+        type: 'PLAT',
+        quantity: 20,
+        weightKg: 10,
+        expireAt: inHours(0.5),
+        status: collect.collected ? 'COLLECTED' : 'RESERVED',
+        createdAt: new Date().toISOString(),
+        ...(open && reservation
+          ? {
+              reservationId: reservation.id,
+              reservationExpiresAt: reservation.expiresAt,
+              associationName: 'Association Al Amal',
+            }
+          : {}),
+      },
+      {
+        id: '00000000-0000-0000-0000-000000001002',
+        title: 'Pain du jour',
+        type: 'PAIN',
+        quantity: 40,
+        weightKg: 8,
+        expireAt: inHours(3),
+        status: 'AVAILABLE',
+        createdAt: new Date().toISOString(),
+      },
+    ];
+    return HttpResponse.json({
+      content,
+      page: 0,
+      size: 20,
+      totalElements: content.length,
+      totalPages: 1,
+    });
+  }),
+
+  http.post('/api/reservations/:id/collect', async ({ params, request }) => {
+    const path = new URL(request.url).pathname;
+    const body = (await request.json()) as { code?: string };
+    const found = reservations.find((r) => r.id === params.id);
+    if (!found) return error(404, 'RESERVATION_NOT_FOUND', 'RESERVATION_NOT_FOUND', path);
+    if (collect.collected) {
+      return error(409, 'RESERVATION_NOT_ACTIVE', "Cette réservation n'est plus active", path);
+    }
+    if (collect.lockedUntil !== null && collect.lockedUntil > Date.now()) {
+      return error(429, 'PICKUP_CODE_LOCKED', 'Trop de codes faux', path, {
+        lockedUntil: new Date(collect.lockedUntil).toISOString(),
+      });
+    }
+    if (body.code !== '482915') {
+      collect.failed += 1;
+      if (collect.failed >= MAX_FAILED_CODES) {
+        collect.failed = 0;
+        collect.lockedUntil = Date.now() + 5 * 60_000;
+        return error(422, 'INVALID_PICKUP_CODE', 'Code incorrect', path, {
+          attemptsLeft: 0,
+          lockedUntil: new Date(collect.lockedUntil).toISOString(),
+        });
+      }
+      return error(422, 'INVALID_PICKUP_CODE', 'Code incorrect', path, {
+        attemptsLeft: MAX_FAILED_CODES - collect.failed,
+      });
+    }
+    collect.collected = true;
+    return HttpResponse.json({
+      reservationId: found.id,
+      weightKg: 10,
+      pointsDonor: 0,
+      pointsAssociation: 0,
+    });
   }),
 
   http.post('/api/donations', async ({ request }) => {
