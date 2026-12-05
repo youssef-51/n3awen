@@ -41,4 +41,14 @@ class KafkaErrorConfigTest {
         assertThat(destination.topic()).isEqualTo("donation.created.DLT");
         assertThat(destination.partition()).isNegative();
     }
+
+    @Test
+    void every_consumed_topic_has_a_dead_letter_topic_with_three_partitions() {
+        var topics = KafkaErrorConfig.deadLetterTopicDefinitions();
+
+        assertThat(topics).extracting(org.apache.kafka.clients.admin.NewTopic::name).containsExactlyInAnyOrder(
+                "donation.created.DLT", "donation.reserved.DLT", "donation.released.DLT",
+                "donation.collected.DLT", "donation.expired.DLT", "donation.cancelled.DLT");
+        assertThat(topics).allSatisfy(topic -> assertThat(topic.numPartitions()).isEqualTo(3));
+    }
 }

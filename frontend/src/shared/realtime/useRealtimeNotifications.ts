@@ -3,17 +3,30 @@ import { Client } from '@stomp/stompjs';
 import { useQueryClient } from '@tanstack/react-query';
 import { listNotifications } from '../api/notifications';
 import { useSession } from '../auth/session';
-import { useToasts } from './toastStore';
+import { useToasts, type LifecycleType } from './toastStore';
 
 /** Message poussé par notification-service sur /user/queue/notifications. */
 export interface NotificationPush {
   id: string;
   type: string;
   donationId: string;
-  donationTitle: string;
+  /** Vide pour un don antérieur au service de notification. */
+  donationTitle: string | null;
+  message?: string;
   distanceM: number | null;
+  weightKg?: number | null;
+  points?: number | null;
   donationCreatedAt?: string;
 }
+
+/** Événements de cycle de vie : un changement de statut d'un don, pour son donateur ou son association. */
+const LIFECYCLE: Record<string, LifecycleType> = {
+  'donation.reserved': 'reserved',
+  'donation.released': 'released',
+  'donation.collected': 'collected',
+  'donation.expired': 'expired',
+  'donation.cancelled': 'cancelled',
+};
 
 const HEARTBEAT_MS = 10_000;
 const RECONNECT_MS = 5_000;
@@ -49,10 +62,15 @@ function writeLastSeen(key: string, at: number) {
   }
 }
 
+/** Écrans à relire quand un don change de statut : cartes, détail, « Mes dons », « Ma réservation », notifications. */
+const REFRESHED_QUERIES = ['donations', 'donation', 'my-donations', 'reservation', 'notifications'];
+
 /**
- * Temps réel pour une association connectée (US-21) : connexion STOMP sur /ws avec le JWT, alerte à chaque
- * nouveau don proche (/user/queue/notifications), mise à jour des cartes (/topic/donations), et rattrapage des
- * dons arrivés pendant que l'association était hors ligne (GET /api/notifications).
+ * Temps réel pour un utilisateur connecté (US-21, US-22) : connexion STOMP sur /ws avec le JWT.
+ * - Association et donateur : alerte à chaque notification personnelle (/user/queue/notifications) : nouveau don
+ *   proche, réservé, libéré, collecté, expiré, annulé. Les écrans concernés sont relus à chaque message.
+ * - Association : mise à jour des cartes (/topic/donations) et rattrapage des dons arrivés pendant qu'elle était
+ *   hors ligne (GET /api/notifications).
  * La reconnexion automatique reprend avec le jeton de session courant.
  */
 export function useRealtimeNotifications() {
@@ -62,9 +80,10 @@ export function useRealtimeNotifications() {
   const addToast = useToasts((s) => s.add);
 
   useEffect(() => {
-    if (!loggedIn || role !== 'ASSOCIATION') {
+    if (!loggedIn || (role !== 'ASSOCIATION' && role !== 'DONOR')) {
       return;
     }
+    const isAssociation = role === 'ASSOCIATION';
     const key = userKey(useSession.getState().accessToken);
 
     const client: Client = new Client({
@@ -81,24 +100,44 @@ export function useRealtimeNotifications() {
       onConnect: () => {
         client.subscribe('/user/queue/notifications', (message) => {
           const push = JSON.parse(message.body) as NotificationPush;
-          if (import.meta.env.DEV && push.donationCreatedAt) {
-            const delay = Date.now() - Date.parse(push.donationCreatedAt);
-            console.info(`[realtime] nouveau don reçu ${delay} ms après sa publication`);
+          const lifecycle = LIFECYCLE[push.type];
+          if (lifecycle) {
+            addToast({
+              id: push.id,
+              kind: 'lifecycle',
+              event: lifecycle,
+              audience: isAssociation ? 'association' : 'donor',
+              donationId: push.donationId,
+              title: push.donationTitle ?? null,
+              message: push.message ?? '',
+              weightKg: push.weightKg ?? null,
+              points: push.points ?? null,
+            });
+          } else {
+            if (import.meta.env.DEV && push.donationCreatedAt) {
+              const delay = Date.now() - Date.parse(push.donationCreatedAt);
+              console.info(`[realtime] nouveau don reçu ${delay} ms après sa publication`);
+            }
+            addToast({
+              id: push.id,
+              kind: 'donation',
+              donationId: push.donationId,
+              title: push.donationTitle ?? '',
+              distanceM: push.distanceM ?? null,
+            });
+            writeLastSeen(key, Date.now()); // seuls les nouveaux dons comptent comme « déjà vus »
           }
-          addToast({
-            id: push.id,
-            kind: 'donation',
-            donationId: push.donationId,
-            title: push.donationTitle,
-            distanceM: push.distanceM ?? null,
+          for (const name of REFRESHED_QUERIES) {
+            void queryClient.invalidateQueries({ queryKey: [name] });
+          }
+        });
+        if (isAssociation) {
+          client.subscribe('/topic/donations', () => {
+            void queryClient.invalidateQueries({ queryKey: ['donations'] });
+            void queryClient.invalidateQueries({ queryKey: ['donation'] });
           });
-          writeLastSeen(key, Date.now());
-          void queryClient.invalidateQueries({ queryKey: ['donations'] });
-        });
-        client.subscribe('/topic/donations', () => {
-          void queryClient.invalidateQueries({ queryKey: ['donations'] });
-        });
-        void catchUp(key);
+          void catchUp(key);
+        }
       },
     });
 

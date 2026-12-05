@@ -1,9 +1,27 @@
 import { create } from 'zustand';
 
-/** Alerte en direct : un don proche, ou un résumé des dons arrivés pendant l'absence de l'association. */
+/** Changement de statut d'un don : le texte dépend du type d'événement et de qui le lit (donateur ou association). */
+export type LifecycleType = 'reserved' | 'released' | 'collected' | 'expired' | 'cancelled';
+
+/**
+ * Alerte en direct : un don proche, un résumé des dons arrivés pendant l'absence de l'association,
+ * ou un changement de statut d'un don (réservé, libéré, collecté, expiré, annulé).
+ * title est vide pour un don antérieur au service : on affiche alors le texte français du serveur (message).
+ */
 export type Toast =
   | { id: string; kind: 'donation'; donationId: string; title: string; distanceM: number | null }
-  | { id: string; kind: 'missed'; count: number };
+  | { id: string; kind: 'missed'; count: number }
+  | {
+      id: string;
+      kind: 'lifecycle';
+      event: LifecycleType;
+      audience: 'donor' | 'association';
+      donationId: string;
+      title: string | null;
+      message: string;
+      weightKg: number | null;
+      points: number | null;
+    };
 
 interface ToastState {
   toasts: Toast[];

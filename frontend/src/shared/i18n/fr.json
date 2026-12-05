@@ -189,6 +189,29 @@
     "viewMap": "Voir la carte des dons",
     "dismiss": "Fermer",
     "meters": "{{value}} m",
-    "kilometers": "{{value}} km"
+    "kilometers": "{{value}} km",
+    "lifecycle": {
+      "reserved": {
+        "donor": "Votre don « {{title}} » a été réservé par une association."
+      },
+      "released": {
+        "donor": "La réservation de « {{title}} » a expiré : votre don est de nouveau disponible.",
+        "association": "Votre réservation de « {{title}} » a expiré sans collecte."
+      },
+      "collected": {
+        "donor": "Collecte confirmée : « {{title}} », {{weight}} kg sauvés.",
+        "association": "Collecte confirmée : « {{title}} », {{weight}} kg récupérés."
+      },
+      "expired": {
+        "donor": "Votre don « {{title}} » a expiré sans être collecté."
+      },
+      "cancelled": {
+        "donor": "L'association a annulé sa réservation de « {{title}} » : le don est de nouveau disponible.",
+        "association": "Le donateur a annulé le don « {{title}} »."
+      },
+      "points_one": "+{{count}} point",
+      "points_other": "+{{count}} points"
+    },
+    "viewMyDonations": "Voir mes dons"
   }
 }

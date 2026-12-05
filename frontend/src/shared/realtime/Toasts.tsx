@@ -15,23 +15,50 @@ function ToastItem({ toast }: { toast: Toast }) {
     return () => clearTimeout(timer);
   }, [toast.id, dismiss]);
 
-  const text =
-    toast.kind === 'missed'
-      ? t('notifications.missed', { count: toast.count })
-      : toast.distanceM === null
+  let text: string;
+  let href: string;
+  let linkLabel: string;
+  if (toast.kind === 'missed') {
+    text = t('notifications.missed', { count: toast.count });
+    href = '/donations';
+    linkLabel = t('notifications.viewMap');
+  } else if (toast.kind === 'lifecycle') {
+    const locale = i18n.language === 'ar' ? 'ar-MA' : 'fr-FR';
+    const weight =
+      toast.weightKg === null ? '' : new Intl.NumberFormat(locale).format(toast.weightKg);
+    // Don antérieur au service (titre inconnu) : le texte français du serveur reste lisible.
+    text =
+      toast.title === null
+        ? toast.message
+        : t(`notifications.lifecycle.${toast.event}.${toast.audience}`, {
+            title: toast.title,
+            weight,
+            defaultValue: toast.message,
+          });
+    if (toast.points !== null && toast.points > 0) {
+      text += ` ${t('notifications.lifecycle.points', { count: toast.points })}`;
+    }
+    href = toast.audience === 'donor' ? '/me/donations' : '/donations';
+    linkLabel =
+      toast.audience === 'donor' ? t('notifications.viewMyDonations') : t('notifications.viewMap');
+  } else {
+    text =
+      toast.distanceM === null
         ? t('notifications.newDonationNoDistance', { title: toast.title })
         : t('notifications.newDonation', {
             distance: formatDistance(toast.distanceM, i18n.language, t),
             title: toast.title,
           });
-  const href = toast.kind === 'missed' ? '/donations' : `/donations/${toast.donationId}`;
+    href = `/donations/${toast.donationId}`;
+    linkLabel = t('notifications.view');
+  }
 
   return (
     <li className="flex items-start gap-3 rounded-lg border border-brand bg-white p-3 shadow-lg">
       <div className="flex-1 space-y-1">
         <p className="text-base font-semibold">{text}</p>
         <Link to={href} onClick={() => dismiss(toast.id)} className="text-brand underline">
-          {toast.kind === 'missed' ? t('notifications.viewMap') : t('notifications.view')}
+          {linkLabel}
         </Link>
       </div>
       <button

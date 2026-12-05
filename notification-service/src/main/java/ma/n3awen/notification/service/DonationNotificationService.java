@@ -21,8 +21,6 @@ import ma.n3awen.notification.repository.NotificationRepository;
 import ma.n3awen.notification.repository.ProcessedEventStore;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
  * US-21 (N3W-30) : un nouveau don prévient les associations proches (diagramme 03).
@@ -67,13 +65,13 @@ public class DonationNotificationService {
             userIds.add(userId);
             pushes.add(new NotificationPush(notification.getId(), TYPE, TITLE, notification.getMessage(),
                     donation.donationId(), donation.title(), distanceM, donation.lat(), donation.lng(),
-                    donation.expireAt(), donation.weightKg(), event.occurredAt(), now));
+                    donation.expireAt(), donation.weightKg(), event.occurredAt(), now, null, null));
         });
         notifications.saveAll(created);
 
         var pin = new DonationPin(donation.donationId(), STATUS_AVAILABLE, donation.lat(), donation.lng(),
                 donation.expireAt());
-        afterCommit(() -> {
+        AfterCommit.run(() -> {
             for (int i = 0; i < pushes.size(); i++) {
                 try {
                     pusher.pushToUser(userIds.get(i), pushes.get(i));
@@ -115,19 +113,6 @@ public class DonationNotificationService {
                     .publishPercentiles(0.5, 0.95, 0.99)
                     .register(meters)
                     .record(Duration.between(occurredAt, clock.instant()));
-        }
-    }
-
-    private static void afterCommit(Runnable action) {
-        if (TransactionSynchronizationManager.isSynchronizationActive()) {
-            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-                @Override
-                public void afterCommit() {
-                    action.run();
-                }
-            });
-        } else {
-            action.run();
         }
     }
 }

@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import ma.n3awen.notification.event.DonationEvents.DonationCreated;
 import ma.n3awen.notification.event.EventEnvelope;
 import ma.n3awen.notification.event.Topics;
+import ma.n3awen.notification.repository.DonationInfoStore;
 import ma.n3awen.notification.service.DonationNotificationService;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
@@ -21,6 +22,7 @@ public class DonationCreatedConsumer {
 
     private final JsonMapper mapper;
     private final DonationNotificationService service;
+    private final DonationInfoStore donationInfo;
 
     @KafkaListener(topics = Topics.DONATION_CREATED)
     public void onMessage(String payload) throws Exception {
@@ -30,6 +32,9 @@ public class DonationCreatedConsumer {
             log.warn("donation.created en version {} non gérée, ignoré (eventId={})", event.version(), event.eventId());
             return;
         }
+        // Le titre sert aux notifications de cycle de vie (réservé, collecté...). Sans risque si l'événement est
+        // rejoué : l'enregistrement est ignoré quand le don est déjà connu.
+        donationInfo.save(event.data().donationId(), event.data().title());
         service.onDonationCreated(event);
     }
 }
