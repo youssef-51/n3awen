@@ -10,10 +10,17 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
+import ma.n3awen.notification.service.ProcessedEventsCleanupJob;
+import org.apache.kafka.clients.consumer.ConsumerConfig;
+import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.apache.kafka.clients.consumer.KafkaConsumer;
+import org.apache.kafka.common.serialization.StringDeserializer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,6 +28,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.kafka.support.KafkaHeaders;
 import org.springframework.messaging.converter.StringMessageConverter;
 import org.springframework.messaging.simp.stomp.StompFrameHandler;
 import org.springframework.messaging.simp.stomp.StompHeaders;
@@ -71,6 +79,9 @@ class DonationCreatedFlowIntegrationTest {
         registry.add("spring.datasource.username", () -> "test");
         registry.add("spring.datasource.password", () -> "test");
         registry.add("spring.kafka.bootstrap-servers", KAFKA::getBootstrapServers);
+        // Essais rapprochés pour ne pas attendre 2 s + 6 s + 18 s dans les tests de topic de rejet.
+        registry.add("n3awen.kafka.retry.initial-interval", () -> "100ms");
+        registry.add("n3awen.kafka.retry.multiplier", () -> "2");
     }
 
     @MockitoBean
@@ -84,6 +95,9 @@ class DonationCreatedFlowIntegrationTest {
 
     @Autowired
     JdbcClient jdbc;
+
+    @Autowired
+    ProcessedEventsCleanupJob cleanupJob;
 
     private final UUID connectedAssociation = UUID.randomUUID();
     private final UUID offlineAssociation = UUID.randomUUID();
@@ -202,5 +216,98 @@ class DonationCreatedFlowIntegrationTest {
         var donorView = get("/api/notifications", "token-donor");
         assertThat(donorView.statusCode()).isEqualTo(200);
         assertThat(donorView.body()).contains("\"content\":[]");
+    }
+
+    // --- N3W-33 : erreurs, topic de rejet (DLT) et nettoyage ---------------------------------------------
+
+    /** Lit donation.created.DLT depuis le début et rend le message de cette clé (null après 20 s). */
+    private ConsumerRecord<String, String> awaitDeadLetter(String key) {
+        Map<String, Object> config = Map.of(
+                ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, KAFKA.getBootstrapServers(),
+                ConsumerConfig.GROUP_ID_CONFIG, "dlt-test-" + UUID.randomUUID(),
+                ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest",
+                ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class,
+                ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
+        try (var consumer = new KafkaConsumer<String, String>(config)) {
+            consumer.subscribe(List.of("donation.created.DLT"));
+            long deadline = System.nanoTime() + Duration.ofSeconds(20).toNanos();
+            while (System.nanoTime() < deadline) {
+                for (ConsumerRecord<String, String> record : consumer.poll(Duration.ofMillis(500))) {
+                    if (key.equals(record.key())) {
+                        return record;
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    private static String header(ConsumerRecord<String, String> record, String name) {
+        var header = record.headers().lastHeader(name);
+        return header == null ? null : new String(header.value(), java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    private void awaitNotifications(UUID userId, long expected) throws Exception {
+        long deadline = System.nanoTime() + Duration.ofSeconds(15).toNanos();
+        while (notificationsOf(userId) != expected && System.nanoTime() < deadline) {
+            TimeUnit.MILLISECONDS.sleep(100);
+        }
+        assertThat(notificationsOf(userId)).isEqualTo(expected);
+    }
+
+    private long processed(UUID eventId) {
+        return jdbc.sql("SELECT count(*) FROM processed_events WHERE event_id = :id").param("id", eventId)
+                .query((rs, i) -> rs.getLong(1)).single();
+    }
+
+    @Test
+    void an_unreadable_message_goes_straight_to_the_dlt_and_does_not_block_the_next_event() throws Exception {
+        UUID poisonKey = UUID.randomUUID();
+        kafka.send("donation.created", poisonKey.toString(), "ceci n'est pas du JSON").get();
+
+        var rejected = awaitDeadLetter(poisonKey.toString());
+
+        assertThat(rejected).as("message dans donation.created.DLT").isNotNull();
+        assertThat(rejected.value()).isEqualTo("ceci n'est pas du JSON");           // message d'origine intact
+        assertThat(header(rejected, KafkaHeaders.DLT_ORIGINAL_TOPIC)).isEqualTo("donation.created");
+        assertThat(header(rejected, KafkaHeaders.DLT_EXCEPTION_MESSAGE)).isNotBlank(); // raison de l'échec
+
+        // Même clé, donc même partition : l'événement valide suivant est bien traité.
+        UUID donationId = UUID.randomUUID();
+        kafka.send("donation.created", poisonKey.toString(), donationCreated(UUID.randomUUID(), donationId)).get();
+        awaitNotifications(connectedAssociation, 1);
+    }
+
+    @Test
+    void an_event_that_keeps_failing_is_retried_then_dead_lettered_and_is_not_marked_as_processed()
+            throws Exception {
+        UUID eventId = UUID.randomUUID();
+        UUID donationId = UUID.randomUUID();
+        // JSON valide mais sans identifiant d'association : l'écriture de la notification échoue à chaque essai.
+        String failing = donationCreated(eventId, donationId)
+                .replace(connectedAssociation.toString(), "null").replaceAll("\"null\"", "null");
+        kafka.send("donation.created", donationId.toString(), failing).get();
+
+        var rejected = awaitDeadLetter(donationId.toString());
+
+        assertThat(rejected).as("message dans donation.created.DLT après les essais").isNotNull();
+        assertThat(header(rejected, KafkaHeaders.DLT_ORIGINAL_TOPIC)).isEqualTo("donation.created");
+        assertThat(processed(eventId)).as("transaction annulée : l'événement peut être rejoué").isZero();
+        assertThat(notificationsOf(offlineAssociation)).isZero();
+    }
+
+    @Test
+    void processed_events_older_than_the_retention_are_forgotten_and_recent_ones_are_kept() {
+        UUID old = UUID.randomUUID();
+        UUID recent = UUID.randomUUID();
+        jdbc.sql("INSERT INTO processed_events (event_id, processed_at) VALUES (:id, now() - interval '8 days')")
+                .param("id", old).update();
+        jdbc.sql("INSERT INTO processed_events (event_id, processed_at) VALUES (:id, now() - interval '1 day')")
+                .param("id", recent).update();
+
+        cleanupJob.purge();
+
+        assertThat(processed(old)).isZero();
+        assertThat(processed(recent)).isEqualTo(1);
     }
 }

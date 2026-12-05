@@ -67,4 +67,45 @@ class EventContractTest {
         assertThat(event.data().recipients()).isNull();
         assertThat(event.data().recipientIds()).hasSize(1);
     }
+
+    @Test
+    void un_champ_inconnu_est_accepte_meme_avec_un_lecteur_strict() throws Exception {
+        var strict = JsonMapper.builder().enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build();
+        String withNewFields = """
+                {"eventId":"3e9a5d70-61c4-4b8e-9f1a-5c2d7e8b0a22","type":"donation.created","version":1,
+                 "occurredAt":"2026-12-14T10:15:30Z","traceId":null,"champDuFutur":{"a":1},
+                 "data":{"donationId":"00000000-0000-0000-0000-000000001001",
+                         "donorId":"00000000-0000-0000-0000-000000000102","title":"Pain","type":"PAIN",
+                         "weightKg":5,"expireAt":"2026-12-14T13:15:30Z","lat":31.6,"lng":-7.9,
+                         "recipientIds":[],"recipients":[{"associationId":"00000000-0000-0000-0000-000000000201",
+                         "distanceM":100,"nouveau":true}],"autreChamp":"x"}}
+                """;
+        JavaType type = strict.getTypeFactory().constructParametricType(EventEnvelope.class, DonationCreated.class);
+
+        EventEnvelope<DonationCreated> event = strict.readValue(withNewFields, type);
+
+        assertThat(event.data().title()).isEqualTo("Pain");
+        assertThat(event.data().recipients()).hasSize(1);
+    }
+
+    @Test
+    void les_evenements_publics_ne_contiennent_ni_telephone_ni_email() throws Exception {
+        for (String file : new String[] {"donation.created.v1.json", "donation.reserved.v1.json"}) {
+            try (InputStream json = getClass().getResourceAsStream("/events/" + file)) {
+                assertThat(allFieldNames(mapper.readTree(json)))
+                        .as(file)
+                        .noneMatch(name -> name.matches("(?i).*(phone|telephone|tel|mail).*"));
+            }
+        }
+    }
+
+    private static java.util.List<String> allFieldNames(tools.jackson.databind.JsonNode node) {
+        var names = new java.util.ArrayList<String>();
+        node.properties().forEach(entry -> {
+            names.add(entry.getKey());
+            names.addAll(allFieldNames(entry.getValue()));
+        });
+        node.forEach(child -> names.addAll(allFieldNames(child)));
+        return names;
+    }
 }
