@@ -1,5 +1,7 @@
 package ma.n3awen.core.user.service;
 
+import java.time.Instant;
+import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import ma.n3awen.core.shared.exception.BusinessException;
@@ -46,6 +48,23 @@ public class UserService {
         if (user.getType() != UserType.ASSOCIATION || user.getStatus() != AccountStatus.ACTIVE) {
             throw new BusinessException(ErrorCode.ACCOUNT_NOT_ACTIVE,
                     "Votre association doit être vérifiée pour accéder à cette fonctionnalité");
+        }
+    }
+
+    /**
+     * Garde de réservation (US-15) : association ACTIVE (sinon 403 ACCOUNT_NOT_ACTIVE) et non bloquée
+     * (blocked_until dans le futur : 403 ASSOCIATION_BLOCKED avec la date de fin dans les détails).
+     */
+    @Transactional(readOnly = true)
+    public void requireCanReserve(UUID userId, Instant now) {
+        requireActiveAssociation(userId);
+        User user = users.findById(userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.ACCOUNT_NOT_ACTIVE));
+        Instant blockedUntil = user.getBlockedUntil();
+        if (blockedUntil != null && blockedUntil.isAfter(now)) {
+            throw new BusinessException(ErrorCode.ASSOCIATION_BLOCKED,
+                    "Réservations bloquées jusqu'au " + blockedUntil,
+                    Map.of("blockedUntil", blockedUntil.toString()));
         }
     }
 }

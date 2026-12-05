@@ -1,9 +1,15 @@
 import { http, HttpResponse } from 'msw';
 
 /** Données simulées tant que le backend n'est pas branché (npm run dev:mock). Suit docs/api/openapi.yaml. */
-const error = (status: number, code: string, message: string, path: string) =>
+const error = (
+  status: number,
+  code: string,
+  message: string,
+  path: string,
+  details?: Record<string, unknown>,
+) =>
   HttpResponse.json(
-    { timestamp: new Date().toISOString(), status, code, message, path },
+    { timestamp: new Date().toISOString(), status, code, message, path, details },
     { status },
   );
 
@@ -35,12 +41,45 @@ const initialToValidate = () => [
 ];
 let toValidate = initialToValidate();
 
+const inHours = (h: number) => new Date(Date.now() + h * 3600_000).toISOString();
+const inMinutes = (m: number) => new Date(Date.now() + m * 60_000).toISOString();
+
+/** Réservations simulées de l'association connectée : la 2001 existe déjà (don 1001). */
+type MockReservation = {
+  id: string;
+  donationId: string;
+  status: 'ACTIVE';
+  reservedAt: string;
+  expiresAt: string;
+  idempotencyKey: string;
+};
+const initialReservations = (): MockReservation[] => [
+  {
+    id: '00000000-0000-0000-0000-000000002001',
+    donationId: '00000000-0000-0000-0000-000000001001',
+    status: 'ACTIVE',
+    reservedAt: inMinutes(-5),
+    expiresAt: inMinutes(10),
+    idempotencyKey: 'seed',
+  },
+];
+let reservations = initialReservations();
+const MAX_ACTIVE_RESERVATIONS = 3;
+
+/** Réservation telle que l'API la renvoie (sans la clé d'idempotence interne). */
+const publicReservation = (r: MockReservation) => ({
+  id: r.id,
+  donationId: r.donationId,
+  status: r.status,
+  reservedAt: r.reservedAt,
+  expiresAt: r.expiresAt,
+});
+
 /** Remet les données simulées à l'état initial (utilisé entre deux tests). */
 export function resetMockData() {
   toValidate = initialToValidate();
+  reservations = initialReservations();
 }
-
-const inHours = (h: number) => new Date(Date.now() + h * 3600_000).toISOString();
 
 /** Dons proches simulés (carte des dons). */
 const nearbyDonations = () => [
@@ -74,11 +113,11 @@ const nearbyDonations = () => [
   },
 ];
 
-/** Détail d'un don simulé : le 1002 est disponible, le 1001 est réservé par l'association connectée, le reste est introuvable. */
+/** Détail d'un don simulé : réservé (par l'association connectée) dès qu'une réservation existe. */
 const donationDetail = (id: string) => {
   const base = nearbyDonations().find((d) => d.id === id);
   if (!base) return null;
-  const reserved = id.endsWith('1001');
+  const reserved = reservations.some((r) => r.donationId === id);
   return {
     ...base,
     description: 'Couscous aux sept légumes, préparé ce midi.',
@@ -194,6 +233,54 @@ export const handlers = [
     return detail
       ? HttpResponse.json(detail)
       : error(404, 'DONATION_NOT_FOUND', 'DONATION_NOT_FOUND', new URL(request.url).pathname);
+  }),
+
+  http.post('/api/donations/:id/reservations', ({ params, request }) => {
+    const path = new URL(request.url).pathname;
+    const key = request.headers.get('Idempotency-Key');
+    if (!key) {
+      return error(400, 'VALIDATION_ERROR', 'En-tête manquant : Idempotency-Key', path);
+    }
+    const donationId = String(params.id);
+    const replay = reservations.find((r) => r.idempotencyKey === key);
+    if (replay) {
+      return HttpResponse.json(publicReservation(replay), { status: 200 }); // rejeu : même réservation, sans le code
+    }
+    if (!nearbyDonations().some((d) => d.id === donationId)) {
+      return error(404, 'DONATION_NOT_FOUND', 'DONATION_NOT_FOUND', path);
+    }
+    if (reservations.some((r) => r.donationId === donationId)) {
+      return error(409, 'DONATION_NOT_AVAILABLE', "Ce don n'est plus disponible", path);
+    }
+    if (reservations.length >= MAX_ACTIVE_RESERVATIONS) {
+      return error(409, 'TOO_MANY_ACTIVE_RESERVATIONS', '3 réservations actives au maximum', path);
+    }
+    const created: MockReservation = {
+      id: crypto.randomUUID(),
+      donationId,
+      status: 'ACTIVE',
+      reservedAt: new Date().toISOString(),
+      expiresAt: inMinutes(15),
+      idempotencyKey: key,
+    };
+    reservations.push(created);
+    return HttpResponse.json(
+      { ...publicReservation(created), pickupCode: '482915' },
+      { status: 201 },
+    );
+  }),
+
+  http.get('/api/reservations/:id', ({ params, request }) => {
+    const found = reservations.find((r) => r.id === params.id);
+    if (!found) {
+      return error(
+        404,
+        'RESERVATION_NOT_FOUND',
+        'RESERVATION_NOT_FOUND',
+        new URL(request.url).pathname,
+      );
+    }
+    return HttpResponse.json(publicReservation(found));
   }),
 
   http.post('/api/donations', async ({ request }) => {

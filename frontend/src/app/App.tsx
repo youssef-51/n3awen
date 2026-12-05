@@ -8,6 +8,7 @@ import AssociationsToValidatePage from '../features/admin/AssociationsToValidate
 import DonationDetailPage from '../features/donations/DonationDetailPage';
 import DonationMapPage from '../features/donations/DonationMapPage';
 import PostDonationPage from '../features/donations/PostDonationPage';
+import ReservationPage from '../features/reservations/ReservationPage';
 import { RequireRole } from '../shared/auth/RequireRole';
 
 function Home() {
@@ -80,6 +81,14 @@ export default function App() {
             element={
               <RequireRole role="ASSOCIATION">
                 <DonationDetailPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/reservations/:id"
+            element={
+              <RequireRole role="ASSOCIATION">
+                <ReservationPage />
               </RequireRole>
             }
           />

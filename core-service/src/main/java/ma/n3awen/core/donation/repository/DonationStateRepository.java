@@ -1,0 +1,44 @@
+package ma.n3awen.core.donation.repository;
+
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.Optional;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+/** Changements de statut d'un don demandés par d'autres modules (réservation, ...). */
+@Repository
+@RequiredArgsConstructor
+public class DonationStateRepository {
+
+    private final JdbcClient jdbc;
+
+    /**
+     * Passe le don de AVAILABLE à RESERVED en une seule instruction (ADR-005) : de deux requêtes simultanées,
+     * une seule modifie la ligne, l'autre en modifie 0. Un don dont l'heure limite est passée n'est pas réservable.
+     *
+     * @return l'identifiant du donateur si le don a été réservé, vide sinon
+     */
+    public Optional<UUID> markReserved(UUID donationId, Instant now) {
+        return jdbc.sql("""
+                UPDATE donations
+                SET status = 'RESERVED', version = version + 1, updated_at = :now
+                WHERE id = :id AND status = 'AVAILABLE' AND expire_at > :now
+                RETURNING donor_id
+                """)
+                .param("id", donationId)
+                .param("now", OffsetDateTime.ofInstant(now, ZoneOffset.UTC))
+                .query((rs, rowNum) -> rs.getObject("donor_id", UUID.class))
+                .optional();
+    }
+
+    public boolean exists(UUID donationId) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM donations WHERE id = :id)")
+                .param("id", donationId)
+                .query((rs, rowNum) -> rs.getBoolean(1))
+                .single();
+    }
+}

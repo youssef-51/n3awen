@@ -1,9 +1,11 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { http, HttpResponse } from 'msw';
 import '../../shared/i18n/i18n';
 import DonationDetailPage from './DonationDetailPage';
+import ReservationPage from '../reservations/ReservationPage';
 import { server } from '../../mocks/server';
 
 const AVAILABLE_ID = '00000000-0000-0000-0000-000000001002';
@@ -16,6 +18,7 @@ function renderPage(id: string) {
       <QueryClientProvider client={client}>
         <Routes>
           <Route path="/donations/:id" element={<DonationDetailPage />} />
+          <Route path="/reservations/:id" element={<ReservationPage />} />
         </Routes>
       </QueryClientProvider>
     </MemoryRouter>,
@@ -99,5 +102,88 @@ describe('DonationDetailPage', () => {
       'href',
       '/association/verification',
     );
+  });
+
+  it('réserve le don puis ouvre « Ma réservation » avec le code et le compte à rebours', async () => {
+    renderPage(AVAILABLE_ID);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Réserver' }));
+
+    expect(await screen.findByRole('heading', { name: 'Ma réservation' })).toBeInTheDocument();
+    expect(screen.getByText('482915')).toBeInTheDocument();
+    expect(screen.getByText(/^1[45]:\d\d$/)).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: '+212600000001' })).toBeInTheDocument();
+  });
+
+  it('affiche un message clair quand une autre association a réservé en premier (409)', async () => {
+    server.use(
+      http.post('/api/donations/:id/reservations', () =>
+        HttpResponse.json(
+          { status: 409, code: 'DONATION_NOT_AVAILABLE', message: 'x', path: '/', timestamp: '' },
+          { status: 409 },
+        ),
+      ),
+    );
+    renderPage(AVAILABLE_ID);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Réserver' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent("vient d'être réservé");
+    expect(screen.queryByRole('heading', { name: 'Ma réservation' })).not.toBeInTheDocument();
+  });
+
+  it('indique la fin du blocage quand l’association est bloquée (403 ASSOCIATION_BLOCKED)', async () => {
+    server.use(
+      http.post('/api/donations/:id/reservations', () =>
+        HttpResponse.json(
+          {
+            status: 403,
+            code: 'ASSOCIATION_BLOCKED',
+            message: 'x',
+            path: '/',
+            timestamp: '',
+            details: { blockedUntil: '2026-12-06T10:00:00Z' },
+          },
+          { status: 403 },
+        ),
+      ),
+    );
+    renderPage(AVAILABLE_ID);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Réserver' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent("bloquées jusqu'au");
+    expect(alert).toHaveTextContent('2026');
+  });
+
+  it('réutilise la même Idempotency-Key à chaque essai sur la même page', async () => {
+    const keys: (string | null)[] = [];
+    server.use(
+      http.post('/api/donations/:id/reservations', ({ request }) => {
+        keys.push(request.headers.get('Idempotency-Key'));
+        return HttpResponse.json(
+          {
+            status: 409,
+            code: 'TOO_MANY_ACTIVE_RESERVATIONS',
+            message: 'x',
+            path: '/',
+            timestamp: '',
+          },
+          { status: 409 },
+        );
+      }),
+    );
+    renderPage(AVAILABLE_ID);
+
+    const button = await screen.findByRole('button', { name: 'Réserver' });
+    await userEvent.click(button);
+    await screen.findByRole('alert');
+    await userEvent.click(button);
+    await screen.findByRole('alert');
+
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).toMatch(/^[0-9a-f-]{36}$/);
+    expect(keys[1]).toBe(keys[0]);
   });
 });
