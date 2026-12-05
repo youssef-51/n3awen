@@ -101,6 +101,40 @@
       "FRUIT": "فواكه",
       "PACK": "علبة",
       "AUTRE": "آخر"
-    }
+    },
+    "seeDetail": "عرض التفاصيل"
+  },
+  "detail": {
+    "back": "العودة إلى الخريطة",
+    "loading": "جارٍ التحميل…",
+    "photoMissing": "لا توجد صورة",
+    "quantity": "الكمية",
+    "weight": "الوزن",
+    "distance": "المسافة",
+    "timeLeft": "الوقت المتبقي",
+    "donor": "المتبرع",
+    "storage": "الحفظ",
+    "allergens": "مسببات الحساسية",
+    "noAllergens": "لا توجد مسببات حساسية معلنة",
+    "storages": {
+      "CHAUD": "ساخن",
+      "FROID": "بارد",
+      "AMBIANT": "درجة حرارة الغرفة"
+    },
+    "status": {
+      "AVAILABLE": "متاح",
+      "RESERVED": "محجوز",
+      "COLLECTED": "تم الاستلام",
+      "EXPIRED": "منتهي",
+      "CANCELLED": "ملغى",
+      "HIDDEN": "غير متاح"
+    },
+    "reserve": "احجز",
+    "reserveSoon": "الحجز قادم قريبًا.",
+    "unavailable": "هذا التبرع لم يعد متاحًا.",
+    "reservedByYou": "لقد حجزتم هذا التبرع.",
+    "phone": "هاتف المتبرع",
+    "phoneHidden": "يظهر هاتف المتبرع بعد الحجز.",
+    "notFound": "التبرع غير موجود أو لم يعد متاحًا."
   }
 }

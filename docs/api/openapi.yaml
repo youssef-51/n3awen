@@ -243,14 +243,24 @@ paths:
     get:
       tags: [donations]
       summary: Détail d'un don (US-11)
-      x-status: 'planned (N3W-47)'
+      x-status: 'implemented (N3W-47)'
+      description: |
+        Tout rôle connecté. Association non ACTIVE : 403. Donateur : uniquement ses propres dons (404 sinon).
+        Les dons masqués (HIDDEN) sont introuvables (404) sauf pour l'admin.
+        `donorPhone` n'est renseigné que pour l'association qui a réservé le don (`reservedByMe` = true).
+        Un don dont l'heure limite est passée est renvoyé avec le statut EXPIRED.
+      parameters:
+        - { name: lat, in: query, required: false, schema: { type: number, format: double, minimum: -90, maximum: 90 }, description: 'Position du demandeur pour la distance. Avec lng. Sans eux : adresse du compte.' }
+        - { name: lng, in: query, required: false, schema: { type: number, format: double, minimum: -180, maximum: 180 } }
       responses:
         '200':
           description: Détail
           content:
             application/json:
               schema: { $ref: '#/components/schemas/DonationDetail' }
+        '400': { $ref: '#/components/responses/ValidationError' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
     put:
       tags: [donations]
@@ -898,6 +908,8 @@ components:
             longitude: { type: number, format: double }
             distanceKm: { type: number, description: Distance au demandeur (association) }
             donorName: { type: string }
+            donorPhone: { type: string, description: Renseigné seulement pour l'association qui a réservé le don }
+            reservedByMe: { type: boolean, description: Le demandeur a une réservation active ou collectée sur ce don }
     DonationPage:
       type: object
       properties:
