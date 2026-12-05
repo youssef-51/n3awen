@@ -68,7 +68,7 @@ Le détail formel est dans [`asyncapi.yaml`](asyncapi.yaml) (AsyncAPI = l'équiv
 }
 ```
 
-Notes : l'événement est écrit dans la table `outbox_events` dans la même transaction que le don, puis publié sur Kafka par le relais (N3W-52). Tant que le matching (N3W-29) n'est pas livré, `recipientIds` est une liste vide.
+Notes : l'événement est écrit dans la table `outbox_events` dans la même transaction que le don, puis publié sur Kafka par le relais (N3W-52). `recipientIds` vient du module matching (N3W-29) : les associations ACTIVE à moins de 5 km (`n3awen.matching.default-radius-km`), de la plus proche à la plus éloignée. Redis Geo (`GEOSEARCH`, clé `geo:associations`) répond en premier ; si Redis est indisponible, la même recherche est faite dans PostgreSQL (`ST_DWithin`). L'index contient les associations dont le compte est ACTIVE : ajout à l'approbation du dossier, retrait à la suspension ou au bannissement (`MatchingService.refreshAssociation`), et reconstruction depuis PostgreSQL au démarrage puis toutes les 5 minutes (`n3awen.matching.reindex-delay`).
 
 ## Exemple complet : `donation.reserved`
 
