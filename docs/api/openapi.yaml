@@ -294,19 +294,31 @@ paths:
     post:
       tags: [reservations]
       summary: Réserver un don (US-15) — association vérifiée
-      x-status: 'planned (N3W-22)'
+      x-status: 'implemented (N3W-22)'
       description: |
-        Réservation atomique (UPDATE conditionnel). TTL 15 min. Maximum 3 réservations actives par association.
-        Rejouer la même requête avec la même `Idempotency-Key` renvoie la même réservation.
+        Réservation atomique : `UPDATE ... WHERE status='AVAILABLE'`, une seule réservation active par don.
+        TTL 15 min (1 min avec le profil demo), maximum 3 réservations actives par association.
+        Association non ACTIVE : 403 ACCOUNT_NOT_ACTIVE. Association bloquée : 403 ASSOCIATION_BLOCKED,
+        la date de fin est dans `details.blockedUntil`.
+        Don déjà réservé, expiré ou annulé : 409 DONATION_NOT_AVAILABLE. Quatrième réservation active :
+        409 TOO_MANY_ACTIVE_RESERVATIONS.
+        `Idempotency-Key` (UUID) : rejouer la même requête avec la même clé renvoie la même réservation (200),
+        sans le code de collecte. Une clé déjà utilisée pour un autre don : 400.
       parameters:
         - { $ref: '#/components/parameters/Id' }
         - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
       responses:
+        '200':
+          description: Même réservation (rejeu de la même Idempotency-Key), sans `pickupCode`
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReservationResponse' }
         '201':
           description: Réservé (code de collecte renvoyé une seule fois)
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ReservationResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -332,6 +344,22 @@ paths:
   /reservations/{id}:
     parameters:
       - { $ref: '#/components/parameters/Id' }
+    get:
+      tags: [reservations]
+      summary: Ma réservation (US-15) — association propriétaire
+      x-status: 'implemented (N3W-22)'
+      description: |
+        Statut et heure d'expiration (`expiresAt`, référence du compte à rebours). Le code de collecte n'est jamais
+        renvoyé ici. Une réservation d'une autre association est introuvable (404).
+      responses:
+        '200':
+          description: Réservation
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReservationResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
     delete:
       tags: [reservations]
       summary: Annuler une réservation (US-20) — association ou donateur concerné
@@ -764,6 +792,11 @@ components:
         code: { type: string, example: DONATION_NOT_AVAILABLE }
         message: { type: string }
         path: { type: string }
+        details:
+          type: object
+          nullable: true
+          additionalProperties: true
+          description: 'Informations complémentaires, ex. {"blockedUntil":"2026-12-06T10:00:00Z"} pour ASSOCIATION_BLOCKED'
 
     UserType: { type: string, enum: [DONOR, ASSOCIATION, ADMIN] }
     AccountStatus: { type: string, enum: [PENDING, ACTIVE, REJECTED, SUSPENDED, BANNED, DELETED] }
@@ -929,7 +962,7 @@ components:
         status: { $ref: '#/components/schemas/ReservationStatus' }
         reservedAt: { type: string, format: date-time }
         expiresAt: { type: string, format: date-time }
-        pickupCode: { type: string, description: 'Code à 6 chiffres, renvoyé une seule fois à la création' }
+        pickupCode: { type: string, nullable: true, description: 'Code à 6 chiffres, renvoyé uniquement à la création (201). Absent ensuite, y compris au rejeu de la même Idempotency-Key.' }
     ReservationPage:
       type: object
       properties:

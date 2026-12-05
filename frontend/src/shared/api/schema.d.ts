@@ -565,8 +565,14 @@ export interface paths {
         put?: never;
         /**
          * Réserver un don (US-15) — association vérifiée
-         * @description Réservation atomique (UPDATE conditionnel). TTL 15 min. Maximum 3 réservations actives par association.
-         *     Rejouer la même requête avec la même `Idempotency-Key` renvoie la même réservation.
+         * @description Réservation atomique : `UPDATE ... WHERE status='AVAILABLE'`, une seule réservation active par don.
+         *     TTL 15 min (1 min avec le profil demo), maximum 3 réservations actives par association.
+         *     Association non ACTIVE : 403 ACCOUNT_NOT_ACTIVE. Association bloquée : 403 ASSOCIATION_BLOCKED,
+         *     la date de fin est dans `details.blockedUntil`.
+         *     Don déjà réservé, expiré ou annulé : 409 DONATION_NOT_AVAILABLE. Quatrième réservation active :
+         *     409 TOO_MANY_ACTIVE_RESERVATIONS.
+         *     `Idempotency-Key` (UUID) : rejouer la même requête avec la même clé renvoie la même réservation (200),
+         *     sans le code de collecte. Une clé déjà utilisée pour un autre don : 400.
          */
         post: {
             parameters: {
@@ -581,6 +587,15 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
+                /** @description Même réservation (rejeu de la même Idempotency-Key), sans `pickupCode` */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReservationResponse"];
+                    };
+                };
                 /** @description Réservé (code de collecte renvoyé une seule fois) */
                 201: {
                     headers: {
@@ -590,6 +605,7 @@ export interface paths {
                         "application/json": components["schemas"]["ReservationResponse"];
                     };
                 };
+                400: components["responses"]["ValidationError"];
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
@@ -654,7 +670,36 @@ export interface paths {
             };
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Ma réservation (US-15) — association propriétaire
+         * @description Statut et heure d'expiration (`expiresAt`, référence du compte à rebours). Le code de collecte n'est jamais
+         *     renvoyé ici. Une réservation d'une autre association est introuvable (404).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Réservation */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReservationResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
         put?: never;
         post?: never;
         /** Annuler une réservation (US-20) — association ou donateur concerné */
@@ -1599,6 +1644,10 @@ export interface components {
             code: string;
             message: string;
             path: string;
+            /** @description Informations complémentaires, ex. {"blockedUntil":"2026-12-06T10:00:00Z"} pour ASSOCIATION_BLOCKED */
+            details?: {
+                [key: string]: unknown;
+            } | null;
         };
         /** @enum {string} */
         UserType: "DONOR" | "ASSOCIATION" | "ADMIN";
@@ -1790,8 +1839,8 @@ export interface components {
             reservedAt?: string;
             /** Format: date-time */
             expiresAt?: string;
-            /** @description Code à 6 chiffres, renvoyé une seule fois à la création */
-            pickupCode?: string;
+            /** @description Code à 6 chiffres, renvoyé uniquement à la création (201). Absent ensuite, y compris au rejeu de la même Idempotency-Key. */
+            pickupCode?: string | null;
         };
         ReservationPage: {
             content?: components["schemas"]["ReservationResponse"][];

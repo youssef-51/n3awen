@@ -47,7 +47,11 @@
     "REGISTRATION_NUMBER_TAKEN": "رقم الوصل هذا مستخدم من حساب آخر.",
     "VERIFICATION_NOT_EDITABLE": "لا يمكن تعديل ملفكم بعد الآن.",
     "VERIFICATION_NOT_PENDING": "تمت معالجة هذا الملف مسبقًا.",
-    "ASSOCIATION_NOT_FOUND": "الجمعية غير موجودة."
+    "ASSOCIATION_NOT_FOUND": "الجمعية غير موجودة.",
+    "DONATION_NOT_AVAILABLE": "تم حجز هذا التبرع من جمعية أخرى أو لم يعد متاحًا.",
+    "TOO_MANY_ACTIVE_RESERVATIONS": "لديكم 3 حجوزات نشطة بالفعل. أنهوا أحدها قبل إجراء حجز جديد.",
+    "ASSOCIATION_BLOCKED": "حجوزاتكم موقوفة إلى غاية {{date}}.",
+    "DONATION_NOT_FOUND": "التبرع غير موجود."
   },
   "verification": {
     "title": "التحقق من جمعيتكم",
@@ -130,11 +134,30 @@
       "HIDDEN": "غير متاح"
     },
     "reserve": "احجز",
-    "reserveSoon": "الحجز قادم قريبًا.",
     "unavailable": "هذا التبرع لم يعد متاحًا.",
     "reservedByYou": "لقد حجزتم هذا التبرع.",
     "phone": "هاتف المتبرع",
     "phoneHidden": "يظهر هاتف المتبرع بعد الحجز.",
-    "notFound": "التبرع غير موجود أو لم يعد متاحًا."
+    "notFound": "التبرع غير موجود أو لم يعد متاحًا.",
+    "reserving": "جارٍ الحجز…"
+  },
+  "reservation": {
+    "title": "حجزي",
+    "loading": "جارٍ التحميل…",
+    "notFound": "الحجز غير موجود.",
+    "timeLeft": "الوقت المتبقي",
+    "expired": "انتهت مهلة الحجز.",
+    "donor": "المتبرع",
+    "phone": "هاتف المتبرع",
+    "code": "رمز الاستلام",
+    "codeHelp": "سلّموا هذا الرمز للمتبرع عند الاستلام. يظهر مرة واحدة فقط: دوّنوه.",
+    "noCode": "يظهر رمز الاستلام مرة واحدة فقط، عند الحجز.",
+    "status": {
+      "ACTIVE": "نشط",
+      "COLLECTED": "تم الاستلام",
+      "RELEASED": "تم تحريره",
+      "CANCELLED": "ملغى"
+    },
+    "back": "عرض التبرعات القريبة"
   }
 }

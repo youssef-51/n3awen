@@ -1,0 +1,46 @@
+package ma.n3awen.core.reservation.controller;
+
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import ma.n3awen.core.reservation.dto.ReservationResponse;
+import ma.n3awen.core.reservation.service.ReservationService;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequiredArgsConstructor
+@RequestMapping("/api")
+public class ReservationController {
+
+    private final ReservationService service;
+
+    /**
+     * Réserver un don (US-15). Idempotency-Key obligatoire : la même clé renvoie la même réservation (200, sans le
+     * code de collecte) ; une nouvelle réservation répond 201 avec le code, affiché une seule fois.
+     */
+    @PostMapping("/donations/{id}/reservations")
+    @PreAuthorize("hasRole('ASSOCIATION')")
+    public ResponseEntity<ReservationResponse> reserve(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable UUID id,
+            @RequestHeader("Idempotency-Key") UUID idempotencyKey) {
+        var result = service.reserve(UUID.fromString(jwt.getSubject()), id, idempotencyKey);
+        return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK).body(result.reservation());
+    }
+
+    /** « Ma réservation » : statut et heure d'expiration (le serveur est la référence pour le compte à rebours). */
+    @GetMapping("/reservations/{id}")
+    @PreAuthorize("hasRole('ASSOCIATION')")
+    public ReservationResponse get(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        return service.get(UUID.fromString(jwt.getSubject()), id);
+    }
+}

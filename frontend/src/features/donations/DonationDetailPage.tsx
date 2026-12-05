@@ -1,21 +1,39 @@
 import { isAxiosError } from 'axios';
-import { useQuery } from '@tanstack/react-query';
-import { Link, useParams } from 'react-router-dom';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRef } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { getDonation } from '../../shared/api/donations';
+import { apiErrorCode, apiErrorDetails } from '../../shared/api/errors';
+import { reserveDonation } from '../../shared/api/reservations';
 import { Button } from '../../shared/ui/Button';
 import { useTimeLeft } from './useTimeLeft';
 
 /** « Détail du don » (US-11) : tout ce qu'il faut savoir avant de réserver. */
 export default function DonationDetailPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const timeLeft = useTimeLeft();
   const { id = '' } = useParams();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  // Une clé par ouverture de la page : un double clic ou un nouvel essai ne réserve jamais deux fois.
+  const idempotencyKey = useRef(crypto.randomUUID());
 
   const { data: donation, error } = useQuery({
     queryKey: ['donation', id],
     queryFn: () => getDonation(id),
     retry: false,
+  });
+
+  const reserve = useMutation({
+    mutationFn: () => reserveDonation(id, idempotencyKey.current),
+    onSuccess: (reservation) => {
+      void queryClient.invalidateQueries({ queryKey: ['donation', id] });
+      navigate(`/reservations/${reservation.id}`, {
+        state: { pickupCode: reservation.pickupCode },
+      });
+    },
+    onError: () => void queryClient.invalidateQueries({ queryKey: ['donation', id] }),
   });
 
   if (isAxiosError(error) && error.response?.status === 403) {
@@ -47,6 +65,14 @@ export default function DonationDetailPage() {
   }
 
   const available = donation.status === 'AVAILABLE';
+
+  function reserveErrorMessage() {
+    const code = apiErrorCode(reserve.error);
+    const blockedUntil = apiErrorDetails(reserve.error).blockedUntil;
+    const date =
+      typeof blockedUntil === 'string' ? new Date(blockedUntil).toLocaleString(i18n.language) : '';
+    return t(`apiErrors.${code ?? 'UNKNOWN'}`, { defaultValue: t('apiErrors.UNKNOWN'), date });
+  }
   const allergens = donation.allergens ?? [];
 
   return (
@@ -125,9 +151,14 @@ export default function DonationDetailPage() {
 
       {available ? (
         <div>
-          {/* Le bouton sera branché sur POST /donations/{id}/reservations avec N3W-22. */}
-          <Button disabled>{t('detail.reserve')}</Button>
-          <p className="mt-1 text-sm text-gray-600">{t('detail.reserveSoon')}</p>
+          <Button onClick={() => reserve.mutate()} disabled={reserve.isPending}>
+            {reserve.isPending ? t('detail.reserving') : t('detail.reserve')}
+          </Button>
+          {reserve.isError && (
+            <p role="alert" className="mt-2 text-base text-red-700">
+              {reserveErrorMessage()}
+            </p>
+          )}
         </div>
       ) : (
         !donation.reservedByMe && <p className="text-base">{t('detail.unavailable')}</p>

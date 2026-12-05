@@ -47,7 +47,11 @@
     "REGISTRATION_NUMBER_TAKEN": "Ce numéro de récépissé est déjà utilisé par un autre compte.",
     "VERIFICATION_NOT_EDITABLE": "Votre dossier ne peut plus être modifié.",
     "VERIFICATION_NOT_PENDING": "Ce dossier a déjà été traité.",
-    "ASSOCIATION_NOT_FOUND": "Association introuvable."
+    "ASSOCIATION_NOT_FOUND": "Association introuvable.",
+    "DONATION_NOT_AVAILABLE": "Ce don vient d'être réservé par une autre association ou n'est plus disponible.",
+    "TOO_MANY_ACTIVE_RESERVATIONS": "Vous avez déjà 3 réservations actives. Terminez-en une avant d'en faire une autre.",
+    "ASSOCIATION_BLOCKED": "Vos réservations sont bloquées jusqu'au {{date}}.",
+    "DONATION_NOT_FOUND": "Don introuvable."
   },
   "verification": {
     "title": "Vérification de votre association",
@@ -130,11 +134,30 @@
       "HIDDEN": "Indisponible"
     },
     "reserve": "Réserver",
-    "reserveSoon": "La réservation arrive bientôt.",
     "unavailable": "Ce don n'est plus disponible.",
     "reservedByYou": "Vous avez réservé ce don.",
     "phone": "Téléphone du donateur",
     "phoneHidden": "Le téléphone du donateur est visible après la réservation.",
-    "notFound": "Don introuvable ou plus disponible."
+    "notFound": "Don introuvable ou plus disponible.",
+    "reserving": "Réservation…"
+  },
+  "reservation": {
+    "title": "Ma réservation",
+    "loading": "Chargement…",
+    "notFound": "Réservation introuvable.",
+    "timeLeft": "Temps restant",
+    "expired": "Le délai de réservation est écoulé.",
+    "donor": "Donateur",
+    "phone": "Téléphone du donateur",
+    "code": "Code de collecte",
+    "codeHelp": "Donnez ce code au donateur lors du retrait. Il ne s'affiche qu'une seule fois : notez-le.",
+    "noCode": "Le code de collecte n'est affiché qu'une seule fois, au moment de la réservation.",
+    "status": {
+      "ACTIVE": "Active",
+      "COLLECTED": "Récupérée",
+      "RELEASED": "Libérée",
+      "CANCELLED": "Annulée"
+    },
+    "back": "Voir les dons proches"
   }
 }
