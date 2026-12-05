@@ -5,9 +5,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
+import ma.n3awen.core.donation.dto.DonationCollection;
 import ma.n3awen.core.donation.repository.DonationStateRepository;
 import ma.n3awen.core.shared.exception.BusinessException;
 import ma.n3awen.core.shared.exception.ErrorCode;
@@ -62,5 +64,20 @@ class DonationStateServiceTest {
         when(repository.markAvailable(donationId, NOW)).thenReturn(Optional.empty());
 
         assertThat(service.release(donationId, NOW)).isEmpty();
+    }
+
+    @Test
+    void collecting_a_reserved_donation_returns_the_donor_and_the_weight() {
+        var collection = new DonationCollection(UUID.randomUUID(), new BigDecimal("12.50"));
+        when(repository.markCollected(donationId, NOW)).thenReturn(Optional.of(collection));
+
+        assertThat(service.collect(donationId, NOW)).contains(collection);
+    }
+
+    @Test
+    void collecting_a_donation_that_is_no_longer_reserved_does_nothing() {
+        when(repository.markCollected(donationId, NOW)).thenReturn(Optional.empty());
+
+        assertThat(service.collect(donationId, NOW)).isEmpty();
     }
 }

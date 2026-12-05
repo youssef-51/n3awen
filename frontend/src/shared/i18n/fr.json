@@ -51,7 +51,10 @@
     "DONATION_NOT_AVAILABLE": "Ce don vient d'être réservé par une autre association ou n'est plus disponible.",
     "TOO_MANY_ACTIVE_RESERVATIONS": "Vous avez déjà 3 réservations actives. Terminez-en une avant d'en faire une autre.",
     "ASSOCIATION_BLOCKED": "Vos réservations sont bloquées jusqu'au {{date}}.",
-    "DONATION_NOT_FOUND": "Don introuvable."
+    "DONATION_NOT_FOUND": "Don introuvable.",
+    "RESERVATION_NOT_FOUND": "Réservation introuvable.",
+    "RESERVATION_EXPIRED": "Le délai de réservation est écoulé.",
+    "RESERVATION_NOT_ACTIVE": "Cette réservation n'est plus active (déjà collectée ou libérée)."
   },
   "verification": {
     "title": "Vérification de votre association",
@@ -159,5 +162,21 @@
       "CANCELLED": "Annulée"
     },
     "back": "Voir les dons proches"
+  },
+  "myDonations": {
+    "title": "Mes dons",
+    "loading": "Chargement…",
+    "empty": "Vous n'avez pas encore posté de don.",
+    "post": "Poster un don",
+    "reservedBy": "Réservé par {{name}}. Demandez-lui le code à 6 chiffres au moment du retrait.",
+    "codeLabel": "Code de collecte (6 chiffres)",
+    "confirm": "Confirmer la collecte",
+    "confirming": "Vérification…",
+    "invalidCode": "Code incorrect.",
+    "invalidCodeLeft_one": "Code incorrect. Il vous reste {{count}} essai.",
+    "invalidCodeLeft_other": "Code incorrect. Il vous reste {{count}} essais.",
+    "locked": "Trop de codes faux. Réessayez dans {{time}}.",
+    "collected": "Collecte confirmée : {{weight}} kg sauvés du gaspillage. Merci !",
+    "reservationEnded": "Le délai de réservation est écoulé : le don va redevenir disponible."
   }
 }

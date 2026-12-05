@@ -1,0 +1,235 @@
+package ma.n3awen.core.reservation.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.UUID;
+import ma.n3awen.core.donation.model.DonationStatus;
+import ma.n3awen.core.donation.repository.DonationStateRepository;
+import ma.n3awen.core.donation.repository.MyDonationsRepository;
+import ma.n3awen.core.donation.service.DonationStateService;
+import ma.n3awen.core.reservation.repository.ReservationCollectRepository;
+import ma.n3awen.core.reservation.repository.ReservationRepository;
+import ma.n3awen.core.shared.config.N3awenProperties;
+import ma.n3awen.core.shared.event.Topics;
+import ma.n3awen.core.shared.exception.BusinessException;
+import ma.n3awen.core.shared.exception.ErrorCode;
+import ma.n3awen.core.shared.outbox.OutboxService;
+import ma.n3awen.core.support.MutableClock;
+import ma.n3awen.core.user.service.UserService;
+import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.containers.wait.strategy.Wait;
+import org.testcontainers.junit.jupiter.Testcontainers;
+
+/**
+ * Collecte par code sur un vrai PostgreSQL + PostGIS (Docker requis, ignoré sinon) : définition de terminé de
+ * N3W-26, avec une horloge simulée. La réservation passe par le vrai ReservationService pour obtenir un vrai code.
+ * Chaque test crée ses propres données : l'ordre d'exécution n'a pas d'importance.
+ */
+@Testcontainers(disabledWithoutDocker = true)
+class ReservationCollectIntegrationTest {
+
+    private static GenericContainer<?> postgres;
+    private static DriverManagerDataSource dataSource;
+    private static JdbcClient jdbc;
+
+    private static final MutableClock clock = new MutableClock(Instant.now());
+    private static OutboxService outbox;
+    private static ReservationService reservationService;
+    private static ReservationCollectService collectService;
+    private static MyDonationsRepository myDonations;
+
+    @BeforeAll
+    static void start() {
+        postgres = new GenericContainer<>("postgis/postgis:16-3.4")
+                .withEnv("POSTGRES_DB", "n3awen")
+                .withEnv("POSTGRES_USER", "test")
+                .withEnv("POSTGRES_PASSWORD", "test")
+                .withExposedPorts(5432)
+                .waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*\\s", 2));
+        postgres.start();
+
+        String url = "jdbc:postgresql://" + postgres.getHost() + ":" + postgres.getMappedPort(5432) + "/n3awen";
+        Flyway.configure().dataSource(url, "test", "test")
+                .schemas("core").defaultSchema("core").createSchemas(true)
+                .locations("classpath:db/migration").load().migrate();
+
+        dataSource = new DriverManagerDataSource(url + "?currentSchema=core,public", "test", "test");
+        jdbc = JdbcClient.create(dataSource);
+
+        var donationState = new DonationStateService(new DonationStateRepository(jdbc));
+        var encoder = new BCryptPasswordEncoder(4);
+        var properties = new N3awenProperties(null, null, new N3awenProperties.Reservation(Duration.ofMinutes(15), 3),
+                null, null, null, null);
+        outbox = mock(OutboxService.class);
+        reservationService = new ReservationService(mock(UserService.class), donationState,
+                new ReservationRepository(jdbc), outbox, encoder, properties, clock);
+        collectService = new ReservationCollectService(new ReservationCollectRepository(jdbc), donationState, encoder,
+                outbox, clock);
+        myDonations = new MyDonationsRepository(jdbc);
+    }
+
+    @AfterAll
+    static void stop() {
+        if (postgres != null) {
+            postgres.stop();
+        }
+    }
+
+    /** Une réservation réelle : donateur, association, don et code à 6 chiffres. */
+    private record Scenario(UUID donor, UUID association, UUID donation, UUID reservation, String code) {
+    }
+
+    private static Scenario reserve() throws Exception {
+        UUID donor = insertUser("DONOR");
+        UUID association = insertUser("ASSOCIATION");
+        UUID donation = insertDonation(donor);
+        var reserved = reservationService.reserve(association, donation, UUID.randomUUID()).reservation();
+        return new Scenario(donor, association, donation, reserved.id(), reserved.pickupCode());
+    }
+
+    private static UUID insertUser(String type) throws Exception {
+        UUID id = UUID.randomUUID();
+        try (Connection c = dataSource.getConnection();
+             PreparedStatement ps = c.prepareStatement("""
+                     INSERT INTO users (id, type, status, name, email, email_verified, password_hash, location)
+                     VALUES (?, ?, 'ACTIVE', ?, ?, TRUE, 'x',
+                             CAST(public.ST_SetSRID(public.ST_MakePoint(-8.0, 31.63), 4326) AS public.geography))
+                     """)) {
+            ps.setObject(1, id);
+            ps.setString(2, type);
+            ps.setString(3, "Compte " + type);
+            ps.setString(4, id + "@test.ma");
+            ps.executeUpdate();
+        }
+        return id;
+    }
+
+    /** Heure limite dans 2 h ; created_at 5 h avant pour respecter chk_donation_expire. */
+    private static UUID insertDonation(UUID donor) throws Exception {
+        UUID id = UUID.randomUUID();
+        try (Connection c = dataSource.getConnection();
+             PreparedStatement ps = c.prepareStatement("""
+                     INSERT INTO donations (id, donor_id, title, type, quantity, weight_kg, location, expire_at, status, created_at)
+                     VALUES (?, ?, 'Don', 'PLAT', 10, 12.5,
+                             CAST(public.ST_SetSRID(public.ST_MakePoint(-8.0, 31.63), 4326) AS public.geography),
+                             now() + interval '2 hours', 'AVAILABLE', now() - interval '5 hours')
+                     """)) {
+            ps.setObject(1, id);
+            ps.setObject(2, donor);
+            ps.executeUpdate();
+        }
+        return id;
+    }
+
+    private static String reservationStatus(UUID id) {
+        return jdbc.sql("SELECT status FROM reservations WHERE id = ?").param(id)
+                .query((rs, i) -> rs.getString(1)).single();
+    }
+
+    private static String donationStatus(UUID id) {
+        return jdbc.sql("SELECT status FROM donations WHERE id = ?").param(id)
+                .query((rs, i) -> rs.getString(1)).single();
+    }
+
+    private static int failedAttempts(UUID reservation) {
+        return jdbc.sql("SELECT failed_attempts FROM reservations WHERE id = ?").param(reservation)
+                .query((rs, i) -> rs.getInt(1)).single();
+    }
+
+    private static String wrongCodeFor(String code) {
+        return "000000".equals(code) ? "111111" : "000000";
+    }
+
+    private static void assertRefused(UUID donor, UUID reservation, String code, ErrorCode expected) {
+        assertThatThrownBy(() -> collectService.collect(donor, reservation, code))
+                .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.code()).isEqualTo(expected));
+    }
+
+    @Test
+    void the_right_code_collects_the_reservation_and_the_donation_then_cannot_be_reused() throws Exception {
+        var s = reserve();
+
+        var response = collectService.collect(s.donor(), s.reservation(), s.code());
+
+        assertThat(response.weightKg()).isEqualByComparingTo("12.50");
+        assertThat(reservationStatus(s.reservation())).isEqualTo("COLLECTED");
+        assertThat(donationStatus(s.donation())).isEqualTo("COLLECTED");
+        verify(outbox).publish(eq(Topics.DONATION_COLLECTED), eq(s.donation()), any());
+        assertRefused(s.donor(), s.reservation(), s.code(), ErrorCode.RESERVATION_NOT_ACTIVE); // un code ne sert qu'une fois
+    }
+
+    @Test
+    void five_wrong_codes_lock_the_confirmation_for_five_minutes_even_for_the_right_code() throws Exception {
+        var s = reserve();
+        String wrong = wrongCodeFor(s.code());
+
+        for (int attempt = 1; attempt <= 4; attempt++) {
+            assertRefused(s.donor(), s.reservation(), wrong, ErrorCode.INVALID_PICKUP_CODE);
+            assertThat(failedAttempts(s.reservation())).isEqualTo(attempt); // l'essai est bien enregistré
+        }
+        assertRefused(s.donor(), s.reservation(), wrong, ErrorCode.INVALID_PICKUP_CODE); // 5e : déclenche le blocage
+
+        assertRefused(s.donor(), s.reservation(), s.code(), ErrorCode.PICKUP_CODE_LOCKED); // bloqué, même avec le bon code
+        assertThat(reservationStatus(s.reservation())).isEqualTo("ACTIVE");
+
+        clock.advance(Duration.ofMinutes(5).plusSeconds(1)); // fin du blocage
+        collectService.collect(s.donor(), s.reservation(), s.code());
+        assertThat(reservationStatus(s.reservation())).isEqualTo("COLLECTED");
+    }
+
+    @Test
+    void a_code_after_expiry_is_refused_and_the_donation_stays_reserved() throws Exception {
+        var s = reserve();
+
+        clock.advance(Duration.ofMinutes(16)); // TTL de 15 min dépassé
+
+        assertRefused(s.donor(), s.reservation(), s.code(), ErrorCode.RESERVATION_EXPIRED);
+        assertThat(reservationStatus(s.reservation())).isEqualTo("ACTIVE");
+        assertThat(donationStatus(s.donation())).isEqualTo("RESERVED");
+        verify(outbox, never()).publish(eq(Topics.DONATION_COLLECTED), eq(s.donation()), any());
+    }
+
+    @Test
+    void only_the_donor_of_the_donation_can_confirm() throws Exception {
+        var s = reserve();
+
+        assertRefused(s.association(), s.reservation(), s.code(), ErrorCode.RESERVATION_NOT_FOUND);
+        assertRefused(UUID.randomUUID(), s.reservation(), s.code(), ErrorCode.RESERVATION_NOT_FOUND);
+        assertThat(reservationStatus(s.reservation())).isEqualTo("ACTIVE");
+    }
+
+    @Test
+    void my_donations_lists_the_reservation_to_confirm_with_the_association_name() throws Exception {
+        var s = reserve();
+        UUID untouched = insertDonation(s.donor());
+
+        var list = myDonations.findByDonor(s.donor(), 20, 0);
+
+        assertThat(myDonations.countByDonor(s.donor())).isEqualTo(2);
+        var reserved = list.stream().filter(d -> d.id().equals(s.donation())).findFirst().orElseThrow();
+        assertThat(reserved.status()).isEqualTo(DonationStatus.RESERVED);
+        assertThat(reserved.reservationId()).isEqualTo(s.reservation());
+        assertThat(reserved.associationName()).isEqualTo("Compte ASSOCIATION");
+        assertThat(reserved.reservationExpiresAt()).isNotNull();
+        var available = list.stream().filter(d -> d.id().equals(untouched)).findFirst().orElseThrow();
+        assertThat(available.reservationId()).isNull();
+        assertThat(available.associationName()).isNull();
+    }
+}

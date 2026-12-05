@@ -782,7 +782,10 @@ export interface paths {
         put?: never;
         /**
          * Valider la collecte (US-18, US-19) — donateur concerné
-         * @description Code à 6 chiffres ou `qrToken`. 5 codes faux consécutifs bloquent la validation 5 minutes (429).
+         * @description Code à 6 chiffres (le `qrToken` arrive avec N3W-25). Un code ne sert qu'une fois : 409 RESERVATION_NOT_ACTIVE ensuite.
+         *     Code faux : 422 INVALID_PICKUP_CODE avec `details.attemptsLeft`. 5 codes faux consécutifs bloquent la validation
+         *     5 minutes : 429 PICKUP_CODE_LOCKED avec `details.lockedUntil`, même pour le bon code.
+         *     Les points valent 0 tant que le ticket des points n'est pas livré.
          */
         post: {
             parameters: {
@@ -799,7 +802,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Collecte validée, points attribués */
+                /** @description Collecte validée (points à 0 en attendant le ticket des points) */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -871,7 +874,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Mes dons (donateur) — historique (US-14) */
+        /**
+         * Mes dons (donateur) — du plus récent au plus ancien (US-14)
+         * @description Chaque don porte sa réservation active (id, expiration, association) pour saisir le code de collecte.
+         */
         get: {
             parameters: {
                 query?: {
@@ -890,10 +896,11 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["DonationPage"];
+                        "application/json": components["schemas"]["MyDonationPage"];
                     };
                 };
                 401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
             };
         };
         put?: never;
@@ -1829,6 +1836,33 @@ export interface components {
             totalElements?: number;
             totalPages?: number;
         };
+        /** @description Don vu par son donateur. Les champs reservation* et associationName n'existent que si une réservation est active. */
+        MyDonation: {
+            /** Format: uuid */
+            id?: string;
+            title?: string;
+            type?: components["schemas"]["DonationType"];
+            quantity?: number;
+            weightKg?: number;
+            /** Format: date-time */
+            expireAt?: string;
+            status?: components["schemas"]["DonationStatus"];
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: uuid */
+            reservationId?: string | null;
+            /** Format: date-time */
+            reservationExpiresAt?: string | null;
+            associationName?: string | null;
+        };
+        MyDonationPage: {
+            content?: components["schemas"]["MyDonation"][];
+            page?: number;
+            size?: number;
+            /** Format: int64 */
+            totalElements?: number;
+            totalPages?: number;
+        };
         ReservationResponse: {
             /** Format: uuid */
             id?: string;
@@ -1850,9 +1884,10 @@ export interface components {
             totalElements?: number;
             totalPages?: number;
         };
-        /** @description Un seul des deux champs */
+        /** @description Code à 6 chiffres ou, avec N3W-25, `qrToken` (un seul des deux) */
         CollectRequest: {
             code?: string;
+            /** @description planned (N3W-25), ignoré pour l instant */
             qrToken?: string;
         };
         CollectResponse: {
@@ -2062,7 +2097,7 @@ export interface components {
                 "application/json": components["schemas"]["ErrorResponse"];
             };
         };
-        /** @description Conflit métier (EMAIL_ALREADY_USED, REGISTRATION_NUMBER_TAKEN, VERIFICATION_NOT_EDITABLE, DONATION_NOT_AVAILABLE, TOO_MANY_ACTIVE_RESERVATIONS, RESERVATION_EXPIRED...) */
+        /** @description Conflit métier (EMAIL_ALREADY_USED, REGISTRATION_NUMBER_TAKEN, VERIFICATION_NOT_EDITABLE, DONATION_NOT_AVAILABLE, TOO_MANY_ACTIVE_RESERVATIONS, RESERVATION_EXPIRED, RESERVATION_NOT_ACTIVE...) */
         Conflict: {
             headers: {
                 [name: string]: unknown;

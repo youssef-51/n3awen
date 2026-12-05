@@ -132,3 +132,26 @@ Notes : le job passe toutes les 15 s (réglable avec `n3awen.reservations.releas
 
 - core-service : un test sérialise chaque événement et compare le JSON aux exemples de ce dossier.
 - notification-service : un test lit les exemples JSON (copiés dans `src/test/resources/events/`) et vérifie qu'ils se désérialisent correctement.
+
+## Exemple complet : `donation.collected` (émis par `POST /api/reservations/{id}/collect`)
+
+```json
+{
+  "eventId": "9c1e4a7b-6d2f-4b8a-a3e5-0f2d7c8b1a44",
+  "type": "donation.collected",
+  "version": 1,
+  "occurredAt": "2026-12-14T13:08:42Z",
+  "traceId": null,
+  "data": {
+    "donationId": "00000000-0000-0000-0000-000000001001",
+    "reservationId": "00000000-0000-0000-0000-000000002001",
+    "donorId": "00000000-0000-0000-0000-000000000102",
+    "associationId": "00000000-0000-0000-0000-000000000201",
+    "weightKg": 12.5,
+    "pointsDonor": 0,
+    "pointsAssociation": 0
+  }
+}
+```
+
+Notes : le donateur saisit le code à 6 chiffres que l'association lui dicte. Réservation `COLLECTED`, don `COLLECTED` et événement sont écrits dans la même transaction (outbox). Chaque code faux est enregistré (`failed_attempts`) ; le 5e de suite bloque la validation 5 minutes (`collect_locked_until`, erreur 429 `PICKUP_CODE_LOCKED`), même pour le bon code. `pointsDonor` et `pointsAssociation` valent 0 tant que le ticket des points n'est pas livré : il les calculera avant la publication.
