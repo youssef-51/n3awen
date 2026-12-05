@@ -10,6 +10,7 @@ import {
   type DonationType,
 } from '../../shared/api/donations';
 import { Button } from '../../shared/ui/Button';
+import { useTimeLeft } from './useTimeLeft';
 
 /** Centre de Marrakech tant que l'association n'a pas autorisé sa géolocalisation. */
 const MARRAKECH: [number, number] = [31.6295, -7.9811];
@@ -21,19 +22,6 @@ function Recenter({ center }: { center: [number, number] }) {
   const map = useMap();
   map.setView(center);
   return null;
-}
-
-/** Libellé du temps restant avant l'heure limite. */
-function useTimeLeft() {
-  const { t } = useTranslation();
-  return (expireAt: string) => {
-    const ms = new Date(expireAt).getTime() - Date.now();
-    if (ms <= 0) return t('map.expired');
-    const minutes = Math.floor(ms / 60000);
-    return minutes < 60
-      ? t('map.minutes', { count: minutes })
-      : t('map.hours', { h: Math.floor(minutes / 60), m: minutes % 60 });
-  };
 }
 
 /** « Carte des dons » (US-10) : carte Leaflet + liste, filtres distance / type / urgence. */
@@ -164,6 +152,7 @@ function DonationMarker({
   donation: DonationDetail;
   timeLeft: (e: string) => string;
 }) {
+  const { t } = useTranslation();
   return (
     <CircleMarker
       center={[d.latitude!, d.longitude!]}
@@ -174,6 +163,8 @@ function DonationMarker({
         <strong>{d.title}</strong>
         <br />
         {timeLeft(d.expireAt!)}
+        <br />
+        <Link to={`/donations/${d.id}`}>{t('map.seeDetail')}</Link>
       </Popup>
     </CircleMarker>
   );
@@ -190,7 +181,9 @@ function DonationRow({
   return (
     <li className="flex items-center justify-between gap-3 rounded-lg border p-3">
       <div>
-        <p className="text-base font-semibold">{d.title}</p>
+        <Link to={`/donations/${d.id}`} className="text-base font-semibold text-brand underline">
+          {d.title}
+        </Link>
         <p className="text-sm text-gray-600">
           {t(`map.types.${d.type}`)} · {d.quantity} · {t('map.away', { km: d.distanceKm })}
         </p>

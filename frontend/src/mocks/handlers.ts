@@ -74,6 +74,22 @@ const nearbyDonations = () => [
   },
 ];
 
+/** Détail d'un don simulé : le 1002 est disponible, le 1001 est réservé par l'association connectée, le reste est introuvable. */
+const donationDetail = (id: string) => {
+  const base = nearbyDonations().find((d) => d.id === id);
+  if (!base) return null;
+  const reserved = id.endsWith('1001');
+  return {
+    ...base,
+    description: 'Couscous aux sept légumes, préparé ce midi.',
+    storage: 'CHAUD',
+    allergens: ['GLUTEN'],
+    status: reserved ? 'RESERVED' : 'AVAILABLE',
+    reservedByMe: reserved,
+    donorPhone: reserved ? '+212600000001' : undefined,
+  };
+};
+
 export const handlers = [
   http.post('/api/auth/register', async ({ request }) => {
     const body = (await request.json()) as { email: string; type: string };
@@ -171,6 +187,13 @@ export const handlers = [
       totalElements: content.length,
       totalPages: 1,
     });
+  }),
+
+  http.get('/api/donations/:id', ({ params, request }) => {
+    const detail = donationDetail(String(params.id));
+    return detail
+      ? HttpResponse.json(detail)
+      : error(404, 'DONATION_NOT_FOUND', 'DONATION_NOT_FOUND', new URL(request.url).pathname);
   }),
 
   http.post('/api/donations', async ({ request }) => {

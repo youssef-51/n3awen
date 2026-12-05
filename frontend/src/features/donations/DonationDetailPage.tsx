@@ -1,0 +1,146 @@
+import { isAxiosError } from 'axios';
+import { useQuery } from '@tanstack/react-query';
+import { Link, useParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { getDonation } from '../../shared/api/donations';
+import { Button } from '../../shared/ui/Button';
+import { useTimeLeft } from './useTimeLeft';
+
+/** « Détail du don » (US-11) : tout ce qu'il faut savoir avant de réserver. */
+export default function DonationDetailPage() {
+  const { t } = useTranslation();
+  const timeLeft = useTimeLeft();
+  const { id = '' } = useParams();
+
+  const { data: donation, error } = useQuery({
+    queryKey: ['donation', id],
+    queryFn: () => getDonation(id),
+    retry: false,
+  });
+
+  if (isAxiosError(error) && error.response?.status === 403) {
+    return (
+      <section className="mx-auto max-w-md space-y-4 p-6 text-center">
+        <p role="alert" className="text-base">
+          {t('map.notVerified')}
+        </p>
+        <Link to="/association/verification" className="block text-brand underline">
+          {t('map.goVerification')}
+        </Link>
+      </section>
+    );
+  }
+  if (error) {
+    return (
+      <section className="mx-auto max-w-md space-y-4 p-6 text-center">
+        <p role="alert" className="text-base">
+          {t('detail.notFound')}
+        </p>
+        <Link to="/donations" className="block text-brand underline">
+          {t('detail.back')}
+        </Link>
+      </section>
+    );
+  }
+  if (!donation) {
+    return <p className="p-6 text-center text-gray-600">{t('detail.loading')}</p>;
+  }
+
+  const available = donation.status === 'AVAILABLE';
+  const allergens = donation.allergens ?? [];
+
+  return (
+    <article className="mx-auto max-w-md space-y-4 p-4">
+      <Link to="/donations" className="text-brand underline">
+        {t('detail.back')}
+      </Link>
+
+      {donation.photoUrl ? (
+        <img
+          src={donation.photoUrl}
+          alt={donation.title}
+          className="h-48 w-full rounded-lg object-cover"
+        />
+      ) : (
+        <div className="flex h-48 items-center justify-center rounded-lg bg-gray-100 text-gray-500">
+          {t('detail.photoMissing')}
+        </div>
+      )}
+
+      <div className="flex items-start justify-between gap-3">
+        <h1 className="text-2xl font-bold">{donation.title}</h1>
+        <span className="rounded bg-gray-100 px-2 py-1 text-sm font-semibold">
+          {t(`detail.status.${donation.status}`)}
+        </span>
+      </div>
+      {donation.description && <p className="text-base">{donation.description}</p>}
+
+      <dl className="grid grid-cols-2 gap-3 text-base">
+        <Info
+          label={t('detail.quantity')}
+          value={`${donation.quantity} · ${t(`map.types.${donation.type}`)}`}
+        />
+        <Info label={t('detail.weight')} value={`${donation.weightKg} kg`} />
+        <Info label={t('detail.distance')} value={t('map.away', { km: donation.distanceKm })} />
+        <Info
+          label={t('detail.timeLeft')}
+          value={available ? timeLeft(donation.expireAt!) : t('map.expired')}
+        />
+        <Info label={t('detail.donor')} value={donation.donorName ?? ''} />
+        {donation.storage && (
+          <Info label={t('detail.storage')} value={t(`detail.storages.${donation.storage}`)} />
+        )}
+      </dl>
+
+      <div>
+        <h2 className="text-base font-semibold">{t('detail.allergens')}</h2>
+        {allergens.length > 0 ? (
+          <ul className="mt-1 flex flex-wrap gap-2">
+            {allergens.map((a) => (
+              <li key={a} className="rounded bg-urgent px-2 py-1 text-sm font-semibold text-black">
+                {a}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-gray-600">{t('detail.noAllergens')}</p>
+        )}
+      </div>
+
+      {donation.reservedByMe ? (
+        <div className="space-y-1 rounded-lg border border-brand p-3">
+          <p className="font-semibold">{t('detail.reservedByYou')}</p>
+          {donation.donorPhone && (
+            <p>
+              {t('detail.phone')} :{' '}
+              <a href={`tel:${donation.donorPhone}`} className="text-brand underline">
+                {donation.donorPhone}
+              </a>
+            </p>
+          )}
+        </div>
+      ) : (
+        <p className="text-sm text-gray-600">{t('detail.phoneHidden')}</p>
+      )}
+
+      {available ? (
+        <div>
+          {/* Le bouton sera branché sur POST /donations/{id}/reservations avec N3W-22. */}
+          <Button disabled>{t('detail.reserve')}</Button>
+          <p className="mt-1 text-sm text-gray-600">{t('detail.reserveSoon')}</p>
+        </div>
+      ) : (
+        !donation.reservedByMe && <p className="text-base">{t('detail.unavailable')}</p>
+      )}
+    </article>
+  );
+}
+
+function Info({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <dt className="text-sm text-gray-600">{label}</dt>
+      <dd className="font-semibold">{value}</dd>
+    </div>
+  );
+}

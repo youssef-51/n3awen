@@ -5,6 +5,7 @@ import LoginPage from '../features/auth/LoginPage';
 import RegisterPage from '../features/auth/RegisterPage';
 import VerificationPage from '../features/association/VerificationPage';
 import AssociationsToValidatePage from '../features/admin/AssociationsToValidatePage';
+import DonationDetailPage from '../features/donations/DonationDetailPage';
 import DonationMapPage from '../features/donations/DonationMapPage';
 import PostDonationPage from '../features/donations/PostDonationPage';
 import { RequireRole } from '../shared/auth/RequireRole';
@@ -71,6 +72,14 @@ export default function App() {
             element={
               <RequireRole role="ASSOCIATION">
                 <DonationMapPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/donations/:id"
+            element={
+              <RequireRole role="ASSOCIATION">
+                <DonationDetailPage />
               </RequireRole>
             }
           />

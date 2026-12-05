@@ -456,10 +456,20 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** Détail d'un don (US-11) */
+        /**
+         * Détail d'un don (US-11)
+         * @description Tout rôle connecté. Association non ACTIVE : 403. Donateur : uniquement ses propres dons (404 sinon).
+         *     Les dons masqués (HIDDEN) sont introuvables (404) sauf pour l'admin.
+         *     `donorPhone` n'est renseigné que pour l'association qui a réservé le don (`reservedByMe` = true).
+         *     Un don dont l'heure limite est passée est renvoyé avec le statut EXPIRED.
+         */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description Position du demandeur pour la distance. Avec lng. Sans eux : adresse du compte. */
+                    lat?: number;
+                    lng?: number;
+                };
                 header?: never;
                 path: {
                     id: components["parameters"]["Id"];
@@ -477,7 +487,9 @@ export interface paths {
                         "application/json": components["schemas"]["DonationDetail"];
                     };
                 };
+                400: components["responses"]["ValidationError"];
                 401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
             };
         };
@@ -1755,6 +1767,10 @@ export interface components {
             /** @description Distance au demandeur (association) */
             distanceKm?: number;
             donorName?: string;
+            /** @description Renseigné seulement pour l'association qui a réservé le don */
+            donorPhone?: string;
+            /** @description Le demandeur a une réservation active ou collectée sur ce don */
+            reservedByMe?: boolean;
         };
         DonationPage: {
             content?: components["schemas"]["DonationDetail"][];

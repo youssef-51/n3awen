@@ -101,6 +101,40 @@
       "FRUIT": "Fruits",
       "PACK": "Pack",
       "AUTRE": "Autre"
-    }
+    },
+    "seeDetail": "Voir le détail"
+  },
+  "detail": {
+    "back": "Retour à la carte",
+    "loading": "Chargement…",
+    "photoMissing": "Pas de photo",
+    "quantity": "Quantité",
+    "weight": "Poids",
+    "distance": "Distance",
+    "timeLeft": "Temps restant",
+    "donor": "Donateur",
+    "storage": "Conservation",
+    "allergens": "Allergènes",
+    "noAllergens": "Aucun allergène déclaré",
+    "storages": {
+      "CHAUD": "Au chaud",
+      "FROID": "Au frais",
+      "AMBIANT": "Température ambiante"
+    },
+    "status": {
+      "AVAILABLE": "Disponible",
+      "RESERVED": "Réservé",
+      "COLLECTED": "Récupéré",
+      "EXPIRED": "Expiré",
+      "CANCELLED": "Annulé",
+      "HIDDEN": "Indisponible"
+    },
+    "reserve": "Réserver",
+    "reserveSoon": "La réservation arrive bientôt.",
+    "unavailable": "Ce don n'est plus disponible.",
+    "reservedByYou": "Vous avez réservé ce don.",
+    "phone": "Téléphone du donateur",
+    "phoneHidden": "Le téléphone du donateur est visible après la réservation.",
+    "notFound": "Don introuvable ou plus disponible."
   }
 }
