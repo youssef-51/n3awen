@@ -43,8 +43,9 @@ export default function DonationMapPage() {
         type: type || undefined,
         urgent: urgent || undefined,
       }),
-    // En attendant la mise à jour en direct (WebSocket, N3W-32) : rafraîchissement toutes les 15 s.
-    refetchInterval: 15_000,
+    // Mise à jour en direct par WebSocket (/topic/donations, voir useRealtimeNotifications) ;
+    // ce rafraîchissement lent ne sert que de filet de sécurité si la connexion temps réel est coupée.
+    refetchInterval: 60_000,
     retry: false,
   });
 

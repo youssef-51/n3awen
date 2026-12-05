@@ -5,9 +5,10 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import ma.n3awen.core.matching.dto.Recipient;
 import org.springframework.data.geo.Distance;
-import org.springframework.data.geo.Metrics;
 import org.springframework.data.geo.Point;
+import org.springframework.data.redis.connection.RedisGeoCommands.DistanceUnit;
 import org.springframework.data.redis.connection.RedisGeoCommands.GeoSearchCommandArgs;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.domain.geo.GeoReference;
@@ -36,17 +37,21 @@ class AssociationGeoIndex {
         }
     }
 
-    /** Associations à moins de radiusKm, de la plus proche à la plus éloignée (GEOSEARCH ... ASC). */
-    List<UUID> search(double lat, double lng, int radiusKm) {
+    /**
+     * Associations à moins de radiusKm avec leur distance en mètres, de la plus proche à la plus éloignée
+     * (GEOSEARCH ... ASC WITHDIST). Rayon et distances sont en mètres pour éviter toute conversion.
+     */
+    List<Recipient> search(double lat, double lng, int radiusKm) {
         var results = redis.opsForGeo().search(KEY,
                 GeoReference.<String>fromCoordinate(lng, lat),
-                new Distance(radiusKm, Metrics.KILOMETERS),
-                GeoSearchCommandArgs.newGeoSearchArgs().sortAscending());
+                new Distance(radiusKm * 1000.0, DistanceUnit.METERS),
+                GeoSearchCommandArgs.newGeoSearchArgs().includeDistance().sortAscending());
         if (results == null) {
             return List.of();
         }
         return results.getContent().stream()
-                .map(result -> UUID.fromString(result.getContent().getName()))
+                .map(result -> new Recipient(UUID.fromString(result.getContent().getName()),
+                        (int) Math.round(result.getDistance().getValue())))
                 .toList();
     }
 

@@ -182,5 +182,21 @@
     "locked": "عدد كبير من الرموز الخاطئة. حاولوا مجددًا بعد {{time}}.",
     "collected": "تم تأكيد الاستلام: {{weight}} كلغ أُنقذت من الهدر. شكرًا!",
     "reservationEnded": "انتهت مهلة الحجز: سيعود التبرع متاحًا."
+  },
+  "notifications": {
+    "region": "الإشعارات",
+    "newDonation": "تبرع جديد على بعد {{distance}} : {{title}}",
+    "newDonationNoDistance": "تبرع جديد قريب منكم : {{title}}",
+    "missed_zero": "لم يصل أي تبرع جديد أثناء غيابكم.",
+    "missed_one": "وصل تبرع جديد أثناء غيابكم.",
+    "missed_two": "وصل تبرعان جديدان أثناء غيابكم.",
+    "missed_few": "وصلت {{count}} تبرعات جديدة أثناء غيابكم.",
+    "missed_many": "وصل {{count}} تبرعًا جديدًا أثناء غيابكم.",
+    "missed_other": "وصل {{count}} تبرع جديد أثناء غيابكم.",
+    "view": "عرض التبرع",
+    "viewMap": "عرض خريطة التبرعات",
+    "dismiss": "إغلاق",
+    "meters": "{{value}} م",
+    "kilometers": "{{value}} كم"
   }
 }

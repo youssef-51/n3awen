@@ -12,6 +12,8 @@ import PostDonationPage from '../features/donations/PostDonationPage';
 import ReservationPage from '../features/reservations/ReservationPage';
 import { RequireRole } from '../shared/auth/RequireRole';
 import { useSession } from '../shared/auth/session';
+import RealtimeNotifications from '../shared/realtime/RealtimeNotifications';
+import Toasts from '../shared/realtime/Toasts';
 
 function Home() {
   const { t } = useTranslation();
@@ -55,6 +57,7 @@ export default function App() {
           {next === 'ar' ? 'العربية' : 'Français'}
         </button>
       </header>
+      {role === 'ASSOCIATION' && <RealtimeNotifications />}
       <main>
         <Routes>
           <Route path="/" element={<Home />} />
@@ -121,6 +124,7 @@ export default function App() {
           <Route path="*" element={<Placeholder name="Page introuvable" />} />
         </Routes>
       </main>
+      <Toasts />
     </div>
   );
 }

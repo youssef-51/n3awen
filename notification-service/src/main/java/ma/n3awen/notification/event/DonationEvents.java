@@ -25,7 +25,13 @@ public final class DonationEvents {
             Instant expireAt,
             double lat,
             double lng,
-            List<UUID> recipientIds) {
+            List<UUID> recipientIds,
+            List<RecipientDistance> recipients) {
+    }
+
+    /** Association à prévenir et sa distance au don en mètres (ajouté sans changer la version du contrat). */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record RecipientDistance(UUID associationId, int distanceM) {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)

@@ -1036,7 +1036,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Liste paginée, plus récentes d'abord (US-23) — notification-service */
+        /**
+         * Liste paginée, plus récentes d'abord (US-23) — notification-service
+         * @description Les associations hors ligne y retrouvent les dons arrivés pendant leur absence (US-21). Les alertes en direct passent par WebSocket (STOMP), voir docs/events/README.md.
+         */
         get: {
             parameters: {
                 query?: {
