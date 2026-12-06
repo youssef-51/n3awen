@@ -1,10 +1,11 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { http, HttpResponse } from 'msw';
 import '../../shared/i18n/i18n';
 import MyDonationsPage from './MyDonationsPage';
+import { toLocalInput } from './DonationActions';
 import { server } from '../../mocks/server';
 
 function renderPage() {
@@ -211,5 +212,116 @@ describe('MyDonationsPage', () => {
     expect(await screen.findByText('Disponible')).toBeInTheDocument();
     expect(calls).toBeGreaterThanOrEqual(2);
     expect(screen.queryByRole('timer')).not.toBeInTheDocument();
+  });
+});
+
+describe('MyDonationsPage : modifier ou annuler un don (US-12)', () => {
+  it('propose Modifier et Annuler seulement pour le don disponible, pas pour le don réservé', async () => {
+    renderPage();
+    await screen.findByRole('heading', { name: 'Pain du jour' });
+
+    expect(screen.getAllByRole('button', { name: 'Modifier' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'Annuler ce don' })).toHaveLength(1);
+  });
+
+  it('modifie le titre et la quantité puis affiche le don à jour', async () => {
+    renderPage();
+    const user = userEvent.setup();
+    await screen.findByRole('heading', { name: 'Pain du jour' });
+
+    await user.click(screen.getByRole('button', { name: 'Modifier' }));
+    const title = screen.getByLabelText('Titre');
+    expect(title).toHaveValue('Pain du jour');
+    expect(screen.getByLabelText('Quantité (portions ou unités)')).toHaveValue(40);
+    await user.clear(title);
+    await user.type(title, 'Pain complet');
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Don modifié.');
+    expect(await screen.findByRole('heading', { name: 'Pain complet' })).toBeInTheDocument();
+    expect(screen.queryByLabelText('Titre')).not.toBeInTheDocument();
+  });
+
+  it('refuse une heure limite passée sans appeler le serveur', async () => {
+    let calls = 0;
+    server.use(
+      http.put('/api/donations/:id', () => {
+        calls += 1;
+        return HttpResponse.json({});
+      }),
+    );
+    renderPage();
+    const user = userEvent.setup();
+    await screen.findByRole('heading', { name: 'Pain du jour' });
+
+    await user.click(screen.getByRole('button', { name: 'Modifier' }));
+    fireEvent.change(screen.getByLabelText('À récupérer avant'), {
+      target: { value: '2020-01-01T10:00' },
+    });
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+
+    expect(await screen.findByText(/dans le futur/i)).toBeInTheDocument();
+    expect(calls).toBe(0);
+  });
+
+  it('annule le don après confirmation : il passe à Annulé et n’a plus d’actions', async () => {
+    renderPage();
+    const user = userEvent.setup();
+    await screen.findByRole('heading', { name: 'Pain du jour' });
+
+    await user.click(screen.getByRole('button', { name: 'Annuler ce don' }));
+    expect(screen.getByText(/Les associations ne le verront plus/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Oui, annuler le don' }));
+
+    expect(await screen.findByText('Annulé')).toBeInTheDocument();
+    expect(screen.getAllByRole('status')[0]).toHaveTextContent('Don annulé');
+    expect(screen.queryByRole('button', { name: 'Modifier' })).not.toBeInTheDocument();
+  });
+
+  it('ne fait rien si on garde le don', async () => {
+    let calls = 0;
+    server.use(
+      http.delete('/api/donations/:id', () => {
+        calls += 1;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    renderPage();
+    const user = userEvent.setup();
+    await screen.findByRole('heading', { name: 'Pain du jour' });
+
+    await user.click(screen.getByRole('button', { name: 'Annuler ce don' }));
+    await user.click(screen.getByRole('button', { name: 'Non, le garder' }));
+
+    expect(screen.getByRole('button', { name: 'Modifier' })).toBeInTheDocument();
+    expect(calls).toBe(0);
+  });
+
+  it('explique que le don vient d’être réservé quand le serveur répond 409', async () => {
+    server.use(
+      http.put('/api/donations/:id', () =>
+        HttpResponse.json(
+          { code: 'DONATION_NOT_EDITABLE', message: 'Don réservé', status: 409 },
+          { status: 409 },
+        ),
+      ),
+    );
+    renderPage();
+    const user = userEvent.setup();
+    await screen.findByRole('heading', { name: 'Pain du jour' });
+
+    await user.click(screen.getByRole('button', { name: 'Modifier' }));
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/déjà réservé/);
+  });
+
+  it('toLocalInput donne une valeur datetime-local qui relit la même minute', () => {
+    const iso = '2026-12-14T10:15:42Z';
+
+    const local = toLocalInput(iso);
+
+    expect(local).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
+    expect(new Date(local).getTime()).toBe(Math.floor(Date.parse(iso) / 60_000) * 60_000);
   });
 });

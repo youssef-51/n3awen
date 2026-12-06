@@ -80,11 +80,22 @@ const MAX_FAILED_CODES = 5;
 const initialCollect = () => ({ failed: 0, lockedUntil: null as number | null, collected: false });
 let collect = initialCollect();
 
+/** « Pain du jour » (don 1002, disponible) : modifiable et annulable par son donateur (US-12). */
+const BREAD_ID = '00000000-0000-0000-0000-000000001002';
+const initialBread = () => ({
+  title: 'Pain du jour',
+  quantity: 40,
+  expireAt: inHours(3),
+  cancelled: false,
+});
+let bread = initialBread();
+
 /** Remet les données simulées à l'état initial (utilisé entre deux tests). */
 export function resetMockData() {
   toValidate = initialToValidate();
   reservations = initialReservations();
   collect = initialCollect();
+  bread = initialBread();
 }
 
 /** Dons proches simulés (carte des dons). */
@@ -313,13 +324,13 @@ export const handlers = [
           : {}),
       },
       {
-        id: '00000000-0000-0000-0000-000000001002',
-        title: 'Pain du jour',
+        id: BREAD_ID,
+        title: bread.title,
         type: 'PAIN',
-        quantity: 40,
+        quantity: bread.quantity,
         weightKg: 8,
-        expireAt: inHours(3),
-        status: 'AVAILABLE',
+        expireAt: bread.expireAt,
+        status: bread.cancelled ? 'CANCELLED' : 'AVAILABLE',
         createdAt: new Date().toISOString(),
       },
     ];
@@ -330,6 +341,49 @@ export const handlers = [
       totalElements: content.length,
       totalPages: 1,
     });
+  }),
+
+  /** Modifier un don (US-12) : seul « Pain du jour » est disponible ; le don 1001 est réservé (409). */
+  http.put('/api/donations/:id', async ({ params, request }) => {
+    const path = new URL(request.url).pathname;
+    if (params.id !== BREAD_ID) {
+      return error(
+        409,
+        'DONATION_NOT_EDITABLE',
+        "Don réservé : annulez d'abord la réservation",
+        path,
+      );
+    }
+    if (bread.cancelled) {
+      return error(409, 'DONATION_NOT_EDITABLE', 'Don non modifiable (statut CANCELLED)', path);
+    }
+    const body = (await request.json()) as { title: string; quantity: number; expireAt: string };
+    bread = {
+      ...bread,
+      title: body.title.trim(),
+      quantity: body.quantity,
+      expireAt: body.expireAt,
+    };
+    return HttpResponse.json({
+      id: BREAD_ID,
+      title: bread.title,
+      type: 'PAIN',
+      quantity: bread.quantity,
+      weightKg: 8,
+      expireAt: bread.expireAt,
+      status: 'AVAILABLE',
+      createdAt: new Date().toISOString(),
+    });
+  }),
+
+  /** Annuler un don (US-12) : mêmes règles. */
+  http.delete('/api/donations/:id', ({ params, request }) => {
+    const path = new URL(request.url).pathname;
+    if (params.id !== BREAD_ID || bread.cancelled) {
+      return error(409, 'DONATION_NOT_EDITABLE', 'Don non modifiable', path);
+    }
+    bread = { ...bread, cancelled: true };
+    return new HttpResponse(null, { status: 204 });
   }),
 
   http.post('/api/reservations/:id/collect', async ({ params, request }) => {

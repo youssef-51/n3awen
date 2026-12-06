@@ -15,12 +15,16 @@ import org.springframework.web.bind.annotation.RequestParam;
 import lombok.RequiredArgsConstructor;
 import ma.n3awen.core.donation.dto.CreateDonationRequest;
 import ma.n3awen.core.donation.dto.DonationResponse;
+import ma.n3awen.core.donation.dto.UpdateDonationRequest;
+import ma.n3awen.core.donation.service.DonationEditService;
 import ma.n3awen.core.donation.service.DonationService;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -34,6 +38,7 @@ public class DonationController {
     private final DonationService service;
     private final DonationSearchService searchService;
     private final DonationDetailService detailService;
+    private final DonationEditService editService;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -72,5 +77,21 @@ public class DonationController {
             @RequestParam(required = false) Double lng) {
         return detailService.get(UUID.fromString(jwt.getSubject()), UserType.valueOf(jwt.getClaimAsString("role")),
                 id, lat, lng);
+    }
+
+    /** Modifier son don (US-12) : donateur propriétaire, don AVAILABLE seulement (409 DONATION_NOT_EDITABLE sinon). */
+    @PutMapping("/{id}")
+    @PreAuthorize("hasRole('DONOR')")
+    public DonationResponse update(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+                                   @Valid @RequestBody UpdateDonationRequest request) {
+        return editService.update(UUID.fromString(jwt.getSubject()), id, request);
+    }
+
+    /** Annuler son don (US-12) : donateur propriétaire, don AVAILABLE seulement. Publie donation.cancelled. */
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasRole('DONOR')")
+    public void cancel(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        editService.cancel(UUID.fromString(jwt.getSubject()), id);
     }
 }

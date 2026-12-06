@@ -54,7 +54,8 @@
     "DONATION_NOT_FOUND": "Don introuvable.",
     "RESERVATION_NOT_FOUND": "Réservation introuvable.",
     "RESERVATION_EXPIRED": "Le délai de réservation est écoulé.",
-    "RESERVATION_NOT_ACTIVE": "Cette réservation n'est plus active (déjà collectée ou libérée)."
+    "RESERVATION_NOT_ACTIVE": "Cette réservation n'est plus active (déjà collectée ou libérée).",
+    "DONATION_NOT_EDITABLE": "Ce don ne peut plus être modifié : il est peut-être déjà réservé. Annulez d'abord la réservation."
   },
   "verification": {
     "title": "Vérification de votre association",
@@ -177,7 +178,18 @@
     "invalidCodeLeft_other": "Code incorrect. Il vous reste {{count}} essais.",
     "locked": "Trop de codes faux. Réessayez dans {{time}}.",
     "collected": "Collecte confirmée : {{weight}} kg sauvés du gaspillage. Merci !",
-    "reservationEnded": "Le délai de réservation est écoulé : le don va redevenir disponible."
+    "reservationEnded": "Le délai de réservation est écoulé : le don va redevenir disponible.",
+    "edit": "Modifier",
+    "cancel": "Annuler ce don",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "close": "Fermer",
+    "saved": "Don modifié.",
+    "cancelledNotice": "Don annulé : les associations ne le voient plus.",
+    "cancelConfirm": "Annuler ce don ? Les associations ne le verront plus.",
+    "cancelYes": "Oui, annuler le don",
+    "cancelNo": "Non, le garder",
+    "cancelling": "Annulation…"
   },
   "notifications": {
     "region": "Notifications",
