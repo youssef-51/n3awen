@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { getDonation } from '../../shared/api/donations';
@@ -7,6 +7,7 @@ import { getReservation } from '../../shared/api/reservations';
 import { serverNow } from '../../shared/time/serverClock';
 import { useNow } from './useNow';
 import { Countdown } from './Countdown';
+import { CancelReservationButton } from './CancelReservationButton';
 
 /**
  * « Ma réservation » (US-15) : compte à rebours, code de collecte et coordonnées du donateur.
@@ -16,8 +17,10 @@ export default function ReservationPage() {
   const { t } = useTranslation();
   const { id = '' } = useParams();
   const location = useLocation();
+  const queryClient = useQueryClient();
   const pickupCode = (location.state as { pickupCode?: string | null } | null)?.pickupCode ?? null;
   const now = useNow();
+  const [cancelled, setCancelled] = useState(false);
 
   const {
     data: reservation,
@@ -92,6 +95,26 @@ export default function ReservationPage() {
         ) : (
           <p className="text-sm text-gray-600">{t('reservation.noCode')}</p>
         ))}
+
+      {cancelled && (
+        <p role="status" className="rounded-lg bg-green-50 p-3 font-semibold text-green-800">
+          {t('reservation.cancelledNotice')}
+        </p>
+      )}
+
+      {active && remainingMs > 0 && (
+        <CancelReservationButton
+          reservationId={reservation.id!}
+          audience="association"
+          onCancelled={() => {
+            setCancelled(true);
+            void queryClient.invalidateQueries({ queryKey: ['reservation', id] });
+            void queryClient.invalidateQueries({ queryKey: ['donation'] });
+            void queryClient.invalidateQueries({ queryKey: ['donations'] });
+          }}
+          onFailed={() => void refetch()}
+        />
+      )}
 
       {donation && (
         <dl className="space-y-2 text-base">

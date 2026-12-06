@@ -26,6 +26,8 @@ const LIFECYCLE: Record<string, LifecycleType> = {
   'donation.collected': 'collected',
   'donation.expired': 'expired',
   'donation.cancelled': 'cancelled',
+  // Seule la réservation est annulée (le don redevient disponible) : autre texte que « don annulé ».
+  'reservation.cancelled': 'reservationCancelled',
 };
 
 const HEARTBEAT_MS = 10_000;

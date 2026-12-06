@@ -466,7 +466,13 @@ paths:
     delete:
       tags: [reservations]
       summary: Annuler une réservation (US-20) — association ou donateur concerné
-      x-status: 'planned (N3W-23)'
+      x-status: 'implemented (N3W-23)'
+      description: |
+        La réservation passe `CANCELLED`, le don redevient `AVAILABLE` et l'autre partie est prévenue
+        (événement `donation.cancelled` avec `reservationId`). Une annulation n'est jamais une non-collecte.
+        Ni l'association ni le donateur de ce don : 404. Réservation déjà collectée, libérée ou annulée :
+        409 `RESERVATION_NOT_ACTIVE`. Délai écoulé : 409 `RESERVATION_EXPIRED` (le serveur la libère lui-même
+        et la compte alors comme une non-collecte).
       responses:
         '204': { description: 'Réservation annulée, don à nouveau disponible' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -496,7 +502,7 @@ paths:
         Code à 6 chiffres (le `qrToken` arrive avec N3W-25). Un code ne sert qu'une fois : 409 RESERVATION_NOT_ACTIVE ensuite.
         Code faux : 422 INVALID_PICKUP_CODE avec `details.attemptsLeft`. 5 codes faux consécutifs bloquent la validation
         5 minutes : 429 PICKUP_CODE_LOCKED avec `details.lockedUntil`, même pour le bon code.
-        Les points valent 0 tant que le ticket des points n'est pas livré.
+        Les points crédités (donateur : poids × 10, association : poids × 5) sont dans la réponse.
       parameters:
         - { $ref: '#/components/parameters/Id' }
       requestBody:
@@ -506,7 +512,7 @@ paths:
             schema: { $ref: '#/components/schemas/CollectRequest' }
       responses:
         '200':
-          description: Collecte validée (points à 0 en attendant le ticket des points)
+          description: Collecte validée, avec les points crédités
           content:
             application/json:
               schema: { $ref: '#/components/schemas/CollectResponse' }

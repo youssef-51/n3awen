@@ -172,6 +172,7 @@ components:
                   donorId: { $ref: '#/components/schemas/Uuid' }
                   associationId: { $ref: '#/components/schemas/Uuid' }
                   cancelledBy: { type: string, enum: [DONOR, ASSOCIATION, ADMIN] }
+                  reservationId: { $ref: '#/components/schemas/Uuid', description: Présent quand seule la réservation est annulée (le don redevient disponible) }
     AssociationVerified:
       payload:
         allOf:

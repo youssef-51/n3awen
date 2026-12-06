@@ -892,7 +892,14 @@ export interface paths {
         };
         put?: never;
         post?: never;
-        /** Annuler une réservation (US-20) — association ou donateur concerné */
+        /**
+         * Annuler une réservation (US-20) — association ou donateur concerné
+         * @description La réservation passe `CANCELLED`, le don redevient `AVAILABLE` et l'autre partie est prévenue
+         *     (événement `donation.cancelled` avec `reservationId`). Une annulation n'est jamais une non-collecte.
+         *     Ni l'association ni le donateur de ce don : 404. Réservation déjà collectée, libérée ou annulée :
+         *     409 `RESERVATION_NOT_ACTIVE`. Délai écoulé : 409 `RESERVATION_EXPIRED` (le serveur la libère lui-même
+         *     et la compte alors comme une non-collecte).
+         */
         delete: {
             parameters: {
                 query?: never;
@@ -975,7 +982,7 @@ export interface paths {
          * @description Code à 6 chiffres (le `qrToken` arrive avec N3W-25). Un code ne sert qu'une fois : 409 RESERVATION_NOT_ACTIVE ensuite.
          *     Code faux : 422 INVALID_PICKUP_CODE avec `details.attemptsLeft`. 5 codes faux consécutifs bloquent la validation
          *     5 minutes : 429 PICKUP_CODE_LOCKED avec `details.lockedUntil`, même pour le bon code.
-         *     Les points valent 0 tant que le ticket des points n'est pas livré.
+         *     Les points crédités (donateur : poids × 10, association : poids × 5) sont dans la réponse.
          */
         post: {
             parameters: {
@@ -992,7 +999,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Collecte validée (points à 0 en attendant le ticket des points) */
+                /** @description Collecte validée, avec les points crédités */
                 200: {
                     headers: {
                         [name: string]: unknown;

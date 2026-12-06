@@ -69,12 +69,14 @@ public final class DonationEvents {
             UUID donorId) {
     }
 
+    /** reservationId renseigné : seule la réservation est annulée et le don redevient disponible (N3W-23). */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record DonationCancelled(
             UUID donationId,
             UUID donorId,
             UUID associationId,
-            String cancelledBy) {
+            String cancelledBy,
+            UUID reservationId) {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
