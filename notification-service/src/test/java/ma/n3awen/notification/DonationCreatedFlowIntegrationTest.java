@@ -159,6 +159,11 @@ class DonationCreatedFlowIntegrationTest {
                 .query((rs, i) -> rs.getLong(1)).single();
     }
 
+    private long notificationsOf(UUID userId, UUID donationId) {
+        return jdbc.sql("SELECT count(*) FROM notifications WHERE user_id = :user AND donation_id = :donation")
+                .param("user", userId).param("donation", donationId).query((rs, i) -> rs.getLong(1)).single();
+    }
+
     private HttpResponse<String> get(String path, String token) throws Exception {
         var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path));
         if (token != null) {
@@ -258,6 +263,30 @@ class DonationCreatedFlowIntegrationTest {
     private long processed(UUID eventId) {
         return jdbc.sql("SELECT count(*) FROM processed_events WHERE event_id = :id").param("id", eventId)
                 .query((rs, i) -> rs.getLong(1)).single();
+    }
+
+    @Test
+    void the_same_event_delivered_twice_by_kafka_creates_a_single_notification() throws Exception {
+        UUID eventId = UUID.randomUUID();
+        UUID donationId = UUID.randomUUID();
+        UUID laterDonation = UUID.randomUUID();
+        String key = donationId.toString();
+
+        kafka.send("donation.created", key, donationCreated(eventId, donationId)).get();
+        kafka.send("donation.created", key, donationCreated(eventId, donationId)).get(); // même eventId : doublon
+        // Même clé donc même partition : cet événement est lu après les deux copies. Quand sa notification existe,
+        // les copies ont forcément été traitées, et le total ne peut plus bouger.
+        kafka.send("donation.created", key, donationCreated(UUID.randomUUID(), laterDonation)).get();
+
+        long deadline = System.nanoTime() + Duration.ofSeconds(15).toNanos();
+        while (notificationsOf(connectedAssociation, laterDonation) == 0 && System.nanoTime() < deadline) {
+            TimeUnit.MILLISECONDS.sleep(100);
+        }
+
+        assertThat(notificationsOf(connectedAssociation, laterDonation)).as("événement suivant traité").isEqualTo(1);
+        assertThat(notificationsOf(connectedAssociation, donationId)).as("doublon ignoré").isEqualTo(1);
+        assertThat(notificationsOf(offlineAssociation, donationId)).isEqualTo(1);
+        assertThat(processed(eventId)).isEqualTo(1);
     }
 
     @Test
