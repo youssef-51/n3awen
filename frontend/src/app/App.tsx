@@ -6,6 +6,7 @@ import RegisterPage from '../features/auth/RegisterPage';
 import VerificationPage from '../features/association/VerificationPage';
 import AssociationsToValidatePage from '../features/admin/AssociationsToValidatePage';
 import DashboardPage from '../features/dashboard/DashboardPage';
+import ProfilePage from '../features/profile/ProfilePage';
 import DonationDetailPage from '../features/donations/DonationDetailPage';
 import MyDonationsPage from '../features/donations/MyDonationsPage';
 import DonationMapPage from '../features/donations/DonationMapPage';
@@ -57,6 +58,11 @@ export default function App() {
         {role && (
           <Link to="/dashboard" className="text-sm font-medium text-brand">
             {t('dashboard.nav')}
+          </Link>
+        )}
+        {role && (
+          <Link to="/profile" className="text-sm font-medium text-brand">
+            {t('profile.nav')}
           </Link>
         )}
         <button onClick={() => setLanguage(next)} className="text-sm text-gray-600">
@@ -118,6 +124,7 @@ export default function App() {
             }
           />
           <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
           <Route
             path="/admin/associations"
             element={

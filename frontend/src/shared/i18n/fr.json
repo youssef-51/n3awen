@@ -40,7 +40,8 @@
     "file": "Ajoutez un fichier PDF, JPG ou PNG de 5 Mo maximum.",
     "dateFuture": "La date ne peut pas être dans le futur.",
     "photoType": "La photo doit être au format JPG, PNG ou WebP.",
-    "photoSize": "La photo ne doit pas dépasser 5 Mo."
+    "photoSize": "La photo ne doit pas dépasser 5 Mo.",
+    "phone": "Numéro de téléphone invalide (8 à 20 chiffres)."
   },
   "apiErrors": {
     "INVALID_CREDENTIALS": "Email ou mot de passe incorrect.",
@@ -117,7 +118,9 @@
       "PACK": "Pack",
       "AUTRE": "Autre"
     },
-    "seeDetail": "Voir le détail"
+    "seeDetail": "Voir le détail",
+    "locateConsentNeeded": "Pour utiliser votre position, autorisez la géolocalisation dans votre profil.",
+    "goProfile": "Ouvrir mon profil"
   },
   "detail": {
     "back": "Retour à la carte",
@@ -276,5 +279,34 @@
     "openReports": "signalements ouverts",
     "topDonors": "Top donateurs",
     "noDonors": "Aucune collecte sur la période."
+  },
+  "profile": {
+    "nav": "Profil",
+    "title": "Mon profil",
+    "loadError": "Impossible de charger votre profil. Réessayez dans un instant.",
+    "photoAlt": "Votre photo de profil",
+    "photoChange": "Photo de profil",
+    "photoRemove": "Retirer la photo",
+    "photoSaved": "Photo enregistrée.",
+    "photoRemoved": "Photo retirée.",
+    "noBadges": "Aucun badge pour l'instant.",
+    "email": "Email",
+    "accountType": "Type de compte",
+    "types": {
+      "DONOR": "Donateur",
+      "ASSOCIATION": "Association",
+      "ADMIN": "Administrateur"
+    },
+    "fixedHint": "L'email et le type de compte ne peuvent pas être modifiés.",
+    "name": "Nom",
+    "phone": "Téléphone",
+    "quartier": "Quartier",
+    "address": "Adresse",
+    "language": "Langue",
+    "geoConsent": "J'autorise N3awen à utiliser la position de mon navigateur.",
+    "geoConsentHelp": "Facultatif, distinct des conditions d'utilisation (loi 09-08). Sert uniquement à recentrer la carte des dons ; vous pouvez le retirer à tout moment.",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "saved": "Profil enregistré."
   }
 }

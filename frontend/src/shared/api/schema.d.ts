@@ -213,7 +213,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Mon profil (US-04) */
+        /**
+         * Mon profil (US-04)
+         * @description Tous les rôles. Contient les points, les badges, la photo et l'état du consentement de géolocalisation.
+         *     Le téléphone d'un autre utilisateur n'apparaît jamais ici : il n'est montré qu'à l'association qui a réservé
+         *     un don, dans le détail de ce don.
+         */
         get: {
             parameters: {
                 query?: never;
@@ -260,7 +265,13 @@ export interface paths {
         };
         options?: never;
         head?: never;
-        /** Modifier mon profil (US-04) */
+        /**
+         * Modifier mon profil (US-04)
+         * @description Champ absent = inchangé. L'email et le type de compte ne se modifient pas. `locale` : fr, ar ou en.
+         *     `photoKey` vient de `POST /users/me/photo` (refusée si elle n'est pas à vous) ; `removePhoto: true` retire la photo.
+         *     `geolocationConsent` : true enregistre le consentement (date du premier consentement conservée), false le retire ;
+         *     ce consentement est distinct des CGU (loi 09-08) et conditionne l'usage de la position du navigateur.
+         */
         patch: {
             parameters: {
                 query?: never;
@@ -287,6 +298,63 @@ export interface paths {
                 401: components["responses"]["Unauthorized"];
             };
         };
+        trace?: never;
+    };
+    "/users/me/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Envoyer ma photo de profil (US-04)
+         * @description Mêmes règles que la photo d'un don (`POST /donations/photo`) : JPEG, PNG ou WebP de 5 Mo maximum, reconnu par son
+         *     contenu, réencodé en JPEG sans EXIF. Renvoie la clé à joindre à `PATCH /users/me` (`photoKey`).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Photo enregistrée */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PhotoUploadResponse"];
+                    };
+                };
+                /** @description Fichier vide, trop gros, d'un autre format ou illisible (`INVALID_IMAGE`) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/associations/me/verification": {
@@ -1063,7 +1131,6 @@ export interface paths {
                     };
                 };
                 401: components["responses"]["Unauthorized"];
-                403: components["responses"]["Forbidden"];
             };
         };
         put?: never;
@@ -1107,6 +1174,7 @@ export interface paths {
                     };
                 };
                 401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
             };
         };
         put?: never;
@@ -1874,10 +1942,15 @@ export interface components {
             /** Format: double */
             longitude?: number;
             points?: number;
-            totalKg?: number;
             /** Format: date-time */
             blockedUntil?: string | null;
             locale?: string;
+            /** @description URL relative de la photo de profil */
+            photoUrl?: string | null;
+            /** @description Consentement à la géolocalisation du navigateur */
+            geolocationConsent?: boolean;
+            /** Format: date-time */
+            geolocationConsentAt?: string | null;
             badges?: string[];
             verificationStatus?: components["schemas"]["VerificationStatus"];
         };
@@ -1886,12 +1959,11 @@ export interface components {
             phone?: string;
             quartier?: string;
             address?: string;
-            /** Format: double */
-            latitude?: number;
-            /** Format: double */
-            longitude?: number;
             /** @enum {string} */
             locale?: "fr" | "ar" | "en";
+            photoKey?: string;
+            removePhoto?: boolean;
+            geolocationConsent?: boolean;
         };
         DossierForm: {
             /** @description Nom officiel de l'association */
