@@ -9,3 +9,11 @@ afterEach(() => {
   resetMockData();
 });
 afterAll(() => server.close());
+
+// jsdom n'a pas ResizeObserver, dont Recharts a besoin pour dimensionner ses graphiques.
+class ResizeObserverStub {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+globalThis.ResizeObserver ??= ResizeObserverStub;

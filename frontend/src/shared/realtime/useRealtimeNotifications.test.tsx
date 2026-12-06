@@ -145,6 +145,7 @@ describe('temps réel des associations et des donateurs', () => {
       '/me/donations',
     );
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['my-donations'] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['my-stats'] });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['notifications'] });
   });
 

@@ -301,6 +301,72 @@ export const handlers = [
   }),
 
   /** « Mes dons » du donateur : le don 1001 est réservé (réservation 2001) tant que la collecte n'est pas confirmée. */
+  /**
+   * Impact simulé (US-27). Base : 12 kg déjà sauvés ; la collecte simulée du don 1001 (5 kg) s'y ajoute en direct,
+   * comme dans le scénario de démo : +5 kg, +10 repas, +12,5 kg de CO2.
+   */
+  http.get('/api/me/stats', () => {
+    const kg = 12 + (collect.collected ? 5 : 0);
+    const now = new Date();
+    const monthlyKg = Array.from({ length: 6 }, (_, i) => {
+      const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (5 - i), 1));
+      const month = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+      return { month, kg: i === 5 ? (collect.collected ? 9 : 4) : i === 4 ? 8 : 0 };
+    });
+    return HttpResponse.json({
+      points: 120,
+      totalKg: kg,
+      donationsCount: collect.collected ? 3 : 2,
+      mealsEstimate: kg * 2,
+      co2SavedKg: kg * 2.5,
+      noShowCount: 1,
+      badges: [],
+      monthlyKg,
+    });
+  }),
+
+  http.get('/api/admin/stats', ({ request }) => {
+    const url = new URL(request.url);
+    const to = url.searchParams.get('to') ?? new Date().toISOString().slice(0, 10);
+    const from = url.searchParams.get('from') ?? to;
+    const days: { date: string; donations: number; kg: number }[] = [];
+    for (
+      let d = new Date(`${from}T00:00:00Z`);
+      d <= new Date(`${to}T00:00:00Z`);
+      d.setUTCDate(d.getUTCDate() + 1)
+    ) {
+      days.push({ date: d.toISOString().slice(0, 10), donations: 2, kg: 5 });
+    }
+    return HttpResponse.json({
+      from,
+      to,
+      donationsCount: 40,
+      collectedCount: 28,
+      totalKg: 140,
+      mealsEstimate: 280,
+      co2SavedKg: 350,
+      activeUsers: 19,
+      collectionRate: 0.8,
+      averageReservationToCollectMinutes: 22.4,
+      pendingAssociations: 2,
+      openReports: 1,
+      perDay: days,
+      topDonors: [
+        { name: 'Restaurant Al Baraka', kg: 60, donationsCount: 12 },
+        { name: 'Boulangerie Atlas', kg: 35.5, donationsCount: 9 },
+      ],
+    });
+  }),
+
+  http.get('/api/public/impact', () =>
+    HttpResponse.json({
+      totalKg: 1240,
+      mealsEstimate: 2480,
+      co2SavedKg: 3100,
+      donationsCount: 310,
+    }),
+  ),
+
   http.get('/api/me/donations', () => {
     const reservedId = '00000000-0000-0000-0000-000000002001';
     const reservation = reservations.find((r) => r.id === reservedId);

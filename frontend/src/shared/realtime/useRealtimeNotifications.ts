@@ -62,8 +62,15 @@ function writeLastSeen(key: string, at: number) {
   }
 }
 
-/** Écrans à relire quand un don change de statut : cartes, détail, « Mes dons », « Ma réservation », notifications. */
-const REFRESHED_QUERIES = ['donations', 'donation', 'my-donations', 'reservation', 'notifications'];
+/** Écrans à relire quand un don change de statut : cartes, détail, « Mes dons », « Ma réservation », notifications et tableau de bord (les chiffres bougent après une collecte). */
+const REFRESHED_QUERIES = [
+  'donations',
+  'donation',
+  'my-donations',
+  'reservation',
+  'notifications',
+  'my-stats',
+];
 
 /**
  * Temps réel pour un utilisateur connecté (US-21, US-22) : connexion STOMP sur /ws avec le JWT.

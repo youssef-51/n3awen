@@ -1,0 +1,61 @@
+package ma.n3awen.core.stats.dto;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+
+/** Réponses des statistiques d'impact (US-27). */
+public final class StatsDtos {
+
+    public record MonthlyKg(String month, BigDecimal kg) {
+    }
+
+    /**
+     * Impact personnel d'un donateur ou d'une association.
+     * points et badges viennent du compte (N3W-34 les alimentera) ; noShowCount ne concerne que les associations.
+     */
+    public record MyStats(
+            int points,
+            BigDecimal totalKg,
+            int donationsCount,
+            int mealsEstimate,
+            BigDecimal co2SavedKg,
+            List<String> badges,
+            int noShowCount,
+            List<MonthlyKg> monthlyKg) {
+    }
+
+    public record DayStats(LocalDate date, int donations, BigDecimal kg) {
+    }
+
+    public record TopDonor(String name, BigDecimal kg, int donationsCount) {
+    }
+
+    /**
+     * Statistiques de la plateforme sur [from, to] (jours inclus, UTC).
+     * collectionRate : réservations collectées sur réservations terminées (collectées + libérées faute de collecte),
+     * entre 0 et 1, null s'il n'y en a aucune. Cible du CDC : plus de 70 %.
+     */
+    public record AdminStats(
+            LocalDate from,
+            LocalDate to,
+            int donationsCount,
+            int collectedCount,
+            BigDecimal totalKg,
+            int mealsEstimate,
+            BigDecimal co2SavedKg,
+            int activeUsers,
+            Double collectionRate,
+            Double averageReservationToCollectMinutes,
+            int pendingAssociations,
+            int openReports,
+            List<DayStats> perDay,
+            List<TopDonor> topDonors) {
+    }
+
+    public record PublicImpact(BigDecimal totalKg, int mealsEstimate, BigDecimal co2SavedKg, int donationsCount) {
+    }
+
+    private StatsDtos() {
+    }
+}
