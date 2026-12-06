@@ -1,4 +1,5 @@
 import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { http, HttpResponse } from 'msw';
@@ -103,5 +104,73 @@ describe('ReservationPage', () => {
 
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Libérée'));
     expect(calls).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe('ReservationPage : annuler la réservation (US-20)', () => {
+  it('demande confirmation puis annule : le don est de nouveau disponible', async () => {
+    renderPage(RESERVATION_ID);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Annuler la réservation' }));
+    expect(screen.getByText(/Annuler n'est pas une non-collecte/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Oui, annuler la réservation' }));
+
+    expect(
+      await screen.findByText('Réservation annulée : le don est de nouveau disponible.'),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText('Annulée')).toBeInTheDocument());
+    expect(
+      screen.queryByRole('button', { name: 'Annuler la réservation' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('ne fait rien quand on garde la réservation', async () => {
+    let deleted = 0;
+    server.use(
+      http.delete('/api/reservations/:id', () => {
+        deleted += 1;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    renderPage(RESERVATION_ID);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Annuler la réservation' }));
+    await user.click(screen.getByRole('button', { name: 'Non, la garder' }));
+
+    expect(screen.getByRole('button', { name: 'Annuler la réservation' })).toBeInTheDocument();
+    expect(deleted).toBe(0);
+  });
+
+  it('ne propose plus d’annuler quand le délai est écoulé', async () => {
+    server.use(reservation({ expiresAt: new Date(Date.now() - 1000).toISOString() }));
+    renderPage(RESERVATION_ID);
+
+    expect(await screen.findByText('Le délai de réservation est écoulé.')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Annuler la réservation' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('affiche l’erreur du serveur quand l’annulation est refusée', async () => {
+    server.use(
+      http.delete('/api/reservations/:id', () =>
+        HttpResponse.json(
+          { code: 'RESERVATION_EXPIRED', message: 'Délai écoulé', status: 409 },
+          { status: 409 },
+        ),
+      ),
+    );
+    renderPage(RESERVATION_ID);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Annuler la réservation' }));
+    await user.click(screen.getByRole('button', { name: 'Oui, annuler la réservation' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Le délai de réservation est écoulé.',
+    );
+    expect(screen.getByRole('button', { name: 'Annuler la réservation' })).toBeInTheDocument();
   });
 });

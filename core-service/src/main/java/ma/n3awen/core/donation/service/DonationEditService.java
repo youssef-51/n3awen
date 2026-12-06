@@ -49,7 +49,7 @@ public class DonationEditService {
             throw notEditable(donorId, donationId);
         }
         outbox.publish(Topics.DONATION_CANCELLED, donationId,
-                new DonationCancelled(donationId, donorId, null, "DONOR"));
+                new DonationCancelled(donationId, donorId, null, "DONOR", null));
     }
 
     /** Explique pourquoi rien n'a changé : introuvable (ou d'un autre donateur), réservé, ou plus modifiable. */

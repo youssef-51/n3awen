@@ -192,6 +192,48 @@ describe('temps réel des associations et des donateurs', () => {
     expect(window.localStorage.length).toBe(1); // seule la date de dernière visite écrite à la connexion
   });
 
+  it('prévient l’association que le donateur a annulé sa réservation, et pas le don', async () => {
+    signInAs('ASSOCIATION');
+    const { invalidate } = renderRealtime();
+    const client = await connectClient();
+    invalidate.mockClear();
+
+    act(() =>
+      client.subscriptions.get('/user/queue/notifications')!(
+        push({ type: 'reservation.cancelled', distanceM: null }),
+      ),
+    );
+
+    expect(
+      await screen.findByText(
+        'Le donateur a annulé votre réservation de « Couscous du restaurant » : le don est de nouveau disponible.',
+      ),
+    ).toBeInTheDocument();
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['reservation'] });
+  });
+
+  it('prévient le donateur que l’association a annulé sa réservation', async () => {
+    signInAs('DONOR');
+    renderRealtime();
+    const client = await connectClient();
+
+    act(() =>
+      client.subscriptions.get('/user/queue/notifications')!(
+        push({ type: 'reservation.cancelled', distanceM: null }),
+      ),
+    );
+
+    expect(
+      await screen.findByText(
+        "L'association a annulé sa réservation de « Couscous du restaurant » : votre don est de nouveau disponible.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Voir mes dons' })).toHaveAttribute(
+      'href',
+      '/me/donations',
+    );
+  });
+
   it('retombe sur le texte du serveur quand le titre du don est inconnu', async () => {
     signInAs('DONOR');
     renderRealtime();

@@ -12,6 +12,7 @@ import { apiErrorCode, apiErrorDetails } from '../../shared/api/errors';
 import { Button } from '../../shared/ui/Button';
 import { Field } from '../../shared/ui/Field';
 import { serverNow } from '../../shared/time/serverClock';
+import { CancelReservationButton } from '../reservations/CancelReservationButton';
 import { Countdown, formatRemaining } from '../reservations/Countdown';
 import { useNow } from '../reservations/useNow';
 import { DonationActions } from './DonationActions';
@@ -188,6 +189,16 @@ export default function MyDonationsPage() {
                       void queryClient.invalidateQueries({ queryKey: ['my-donations'] });
                       void queryClient.invalidateQueries({ queryKey: ['my-stats'] });
                     }}
+                  />
+                  <CancelReservationButton
+                    reservationId={donation.reservationId!}
+                    audience="donor"
+                    onCancelled={() => {
+                      setCollected(null);
+                      setNotice(t('myDonations.reservationCancelledNotice'));
+                      void queryClient.invalidateQueries({ queryKey: ['my-donations'] });
+                    }}
+                    onFailed={() => void refetch()}
                   />
                 </>
               ) : donation.status === 'RESERVED' ? (

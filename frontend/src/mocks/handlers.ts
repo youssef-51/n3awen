@@ -48,7 +48,7 @@ const inMinutes = (m: number) => new Date(Date.now() + m * 60_000).toISOString()
 type MockReservation = {
   id: string;
   donationId: string;
-  status: 'ACTIVE';
+  status: 'ACTIVE' | 'CANCELLED';
   reservedAt: string;
   expiresAt: string;
   idempotencyKey: string;
@@ -65,6 +65,8 @@ const initialReservations = (): MockReservation[] => [
 ];
 let reservations = initialReservations();
 const MAX_ACTIVE_RESERVATIONS = 3;
+/** Une réservation annulée libère le don et ne compte plus dans le plafond. */
+const isActive = (r: MockReservation) => r.status === 'ACTIVE';
 
 /** Réservation telle que l'API la renvoie (sans la clé d'idempotence interne). */
 const publicReservation = (r: MockReservation) => ({
@@ -158,7 +160,7 @@ const nearbyDonations = () => [
 const donationDetail = (id: string) => {
   const base = nearbyDonations().find((d) => d.id === id);
   if (!base) return null;
-  const reserved = reservations.some((r) => r.donationId === id);
+  const reserved = reservations.some((r) => r.donationId === id && isActive(r));
   return {
     ...base,
     description: 'Couscous aux sept légumes, préparé ce midi.',
@@ -290,10 +292,10 @@ export const handlers = [
     if (!nearbyDonations().some((d) => d.id === donationId)) {
       return error(404, 'DONATION_NOT_FOUND', 'DONATION_NOT_FOUND', path);
     }
-    if (reservations.some((r) => r.donationId === donationId)) {
+    if (reservations.some((r) => r.donationId === donationId && isActive(r))) {
       return error(409, 'DONATION_NOT_AVAILABLE', "Ce don n'est plus disponible", path);
     }
-    if (reservations.length >= MAX_ACTIVE_RESERVATIONS) {
+    if (reservations.filter(isActive).length >= MAX_ACTIVE_RESERVATIONS) {
       return error(409, 'TOO_MANY_ACTIVE_RESERVATIONS', '3 réservations actives au maximum', path);
     }
     const created: MockReservation = {
@@ -322,6 +324,24 @@ export const handlers = [
       );
     }
     return HttpResponse.json(publicReservation(found));
+  }),
+
+  /**
+   * Annulation d'une réservation (US-20) : l'association ou le donateur, mêmes règles que le serveur.
+   * Déjà collectée ou annulée : 409 RESERVATION_NOT_ACTIVE ; délai écoulé : 409 RESERVATION_EXPIRED.
+   */
+  http.delete('/api/reservations/:id', ({ params, request }) => {
+    const path = new URL(request.url).pathname;
+    const found = reservations.find((r) => r.id === params.id);
+    if (!found) return error(404, 'RESERVATION_NOT_FOUND', 'RESERVATION_NOT_FOUND', path);
+    if (!isActive(found) || collect.collected) {
+      return error(409, 'RESERVATION_NOT_ACTIVE', "Cette réservation n'est plus active", path);
+    }
+    if (Date.parse(found.expiresAt) <= Date.now()) {
+      return error(409, 'RESERVATION_EXPIRED', 'Le délai de réservation est écoulé', path);
+    }
+    found.status = 'CANCELLED';
+    return new HttpResponse(null, { status: 204 });
   }),
 
   /** « Mes dons » du donateur : le don 1001 est réservé (réservation 2001) tant que la collecte n'est pas confirmée. */
@@ -432,7 +452,7 @@ export const handlers = [
   http.get('/api/me/donations', () => {
     const reservedId = '00000000-0000-0000-0000-000000002001';
     const reservation = reservations.find((r) => r.id === reservedId);
-    const open = Boolean(reservation) && !collect.collected;
+    const open = Boolean(reservation) && reservation?.status === 'ACTIVE' && !collect.collected;
     const content = [
       {
         id: '00000000-0000-0000-0000-000000001001',
@@ -441,7 +461,7 @@ export const handlers = [
         quantity: 20,
         weightKg: 10,
         expireAt: inHours(0.5),
-        status: collect.collected ? 'COLLECTED' : 'RESERVED',
+        status: collect.collected ? 'COLLECTED' : open ? 'RESERVED' : 'AVAILABLE',
         createdAt: new Date().toISOString(),
         ...(open && reservation
           ? {

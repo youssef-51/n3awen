@@ -60,11 +60,16 @@ public final class DonationEvents {
             UUID donorId) {
     }
 
+    /**
+     * Annulation. {@code reservationId} est renseigné quand seule la RÉSERVATION est annulée (le don redevient
+     * disponible, N3W-23) ; il est absent quand c'est le don lui-même qui est annulé (N3W-20).
+     */
     public record DonationCancelled(
             UUID donationId,
             UUID donorId,
             UUID associationId,
-            String cancelledBy) {
+            String cancelledBy,
+            UUID reservationId) {
     }
 
     public record DonationWidened(

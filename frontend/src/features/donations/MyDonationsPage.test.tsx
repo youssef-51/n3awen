@@ -325,3 +325,51 @@ describe('MyDonationsPage : modifier ou annuler un don (US-12)', () => {
     expect(new Date(local).getTime()).toBe(Math.floor(Date.parse(iso) / 60_000) * 60_000);
   });
 });
+
+describe('MyDonationsPage : annuler la réservation d’un don (US-20)', () => {
+  it('propose d’annuler seulement pour le don réservé', async () => {
+    renderPage();
+
+    await screen.findByRole('heading', { name: 'Couscous du restaurant' });
+
+    expect(screen.getAllByRole('button', { name: 'Annuler la réservation' })).toHaveLength(1);
+  });
+
+  it('annule après confirmation : le don redevient disponible et le code n’est plus demandé', async () => {
+    renderPage();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Annuler la réservation' }));
+    expect(screen.getByText(/l'association sera prévenue/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Oui, annuler la réservation' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Réservation annulée : votre don est de nouveau disponible.',
+    );
+    await waitFor(() =>
+      expect(screen.queryByLabelText('Code de collecte (6 chiffres)')).not.toBeInTheDocument(),
+    );
+    // Les deux dons sont maintenant disponibles : le donateur peut de nouveau les modifier ou les annuler.
+    expect(screen.getAllByRole('button', { name: 'Annuler ce don' })).toHaveLength(2);
+  });
+
+  it('affiche l’erreur du serveur et relit l’état quand l’annulation est refusée', async () => {
+    server.use(
+      http.delete('/api/reservations/:id', () =>
+        HttpResponse.json(
+          { code: 'RESERVATION_NOT_ACTIVE', message: 'Plus active', status: 409 },
+          { status: 409 },
+        ),
+      ),
+    );
+    renderPage();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Annuler la réservation' }));
+    await user.click(screen.getByRole('button', { name: 'Oui, annuler la réservation' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Cette réservation n'est plus active",
+    );
+  });
+});

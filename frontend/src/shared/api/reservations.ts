@@ -20,3 +20,11 @@ export async function getReservation(id: string) {
   const { data } = await http.get<Reservation>(`/reservations/${id}`);
   return data;
 }
+
+/**
+ * Annule une réservation (US-20), par l'association qui l'a faite ou par le donateur du don. Le don redevient
+ * disponible. 409 si elle n'est plus active ou si son délai est écoulé (le serveur la libère alors lui-même).
+ */
+export async function cancelReservation(id: string) {
+  await http.delete(`/reservations/${id}`);
+}

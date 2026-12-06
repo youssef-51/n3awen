@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 
 /** Changement de statut d'un don : le texte dépend du type d'événement et de qui le lit (donateur ou association). */
-export type LifecycleType = 'reserved' | 'released' | 'collected' | 'expired' | 'cancelled';
+export type LifecycleType =
+  'reserved' | 'released' | 'collected' | 'expired' | 'cancelled' | 'reservationCancelled';
 
 /**
  * Alerte en direct : un don proche, un résumé des dons arrivés pendant l'absence de l'association,

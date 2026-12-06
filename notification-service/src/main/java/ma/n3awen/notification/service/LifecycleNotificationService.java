@@ -33,8 +33,9 @@ import org.springframework.transaction.annotation.Transactional;
  *   <li>donation.released : le donateur et l'association ;</li>
  *   <li>donation.collected : le donateur et l'association (points gagnés) ;</li>
  *   <li>donation.expired : le donateur ;</li>
- *   <li>donation.cancelled : l'autre partie (le donateur si l'association annule, l'association si le donateur
- *       annule et qu'une réservation était en cours).</li>
+ *   <li>donation.cancelled : l'autre partie. Quand le don lui-même est annulé : l'association si une réservation
+ *       était en cours. Quand seule la réservation est annulée (reservationId présent, N3W-23) : le donateur si
+ *       l'association annule, l'association si le donateur annule ; le don redevient disponible.</li>
  * </ul>
  *
  * <p>Comme pour donation.created : une notification enregistrée par destinataire (connecté ou non), dans la même
@@ -51,6 +52,8 @@ public class LifecycleNotificationService {
     static final String COLLECTED = "COLLECTED";
     static final String EXPIRED = "EXPIRED";
     static final String CANCELLED = "CANCELLED";
+    /** Type de la notification quand seule la réservation est annulée : le texte affiché n'est pas celui d'un don annulé. */
+    static final String RESERVATION_CANCELLED = "reservation.cancelled";
 
     private final ProcessedEventStore processedEvents;
     private final DonationInfoStore donationInfo;
@@ -117,13 +120,23 @@ public class LifecycleNotificationService {
     public void onCancelled(EventEnvelope<DonationCancelled> event) {
         DonationCancelled d = data(event);
         String donation = donationLabel(d.donationId());
+        boolean reservationOnly = d.reservationId() != null;
         List<Message> messages = new ArrayList<>();
         String pinStatus;
         if ("DONOR".equals(d.cancelledBy())) {
-            pinStatus = CANCELLED;
-            if (d.associationId() != null) {   // réservation en cours : l'association doit le savoir
-                messages.add(Message.of(d.associationId(), "Don annulé",
-                        "Le donateur a annulé " + donation + ". Votre réservation est annulée."));
+            if (reservationOnly) {
+                pinStatus = AVAILABLE;         // le donateur annule la réservation : le don revient sur la carte
+                if (d.associationId() != null) {
+                    messages.add(Message.of(d.associationId(), "Réservation annulée",
+                            "Le donateur a annulé votre réservation de " + donation
+                                    + " : le don est de nouveau disponible."));
+                }
+            } else {
+                pinStatus = CANCELLED;
+                if (d.associationId() != null) {   // réservation en cours : l'association doit le savoir
+                    messages.add(Message.of(d.associationId(), "Don annulé",
+                            "Le donateur a annulé " + donation + ". Votre réservation est annulée."));
+                }
             }
         } else if ("ASSOCIATION".equals(d.cancelledBy())) {
             pinStatus = AVAILABLE;             // l'association renonce : le don revient sur la carte
@@ -132,7 +145,8 @@ public class LifecycleNotificationService {
         } else {
             throw new IllegalArgumentException("cancelledBy inconnu : " + d.cancelledBy());
         }
-        deliver(event, Topics.DONATION_CANCELLED, d.donationId(), pinStatus, messages);
+        deliver(event, reservationOnly ? RESERVATION_CANCELLED : Topics.DONATION_CANCELLED, d.donationId(),
+                pinStatus, messages);
     }
 
     private void deliver(EventEnvelope<?> event, String type, UUID donationId, String pinStatus,

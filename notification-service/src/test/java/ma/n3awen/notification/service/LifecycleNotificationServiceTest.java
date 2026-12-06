@@ -157,7 +157,7 @@ class LifecycleNotificationServiceTest {
     @Test
     void a_donor_cancellation_notifies_the_association_that_had_reserved() {
         service.onCancelled(event("donation.cancelled", new DonationCancelled(donationId, donor, association,
-                "DONOR")));
+                "DONOR", null)));
 
         assertThat(saved()).extracting(Notification::getUserId).containsExactly(association);
         verify(pusher, never()).pushToUser(eq(donor), any());
@@ -166,7 +166,7 @@ class LifecycleNotificationServiceTest {
 
     @Test
     void a_donor_cancellation_without_reservation_notifies_nobody_but_updates_the_map() {
-        service.onCancelled(event("donation.cancelled", new DonationCancelled(donationId, donor, null, "DONOR")));
+        service.onCancelled(event("donation.cancelled", new DonationCancelled(donationId, donor, null, "DONOR", null)));
 
         assertThat(saved()).isEmpty();
         assertThat(broadcast().status()).isEqualTo("CANCELLED");
@@ -175,16 +175,48 @@ class LifecycleNotificationServiceTest {
     @Test
     void an_association_cancellation_notifies_the_donor_and_the_donation_is_available_again() {
         service.onCancelled(event("donation.cancelled", new DonationCancelled(donationId, donor, association,
-                "ASSOCIATION")));
+                "ASSOCIATION", null)));
 
         assertThat(saved()).extracting(Notification::getUserId).containsExactly(donor);
         assertThat(broadcast().status()).isEqualTo("AVAILABLE");
     }
 
     @Test
+    void a_cancelled_reservation_by_the_association_tells_the_donor_with_its_own_notification_type() {
+        service.onCancelled(event("donation.cancelled", new DonationCancelled(donationId, donor, association,
+                "ASSOCIATION", UUID.randomUUID())));
+
+        assertThat(saved()).extracting(Notification::getUserId).containsExactly(donor);
+        assertThat(saved().get(0).getType()).isEqualTo("reservation.cancelled");
+        assertThat(broadcast().status()).isEqualTo("AVAILABLE");
+    }
+
+    @Test
+    void a_cancelled_reservation_by_the_donor_tells_the_association_and_the_donation_is_available_again() {
+        service.onCancelled(event("donation.cancelled", new DonationCancelled(donationId, donor, association,
+                "DONOR", UUID.randomUUID())));
+
+        assertThat(saved()).extracting(Notification::getUserId).containsExactly(association);
+        assertThat(saved().get(0).getType()).isEqualTo("reservation.cancelled");
+        assertThat(saved().get(0).getMessage()).contains("a annulé votre réservation")
+                .contains("de nouveau disponible");
+        verify(pusher, never()).pushToUser(eq(donor), any());
+        assertThat(broadcast().status()).isEqualTo("AVAILABLE"); // pas CANCELLED : le don n'est pas annulé
+    }
+
+    @Test
+    void a_cancelled_donation_keeps_the_donation_cancelled_type() {
+        service.onCancelled(event("donation.cancelled", new DonationCancelled(donationId, donor, association,
+                "DONOR", null)));
+
+        assertThat(saved().get(0).getType()).isEqualTo("donation.cancelled");
+        assertThat(broadcast().status()).isEqualTo("CANCELLED");
+    }
+
+    @Test
     void an_unknown_canceller_is_rejected_so_the_event_ends_in_the_dead_letter_topic() {
         assertThatThrownBy(() -> service.onCancelled(event("donation.cancelled",
-                new DonationCancelled(donationId, donor, association, "NOBODY"))))
+                new DonationCancelled(donationId, donor, association, "NOBODY", null))))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 

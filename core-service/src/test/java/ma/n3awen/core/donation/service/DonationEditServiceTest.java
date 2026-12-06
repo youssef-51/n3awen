@@ -140,7 +140,7 @@ class DonationEditServiceTest {
 
         var event = ArgumentCaptor.forClass(Object.class);
         verify(outbox).publish(eq(Topics.DONATION_CANCELLED), eq(donationId), event.capture());
-        assertThat(event.getValue()).isEqualTo(new DonationCancelled(donationId, donor, null, "DONOR"));
+        assertThat(event.getValue()).isEqualTo(new DonationCancelled(donationId, donor, null, "DONOR", null));
     }
 
     @Test

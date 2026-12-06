@@ -172,6 +172,15 @@
       "RELEASED": "Libérée",
       "CANCELLED": "Annulée"
     },
+    "cancel": "Annuler la réservation",
+    "cancelConfirm": {
+      "association": "Annuler cette réservation ? Le don redevient disponible pour les autres associations et le donateur sera prévenu. Annuler n'est pas une non-collecte.",
+      "donor": "Annuler cette réservation ? Le don redevient disponible pour les autres associations et l'association sera prévenue."
+    },
+    "cancelYes": "Oui, annuler la réservation",
+    "cancelNo": "Non, la garder",
+    "cancelling": "Annulation…",
+    "cancelledNotice": "Réservation annulée : le don est de nouveau disponible.",
     "back": "Voir les dons proches"
   },
   "myDonations": {
@@ -189,6 +198,7 @@
     "locked": "Trop de codes faux. Réessayez dans {{time}}.",
     "collected": "Collecte confirmée : {{weight}} kg sauvés du gaspillage. Merci !",
     "reservationEnded": "Le délai de réservation est écoulé : le don va redevenir disponible.",
+    "reservationCancelledNotice": "Réservation annulée : votre don est de nouveau disponible.",
     "edit": "Modifier",
     "cancel": "Annuler ce don",
     "save": "Enregistrer",
@@ -230,6 +240,10 @@
       "cancelled": {
         "donor": "L'association a annulé sa réservation de « {{title}} » : le don est de nouveau disponible.",
         "association": "Le donateur a annulé le don « {{title}} »."
+      },
+      "reservationCancelled": {
+        "donor": "L'association a annulé sa réservation de « {{title}} » : votre don est de nouveau disponible.",
+        "association": "Le donateur a annulé votre réservation de « {{title}} » : le don est de nouveau disponible."
       },
       "points_one": "+{{count}} point",
       "points_other": "+{{count}} points"

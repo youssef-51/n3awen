@@ -41,7 +41,7 @@ Le détail formel est dans [`asyncapi.yaml`](asyncapi.yaml) (AsyncAPI = l'équiv
 | `donation.released` | la réservation expire sans collecte | donationId, reservationId, donorId, associationId, noShowCount | donateur, association |
 | `donation.collected` | le code de collecte est validé | donationId, reservationId, donorId, associationId, weightKg, pointsDonor, pointsAssociation | donateur, association |
 | `donation.expired` | l'heure limite est dépassée sans collecte | donationId, donorId | donateur |
-| `donation.cancelled` | le donateur ou l'association annule | donationId, donorId, associationId, cancelledBy | l'autre partie |
+| `donation.cancelled` | le donateur annule son don, ou l'association ou le donateur annule une réservation | donationId, donorId, associationId, cancelledBy, reservationId (seulement quand la réservation est annulée) | l'autre partie |
 | `association.verified` | l'admin traite une demande | associationId, decision (APPROVED, REJECTED, MORE_INFO), reason | association |
 | `association.blocked` | 3 non-collectes dans la fenêtre | associationId, blockedUntil, penaltyPoints | association |
 
@@ -203,10 +203,10 @@ Toute autre destination est refusée. Une association hors ligne ne reçoit rien
 | `donation.released` | donateur et association | `AVAILABLE` (le don revient) | donateur : « ... est de nouveau disponible » ; association : « Votre réservation de « X » a expiré sans collecte. Non-collectes récentes : n. » (`noShowCount`) |
 | `donation.collected` | donateur et association | `COLLECTED` | « Collecte confirmée : votre don « X », 10 kg (+15 points). » (points absents tant qu'ils valent 0) |
 | `donation.expired` | donateur | `EXPIRED` | « Votre don « X » a expiré sans être collecté. » |
-| `donation.cancelled` | l'autre partie : l'association si `cancelledBy = DONOR` et qu'une réservation était en cours, le donateur si `cancelledBy = ASSOCIATION` | `CANCELLED` (donateur) ou `AVAILABLE` (association) | |
+| `donation.cancelled` | l'autre partie. Don annulé (sans `reservationId`) : l'association si une réservation était en cours. Réservation annulée (avec `reservationId`) : le donateur si `cancelledBy = ASSOCIATION`, l'association si `cancelledBy = DONOR` | `CANCELLED` (don annulé) ou `AVAILABLE` (réservation annulée : le don revient) | |
 
 - Les événements ne portent que des identifiants. Le **titre** du don vient de `donation.created`, retenu par notification-service dans la table `donation_info` (purgée après 90 jours, comme les notifications). Pour un don créé avant ce service, le texte n'a pas de titre (« Votre don a expiré... ») et le frontend affiche le texte du serveur.
 - Le frontend affiche un texte traduit (français, arabe) construit avec le type, le titre, le poids et les points ; le champ `message` n'est qu'un repli.
 - Le donateur ne peut pas s'abonner à `/topic/donations` (réservé aux associations et administrateurs).
-- `donation.cancelled` est émis par core-service quand un donateur annule son don disponible (N3W-20 : `cancelledBy = DONOR`, sans association, donc personne n'est notifié et seule la carte des associations est mise à jour). L'annulation d'une réservation par l'association (N3W-23) utilisera `cancelledBy = ASSOCIATION`.
+- `donation.cancelled` est émis par core-service quand un donateur annule son don disponible (N3W-20 : `cancelledBy = DONOR`, sans association, donc personne n'est notifié et seule la carte des associations est mise à jour). L'annulation d'une **réservation** (N3W-23, `DELETE /api/reservations/{id}`) par l'association (`cancelledBy = ASSOCIATION`) ou par le donateur (`cancelledBy = DONOR`) émet le même événement avec en plus `reservationId` : le don redevient `AVAILABLE`, la réservation passe `CANCELLED` et ne compte jamais comme une non-collecte. Une réservation dont le délai est écoulé ne s'annule plus (409 `RESERVATION_EXPIRED`) : le job de libération la traite comme une non-collecte. La notification enregistrée a alors le type `reservation.cancelled` (et non `donation.cancelled`), pour que l'écran affiche « réservation annulée » et non « don annulé ».
 - Les compte à rebours (N3W-49) relisent encore l'état toutes les 5 s après l'expiration comme filet de sécurité ; le message de libération les rafraîchit immédiatement.
