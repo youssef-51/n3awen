@@ -32,3 +32,19 @@ export async function getDonation(id: string, position?: { lat: number; lng: num
   const { data } = await http.get<DonationDetail>(`/donations/${id}`, { params: position });
   return data;
 }
+
+export type UpdateDonationRequest = Schemas['UpdateDonationRequest'];
+
+/**
+ * Modifie un don disponible (US-12). 404 si le don n'est pas à ce donateur ou n'existe pas ;
+ * 409 DONATION_NOT_EDITABLE s'il est réservé (annuler d'abord la réservation), annulé, collecté ou expiré.
+ */
+export async function updateDonation(id: string, body: UpdateDonationRequest) {
+  const { data } = await http.put<DonationResponse>(`/donations/${id}`, body);
+  return data;
+}
+
+/** Annule un don disponible (US-12) : mêmes erreurs que la modification. */
+export async function cancelDonation(id: string) {
+  await http.delete(`/donations/${id}`);
+}

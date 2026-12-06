@@ -14,6 +14,7 @@ import { Field } from '../../shared/ui/Field';
 import { serverNow } from '../../shared/time/serverClock';
 import { Countdown, formatRemaining } from '../reservations/Countdown';
 import { useNow } from '../reservations/useNow';
+import { DonationActions } from './DonationActions';
 
 type CollectError =
   | { kind: 'invalid'; attemptsLeft: number | null }
@@ -110,6 +111,7 @@ export default function MyDonationsPage() {
   const queryClient = useQueryClient();
   const now = useNow();
   const [collected, setCollected] = useState<CollectResult | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const waitingForRelease = (donations: MyDonation[] | undefined, at: number) =>
     donations?.some(
@@ -137,6 +139,11 @@ export default function MyDonationsPage() {
     <section className="mx-auto max-w-md space-y-4 p-4">
       <h1 className="text-2xl font-bold">{t('myDonations.title')}</h1>
 
+      {notice && (
+        <p role="status" className="rounded-lg bg-green-50 p-3 font-semibold text-green-800">
+          {notice}
+        </p>
+      )}
       {collected && (
         <p role="status" className="rounded-lg bg-green-50 p-3 font-semibold text-green-800">
           {t('myDonations.collected', { weight: collected.weightKg })}
@@ -176,14 +183,26 @@ export default function MyDonationsPage() {
                   <CollectForm
                     donation={donation}
                     onCollected={(result) => {
+                      setNotice(null);
                       setCollected(result);
                       void queryClient.invalidateQueries({ queryKey: ['my-donations'] });
                     }}
                   />
                 </>
+              ) : donation.status === 'RESERVED' ? (
+                <p className="mt-2 text-sm text-gray-600">{t('myDonations.reservationEnded')}</p>
               ) : (
-                donation.status === 'RESERVED' && (
-                  <p className="mt-2 text-sm text-gray-600">{t('myDonations.reservationEnded')}</p>
+                donation.status === 'AVAILABLE' && (
+                  <DonationActions
+                    donation={donation}
+                    onNotice={(message) => {
+                      setCollected(null);
+                      setNotice(message);
+                    }}
+                    onDone={() =>
+                      void queryClient.invalidateQueries({ queryKey: ['my-donations'] })
+                    }
+                  />
                 )
               )}
             </li>

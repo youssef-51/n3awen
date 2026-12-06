@@ -493,7 +493,13 @@ export interface paths {
                 404: components["responses"]["NotFound"];
             };
         };
-        /** Modifier un don (US-12) — donateur propriétaire, don non réservé */
+        /**
+         * Modifier un don (US-12) — donateur propriétaire, don AVAILABLE
+         * @description Rôle DONOR, propriétaire du don. Possible seulement au statut AVAILABLE et avant l'heure limite : un don
+         *     RESERVED doit d'abord voir sa réservation annulée (409 `DONATION_NOT_EDITABLE`). Un don d'un autre donateur
+         *     ou inexistant : 404. Titre, quantité et heure limite sont obligatoires ; les autres champs sont facultatifs
+         *     et un champ absent reste inchangé. La position et la certification d'hygiène ne changent pas.
+         */
         put: {
             parameters: {
                 query?: never;
@@ -505,7 +511,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["CreateDonationRequest"];
+                    "application/json": components["schemas"]["UpdateDonationRequest"];
                 };
             };
             responses: {
@@ -525,7 +531,12 @@ export interface paths {
             };
         };
         post?: never;
-        /** Annuler un don (US-12) — donateur propriétaire */
+        /**
+         * Annuler un don (US-12) — donateur propriétaire, don AVAILABLE
+         * @description Rôle DONOR, propriétaire du don, statut AVAILABLE seulement (409 `DONATION_NOT_EDITABLE` sinon, y compris
+         *     si le don est déjà annulé). Passe le don à CANCELLED et publie `donation.cancelled` (`cancelledBy` = DONOR,
+         *     sans association : un don disponible n'a pas de réservation). La carte des associations est mise à jour.
+         */
         delete: {
             parameters: {
                 query?: never;
@@ -544,6 +555,7 @@ export interface paths {
                     };
                     content?: never;
                 };
+                401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
                 409: components["responses"]["Conflict"];
@@ -1795,6 +1807,22 @@ export interface components {
             hygieneCertified: boolean;
             type?: components["schemas"]["DonationType"];
             /** @description Défaut : quantité × 0,5 kg */
+            weightKg?: number;
+            description?: string;
+            storage?: components["schemas"]["StorageType"];
+            allergens?: string[];
+            photoKey?: string;
+        };
+        UpdateDonationRequest: {
+            title: string;
+            quantity: number;
+            /**
+             * Format: date-time
+             * @description Heure limite de collecte (dans le futur)
+             */
+            expireAt: string;
+            type?: components["schemas"]["DonationType"];
+            /** @description Absent : poids inchangé */
             weightKg?: number;
             description?: string;
             storage?: components["schemas"]["StorageType"];

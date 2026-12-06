@@ -208,5 +208,5 @@ Toute autre destination est refusée. Une association hors ligne ne reçoit rien
 - Les événements ne portent que des identifiants. Le **titre** du don vient de `donation.created`, retenu par notification-service dans la table `donation_info` (purgée après 90 jours, comme les notifications). Pour un don créé avant ce service, le texte n'a pas de titre (« Votre don a expiré... ») et le frontend affiche le texte du serveur.
 - Le frontend affiche un texte traduit (français, arabe) construit avec le type, le titre, le poids et les points ; le champ `message` n'est qu'un repli.
 - Le donateur ne peut pas s'abonner à `/topic/donations` (réservé aux associations et administrateurs).
-- L'annulation (`donation.cancelled`) n'est pas encore émise par core-service (N3W-20 et N3W-23) : le consommateur est prêt, ces tickets devront confirmer le sens de `cancelledBy`.
+- `donation.cancelled` est émis par core-service quand un donateur annule son don disponible (N3W-20 : `cancelledBy = DONOR`, sans association, donc personne n'est notifié et seule la carte des associations est mise à jour). L'annulation d'une réservation par l'association (N3W-23) utilisera `cancelledBy = ASSOCIATION`.
 - Les compte à rebours (N3W-49) relisent encore l'état toutes les 5 s après l'expiration comme filet de sécurité ; le message de libération les rafraîchit immédiatement.
