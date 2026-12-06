@@ -16,7 +16,13 @@ import lombok.RequiredArgsConstructor;
 import ma.n3awen.core.donation.dto.CreateDonationRequest;
 import ma.n3awen.core.donation.dto.DonationResponse;
 import ma.n3awen.core.donation.dto.UpdateDonationRequest;
+import ma.n3awen.core.donation.dto.PhotoUploadResponse;
 import ma.n3awen.core.donation.service.DonationEditService;
+import ma.n3awen.core.donation.service.DonationPhotoService;
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.multipart.MultipartFile;
+import java.io.IOException;
 import ma.n3awen.core.donation.service.DonationService;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -39,12 +45,25 @@ public class DonationController {
     private final DonationSearchService searchService;
     private final DonationDetailService detailService;
     private final DonationEditService editService;
+    private final DonationPhotoService photoService;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasRole('DONOR')")
     public DonationResponse create(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CreateDonationRequest request) {
         return service.create(UUID.fromString(jwt.getSubject()), request);
+    }
+
+    /**
+     * Photo d'un don (US-08) : JPEG, PNG ou WebP de 5 Mo maximum, reconnu par son contenu, réencodé en JPEG
+     * sans métadonnées. Renvoie la clé à joindre à la création ou à la modification du don.
+     */
+    @PostMapping(value = "/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasRole('DONOR')")
+    public PhotoUploadResponse uploadPhoto(@AuthenticationPrincipal Jwt jwt,
+                                           @RequestPart("file") MultipartFile file) throws IOException {
+        return photoService.upload(UUID.fromString(jwt.getSubject()), file.getBytes());
     }
 
     /** Dons proches (US-10). Association ACTIVE uniquement : sinon 403. */

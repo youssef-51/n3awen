@@ -447,6 +447,116 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/donations/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Envoyer la photo d'un don (US-08)
+         * @description Rôle DONOR. Fichier JPEG, PNG ou WebP de 5 Mo maximum, dans le champ multipart `file`.
+         *     Le format est reconnu par le **contenu** (pas par l'extension ni le Content-Type) ; l'image est décodée puis
+         *     réencodée en JPEG (côté le plus long ≤ 1280 px, métadonnées EXIF supprimées). Renvoie la clé à mettre dans
+         *     `photoKey` de `POST /donations` ou `PUT /donations/{id}`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Photo enregistrée */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PhotoUploadResponse"];
+                    };
+                };
+                /** @description Fichier vide, trop gros, d'un autre format ou illisible (`INVALID_IMAGE`), ou plus de 5 Mo (`VALIDATION_ERROR`) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/photos/{donorId}/{file}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lire la photo d'un don (US-08)
+         * @description Sans authentification (utilisable dans une balise `<img>`). Sert uniquement les clés
+         *     `photos/<uuid>/<uuid>.jpg`. Réponse `image/jpeg`, cache d'un an (la clé change à chaque envoi).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    donorId: string;
+                    file: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Photo */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/jpeg": string;
+                    };
+                };
+                /** @description Photo inconnue */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/donations/{id}": {
         parameters: {
             query?: never;
@@ -1811,6 +1921,7 @@ export interface components {
             description?: string;
             storage?: components["schemas"]["StorageType"];
             allergens?: string[];
+            /** @description Clé renvoyée par POST /donations/photo (refusée si elle vient d'un autre donateur) */
             photoKey?: string;
         };
         UpdateDonationRequest: {
@@ -1827,7 +1938,17 @@ export interface components {
             description?: string;
             storage?: components["schemas"]["StorageType"];
             allergens?: string[];
+            /** @description Clé renvoyée par POST /donations/photo (refusée si elle vient d'un autre donateur) */
             photoKey?: string;
+        };
+        PhotoUploadResponse: {
+            /** @example photos/8e22f72c-99eb-4068-b108-dd8a2a3455b7/0b7c1f2e-0000-4000-8000-000000000000.jpg */
+            photoKey?: string;
+            /**
+             * @description URL relative pour l'aperçu
+             * @example /api/photos/8e22f72c-99eb-4068-b108-dd8a2a3455b7/0b7c1f2e-0000-4000-8000-000000000000.jpg
+             */
+            photoUrl?: string;
         };
         DonationResponse: {
             /** Format: uuid */

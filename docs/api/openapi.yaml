@@ -11,7 +11,8 @@ info:
     Un endpoint `planned` peut encore recevoir des champs supplémentaires, jamais en perdre sans prévenir le frontend.
 
     **Écarts connus avec le CDC** (à trancher) :
-    - `POST /donations` accepte pour l'instant du JSON (`photoKey` optionnel) ; le CDC prévoit un multipart avec la photo.
+    - La photo d'un don (US-08) est envoyée à part (`POST /donations/photo`, multipart) ; le CDC la joint à `POST /donations`.
+      Le JSON de création garde un `photoKey` optionnel, qui doit venir d'un envoi du même donateur.
     - `POST /auth/login` renvoie le refresh token dans le corps ; le CDC prévoit un cookie HttpOnly.
 
     **Heure du serveur** : core-service ajoute `X-Server-Time` (millisecondes depuis 1970, UTC) à chaque réponse, erreurs
@@ -240,6 +241,57 @@ paths:
         '400': { $ref: '#/components/responses/ValidationError' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+  /donations/photo:
+    post:
+      tags: [donations]
+      summary: Envoyer la photo d'un don (US-08)
+      x-status: implemented
+      description: |
+        Rôle DONOR. Fichier JPEG, PNG ou WebP de 5 Mo maximum, dans le champ multipart `file`.
+        Le format est reconnu par le **contenu** (pas par l'extension ni le Content-Type) ; l'image est décodée puis
+        réencodée en JPEG (côté le plus long ≤ 1280 px, métadonnées EXIF supprimées). Renvoie la clé à mettre dans
+        `photoKey` de `POST /donations` ou `PUT /donations/{id}`.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '201':
+          description: Photo enregistrée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PhotoUploadResponse' }
+        '400':
+          description: Fichier vide, trop gros, d'un autre format ou illisible (`INVALID_IMAGE`), ou plus de 5 Mo (`VALIDATION_ERROR`)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /photos/{donorId}/{file}:
+    get:
+      tags: [donations]
+      summary: Lire la photo d'un don (US-08)
+      x-status: implemented
+      description: |
+        Sans authentification (utilisable dans une balise `<img>`). Sert uniquement les clés
+        `photos/<uuid>/<uuid>.jpg`. Réponse `image/jpeg`, cache d'un an (la clé change à chaque envoi).
+      security: []
+      parameters:
+        - { name: donorId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: file, in: path, required: true, schema: { type: string, example: 0b7c1f2e-0000-4000-8000-000000000000.jpg } }
+      responses:
+        '200':
+          description: Photo
+          content:
+            image/jpeg:
+              schema: { type: string, format: binary }
+        '404': { description: Photo inconnue }
   /donations/{id}:
     parameters:
       - { $ref: '#/components/parameters/Id' }
@@ -936,7 +988,7 @@ components:
         allergens:
           type: array
           items: { type: string, pattern: '^[A-Za-z0-9_]{1,50}$', example: GLUTEN }
-        photoKey: { type: string, maxLength: 255 }
+        photoKey: { type: string, maxLength: 255, description: Clé renvoyée par POST /donations/photo (refusée si elle vient d'un autre donateur) }
     UpdateDonationRequest:
       type: object
       required: [title, quantity, expireAt]
@@ -951,7 +1003,12 @@ components:
         allergens:
           type: array
           items: { type: string, pattern: '^[A-Za-z0-9_]{1,50}$', example: GLUTEN }
-        photoKey: { type: string, maxLength: 255 }
+        photoKey: { type: string, maxLength: 255, description: Clé renvoyée par POST /donations/photo (refusée si elle vient d'un autre donateur) }
+    PhotoUploadResponse:
+      type: object
+      properties:
+        photoKey: { type: string, example: photos/8e22f72c-99eb-4068-b108-dd8a2a3455b7/0b7c1f2e-0000-4000-8000-000000000000.jpg }
+        photoUrl: { type: string, description: URL relative pour l'aperçu, example: /api/photos/8e22f72c-99eb-4068-b108-dd8a2a3455b7/0b7c1f2e-0000-4000-8000-000000000000.jpg }
     DonationResponse:
       type: object
       properties:

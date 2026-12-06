@@ -24,7 +24,11 @@
     "expireAt": "À récupérer avant",
     "hygiene": "Je certifie que ces produits sont consommables et respectent les règles d'hygiène.",
     "publish": "Publier le don",
-    "published": "Don publié ! Les associations proches sont prévenues."
+    "published": "Don publié ! Les associations proches sont prévenues.",
+    "photo": "Photo du don (facultatif)",
+    "photoHint": "Photographiez uniquement la nourriture, sans personnes.",
+    "photoRemove": "Retirer la photo",
+    "photoPreview": "Aperçu de la photo du don"
   },
   "errors": {
     "required": "Ce champ est obligatoire.",
@@ -34,7 +38,9 @@
     "future": "L'heure limite doit être dans le futur.",
     "hygiene": "La certification est obligatoire.",
     "file": "Ajoutez un fichier PDF, JPG ou PNG de 5 Mo maximum.",
-    "dateFuture": "La date ne peut pas être dans le futur."
+    "dateFuture": "La date ne peut pas être dans le futur.",
+    "photoType": "La photo doit être au format JPG, PNG ou WebP.",
+    "photoSize": "La photo ne doit pas dépasser 5 Mo."
   },
   "apiErrors": {
     "INVALID_CREDENTIALS": "Email ou mot de passe incorrect.",
@@ -55,7 +61,8 @@
     "RESERVATION_NOT_FOUND": "Réservation introuvable.",
     "RESERVATION_EXPIRED": "Le délai de réservation est écoulé.",
     "RESERVATION_NOT_ACTIVE": "Cette réservation n'est plus active (déjà collectée ou libérée).",
-    "DONATION_NOT_EDITABLE": "Ce don ne peut plus être modifié : il est peut-être déjà réservé. Annulez d'abord la réservation."
+    "DONATION_NOT_EDITABLE": "Ce don ne peut plus être modifié : il est peut-être déjà réservé. Annulez d'abord la réservation.",
+    "INVALID_IMAGE": "Cette photo n'est pas lisible. Utilisez une image JPG, PNG ou WebP de 5 Mo maximum."
   },
   "verification": {
     "title": "Vérification de votre association",

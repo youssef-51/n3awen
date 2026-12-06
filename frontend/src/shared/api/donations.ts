@@ -6,6 +6,19 @@ export async function createDonation(body: CreateDonationRequest) {
   return data;
 }
 
+export type PhotoUploadResponse = Schemas['PhotoUploadResponse'];
+
+/**
+ * Envoie la photo d'un don (US-08). Le serveur vérifie le contenu, réencode en JPEG sans EXIF et renvoie une clé
+ * à joindre à la création du don. 400 INVALID_IMAGE si le fichier n'est pas une image JPEG, PNG ou WebP lisible.
+ */
+export async function uploadDonationPhoto(file: File) {
+  const form = new FormData();
+  form.append('file', file);
+  const { data } = await http.post<PhotoUploadResponse>('/donations/photo', form);
+  return data;
+}
+
 export type DonationDetail = Schemas['DonationDetail'];
 export type DonationType = Schemas['DonationType'];
 

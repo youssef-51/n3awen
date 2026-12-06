@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import type { ChangeEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useTranslation } from 'react-i18next';
-import { createDonation } from '../../shared/api/donations';
+import { createDonation, uploadDonationPhoto } from '../../shared/api/donations';
 import { apiErrorCode } from '../../shared/api/errors';
 import { Button } from '../../shared/ui/Button';
 import { Field } from '../../shared/ui/Field';
@@ -21,10 +22,43 @@ const schema = z.object({
 type FormInput = z.input<typeof schema>;
 type FormValues = z.output<typeof schema>;
 
+const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+
 export default function PostDonationPage() {
   const { t } = useTranslation();
   const [published, setPublished] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+
+  // Aperçu local de la photo choisie ; libéré quand elle change.
+  useEffect(() => {
+    if (!photo) {
+      setPreview(null);
+      return;
+    }
+    const url = URL.createObjectURL(photo);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [photo]);
+
+  function onPhotoChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0] ?? null;
+    setPhotoError(null);
+    if (file && !PHOTO_TYPES.includes(file.type)) {
+      setPhoto(null);
+      event.target.value = '';
+      setPhotoError(t('errors.photoType'));
+    } else if (file && file.size > PHOTO_MAX_BYTES) {
+      setPhoto(null);
+      event.target.value = '';
+      setPhotoError(t('errors.photoSize'));
+    } else {
+      setPhoto(file);
+    }
+  }
   const {
     register,
     handleSubmit,
@@ -35,13 +69,17 @@ export default function PostDonationPage() {
   async function onSubmit(values: FormValues) {
     setServerError(null);
     try {
+      // La photo part d'abord : le serveur la vérifie et renvoie la clé à joindre au don.
+      const photoKey = photo ? (await uploadDonationPhoto(photo)).photoKey : undefined;
       await createDonation({
         title: values.title,
         quantity: values.quantity,
         expireAt: new Date(values.expireAt).toISOString(),
         hygieneCertified: true,
+        ...(photoKey && { photoKey }),
       });
       reset();
+      setPhoto(null);
       setPublished(true);
     } catch (error) {
       const code = apiErrorCode(error);
@@ -78,6 +116,48 @@ export default function PostDonationPage() {
         error={errors.expireAt && t(errors.expireAt.message ?? '')}
         {...register('expireAt')}
       />
+      <div className="space-y-2">
+        <label htmlFor="photo" className="block text-base font-medium">
+          {t('donation.photo')}
+        </label>
+        <input
+          id="photo"
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          capture="environment"
+          aria-describedby="photo-hint"
+          className="w-full text-base"
+          onChange={onPhotoChange}
+        />
+        <p id="photo-hint" className="text-sm text-gray-600">
+          {t('donation.photoHint')}
+        </p>
+        {photoError && (
+          <p role="alert" className="text-sm text-red-600">
+            {photoError}
+          </p>
+        )}
+        {preview && (
+          <div className="space-y-2">
+            <img
+              src={preview}
+              alt={t('donation.photoPreview')}
+              className="max-h-48 rounded-lg object-cover"
+            />
+            <button
+              type="button"
+              className="text-base text-gray-700 underline"
+              onClick={() => {
+                setPhoto(null);
+                const input = document.getElementById('photo') as HTMLInputElement | null;
+                if (input) input.value = '';
+              }}
+            >
+              {t('donation.photoRemove')}
+            </button>
+          </div>
+        )}
+      </div>
       <div className="space-y-1">
         <label className="flex items-start gap-3 text-base">
           <input type="checkbox" className="mt-1 size-6" {...register('hygieneCertified')} />
