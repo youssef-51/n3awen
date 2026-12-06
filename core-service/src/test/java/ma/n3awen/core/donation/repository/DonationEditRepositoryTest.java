@@ -80,15 +80,17 @@ class DonationEditRepositoryTest {
         try (Connection c = dataSource.getConnection();
              PreparedStatement ps = c.prepareStatement("""
                      INSERT INTO donations (id, donor_id, title, description, type, quantity, weight_kg, allergens,
-                                            location, expire_at, status)
+                                            location, expire_at, status, created_at)
                      VALUES (?, ?, 'Couscous', 'Halal', 'PLAT', 20, 10, ARRAY['GLUTEN'],
                              CAST(public.ST_SetSRID(public.ST_MakePoint(-8.0, 31.63), 4326) AS public.geography),
-                             ?, ?)
+                             ?, ?, ?)
                      """)) {
             ps.setObject(1, id);
             ps.setObject(2, DONOR);
             ps.setObject(3, expireAt.atOffset(java.time.ZoneOffset.UTC));
             ps.setString(4, status);
+            // chk_donation_expire exige expire_at > created_at : un don déjà échu doit avoir été créé avant.
+            ps.setObject(5, expireAt.minus(1, ChronoUnit.DAYS).atOffset(java.time.ZoneOffset.UTC));
             ps.executeUpdate();
         }
         return id;
