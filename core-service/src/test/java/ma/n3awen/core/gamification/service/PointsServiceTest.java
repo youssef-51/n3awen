@@ -1,0 +1,62 @@
+package ma.n3awen.core.gamification.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.mock;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.UUID;
+import ma.n3awen.core.gamification.model.PointReason;
+import ma.n3awen.core.gamification.repository.PointsRepository;
+import org.junit.jupiter.api.Test;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+class PointsServiceTest {
+
+    private static final Instant NOW = Instant.parse("2026-12-06T10:00:00Z");
+
+    private final PointsRepository repository = mock(PointsRepository.class);
+    private final PointsService service = new PointsService(repository);
+
+    private final UUID donor = UUID.randomUUID();
+    private final UUID association = UUID.randomUUID();
+    private final UUID donation = UUID.randomUUID();
+
+    @Test
+    void a_5_kg_collection_credits_50_points_to_the_donor_and_25_to_the_association() {
+        var weight = new BigDecimal("5");
+
+        var credited = service.creditCollection(donor, association, donation, weight, NOW);
+
+        assertThat(credited.donor()).isEqualTo(50);
+        assertThat(credited.association()).isEqualTo(25);
+        var at = NOW.atOffset(ZoneOffset.UTC);
+        var order = inOrder(repository);
+        order.verify(repository).credit(donor, 50, PointReason.COLLECTED_DONOR, donation, weight, at);
+        order.verify(repository).credit(association, 25, PointReason.COLLECTED_ASSOCIATION, donation, weight, at);
+        order.verifyNoMoreInteractions();
+    }
+
+    @Test
+    void the_kilos_are_recorded_even_when_the_points_round_to_zero() {
+        var weight = new BigDecimal("0.04");
+
+        var credited = service.creditCollection(donor, association, donation, weight, NOW);
+
+        assertThat(credited.donor()).isZero();
+        assertThat(credited.association()).isZero();
+        var at = NOW.atOffset(ZoneOffset.UTC);
+        org.mockito.Mockito.verify(repository).credit(donor, 0, PointReason.COLLECTED_DONOR, donation, weight, at);
+    }
+
+    @Test
+    void crediting_requires_the_transaction_of_the_collection() throws Exception {
+        var method = PointsService.class.getMethod("creditCollection", UUID.class, UUID.class, UUID.class,
+                BigDecimal.class, Instant.class);
+
+        assertThat(method.getAnnotation(Transactional.class).propagation()).isEqualTo(Propagation.MANDATORY);
+    }
+}

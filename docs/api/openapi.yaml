@@ -1154,8 +1154,8 @@ components:
       properties:
         reservationId: { type: string, format: uuid }
         weightKg: { type: number }
-        pointsDonor: { type: integer }
-        pointsAssociation: { type: integer }
+        pointsDonor: { type: integer, description: Points crédités au donateur (poids × 10, arrondi à l'entier) }
+        pointsAssociation: { type: integer, description: Points crédités à l'association (poids × 5, arrondi à l'entier) }
     DisputeRequest:
       type: object
       required: [reason]

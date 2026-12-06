@@ -1,0 +1,187 @@
+package ma.n3awen.core.gamification.repository;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.math.BigDecimal;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.UUID;
+import ma.n3awen.core.gamification.model.PointReason;
+import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.containers.wait.strategy.Wait;
+import org.testcontainers.junit.jupiter.Testcontainers;
+
+/** Points sur un vrai PostgreSQL + PostGIS (Docker requis, ignoré sinon) : historique, compteurs et garde-fou. */
+@Testcontainers(disabledWithoutDocker = true)
+class PointsRepositoryTest {
+
+    private static GenericContainer<?> postgres;
+    private static DriverManagerDataSource dataSource;
+    private static JdbcClient jdbc;
+    private static PointsRepository repository;
+
+    private static final OffsetDateTime NOW = OffsetDateTime.of(2026, 12, 6, 10, 0, 0, 0, ZoneOffset.UTC);
+
+    @BeforeAll
+    static void start() {
+        postgres = new GenericContainer<>("postgis/postgis:16-3.4")
+                .withEnv("POSTGRES_DB", "n3awen")
+                .withEnv("POSTGRES_USER", "test")
+                .withEnv("POSTGRES_PASSWORD", "test")
+                .withExposedPorts(5432)
+                .waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*\\s", 2));
+        postgres.start();
+
+        String url = "jdbc:postgresql://" + postgres.getHost() + ":" + postgres.getMappedPort(5432) + "/n3awen";
+        Flyway.configure().dataSource(url, "test", "test")
+                .schemas("core").defaultSchema("core").createSchemas(true)
+                .locations("classpath:db/migration").load().migrate();
+
+        dataSource = new DriverManagerDataSource(url + "?currentSchema=core,public", "test", "test");
+        jdbc = JdbcClient.create(dataSource);
+        repository = new PointsRepository(jdbc);
+    }
+
+    @AfterAll
+    static void stop() {
+        if (postgres != null) {
+            postgres.stop();
+        }
+    }
+
+    private static UUID insertUser(String type) throws Exception {
+        UUID id = UUID.randomUUID();
+        try (Connection c = dataSource.getConnection();
+             PreparedStatement ps = c.prepareStatement("""
+                     INSERT INTO users (id, type, status, name, email, email_verified, password_hash, location)
+                     VALUES (?, ?, 'ACTIVE', ?, ?, TRUE, 'x',
+                             CAST(public.ST_SetSRID(public.ST_MakePoint(-8.0, 31.63), 4326) AS public.geography))
+                     """)) {
+            ps.setObject(1, id);
+            ps.setString(2, type);
+            ps.setString(3, "Compte " + type);
+            ps.setString(4, id + "@test.ma");
+            ps.executeUpdate();
+        }
+        return id;
+    }
+
+    /** created_at 5 h avant l'échéance pour respecter chk_donation_expire. */
+    private static UUID insertDonation(UUID donor) throws Exception {
+        UUID id = UUID.randomUUID();
+        try (Connection c = dataSource.getConnection();
+             PreparedStatement ps = c.prepareStatement("""
+                     INSERT INTO donations (id, donor_id, title, type, quantity, weight_kg, location, expire_at, status, created_at)
+                     VALUES (?, ?, 'Don', 'PLAT', 10, 5,
+                             CAST(public.ST_SetSRID(public.ST_MakePoint(-8.0, 31.63), 4326) AS public.geography),
+                             now() + interval '2 hours', 'COLLECTED', now() - interval '5 hours')
+                     """)) {
+            ps.setObject(1, id);
+            ps.setObject(2, donor);
+            ps.executeUpdate();
+        }
+        return id;
+    }
+
+    private static int points(UUID user) {
+        return jdbc.sql("SELECT points FROM users WHERE id = ?").param(user).query((rs, i) -> rs.getInt(1)).single();
+    }
+
+    private static BigDecimal totalKg(UUID user) {
+        return jdbc.sql("SELECT total_kg FROM users WHERE id = ?").param(user)
+                .query((rs, i) -> rs.getBigDecimal(1)).single();
+    }
+
+    private static int history(UUID user, PointReason reason) {
+        return jdbc.sql("SELECT count(*) FROM point_history WHERE user_id = ? AND reason = ?")
+                .param(user).param(reason.name()).query((rs, i) -> rs.getInt(1)).single();
+    }
+
+    @Test
+    void a_credit_adds_a_history_line_and_updates_points_and_kilos() throws Exception {
+        UUID donor = insertUser("DONOR");
+        UUID donation = insertDonation(donor);
+
+        repository.credit(donor, 50, PointReason.COLLECTED_DONOR, donation, new BigDecimal("5"), NOW);
+
+        assertThat(points(donor)).isEqualTo(50);
+        assertThat(totalKg(donor)).isEqualByComparingTo("5");
+        var line = jdbc.sql("SELECT points, reason, donation_id, created_at FROM point_history WHERE user_id = ?")
+                .param(donor).query((rs, i) -> new Object[] {rs.getInt(1), rs.getString(2),
+                        rs.getObject(3, UUID.class), rs.getObject(4, OffsetDateTime.class)}).single();
+        assertThat(line[0]).isEqualTo(50);
+        assertThat(line[1]).isEqualTo("COLLECTED_DONOR");
+        assertThat(line[2]).isEqualTo(donation);
+        assertThat(((OffsetDateTime) line[3]).toInstant()).isEqualTo(NOW.toInstant());
+    }
+
+    @Test
+    void credits_add_up_over_several_collections() throws Exception {
+        UUID association = insertUser("ASSOCIATION");
+        UUID donor = insertUser("DONOR");
+
+        repository.credit(association, 25, PointReason.COLLECTED_ASSOCIATION, insertDonation(donor),
+                new BigDecimal("5"), NOW);
+        repository.credit(association, 63, PointReason.COLLECTED_ASSOCIATION, insertDonation(donor),
+                new BigDecimal("12.5"), NOW);
+
+        assertThat(points(association)).isEqualTo(88);
+        assertThat(totalKg(association)).isEqualByComparingTo("17.5");
+        assertThat(history(association, PointReason.COLLECTED_ASSOCIATION)).isEqualTo(2);
+    }
+
+    @Test
+    void the_same_collection_cannot_credit_the_same_person_twice() throws Exception {
+        UUID donor = insertUser("DONOR");
+        UUID donation = insertDonation(donor);
+        repository.credit(donor, 50, PointReason.COLLECTED_DONOR, donation, new BigDecimal("5"), NOW);
+
+        assertThatThrownBy(() -> repository.credit(donor, 50, PointReason.COLLECTED_DONOR, donation,
+                new BigDecimal("5"), NOW)).isInstanceOf(DuplicateKeyException.class);
+
+        assertThat(points(donor)).isEqualTo(50); // l'insertion refusée n'a rien modifié
+    }
+
+    @Test
+    void the_same_donation_credits_the_donor_and_the_association_separately() throws Exception {
+        UUID donor = insertUser("DONOR");
+        UUID association = insertUser("ASSOCIATION");
+        UUID donation = insertDonation(donor);
+
+        repository.credit(donor, 50, PointReason.COLLECTED_DONOR, donation, new BigDecimal("5"), NOW);
+        repository.credit(association, 25, PointReason.COLLECTED_ASSOCIATION, donation, new BigDecimal("5"), NOW);
+
+        assertThat(points(donor)).isEqualTo(50);
+        assertThat(points(association)).isEqualTo(25);
+    }
+
+    @Test
+    void penalties_are_not_limited_to_one_per_donation() throws Exception {
+        UUID association = insertUser("ASSOCIATION");
+        UUID donation = insertDonation(insertUser("DONOR"));
+
+        repository.credit(association, -10, PointReason.PENALTY, donation, BigDecimal.ZERO, NOW);
+        repository.credit(association, -10, PointReason.PENALTY, donation, BigDecimal.ZERO, NOW);
+
+        assertThat(history(association, PointReason.PENALTY)).isEqualTo(2);
+        assertThat(points(association)).isEqualTo(-20);
+    }
+
+    @Test
+    void an_unknown_user_is_refused() throws Exception {
+        UUID donation = insertDonation(insertUser("DONOR"));
+
+        assertThatThrownBy(() -> repository.credit(UUID.randomUUID(), 10, PointReason.COLLECTED_DONOR, donation,
+                BigDecimal.ONE, NOW)).isInstanceOf(RuntimeException.class);
+    }
+}

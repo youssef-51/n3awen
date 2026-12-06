@@ -545,8 +545,8 @@ export const handlers = [
     return HttpResponse.json({
       reservationId: found.id,
       weightKg: 10,
-      pointsDonor: 0,
-      pointsAssociation: 0,
+      pointsDonor: 100, // poids × 10
+      pointsAssociation: 50, // poids × 5
     });
   }),
 

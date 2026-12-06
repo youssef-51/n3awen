@@ -20,6 +20,8 @@ import java.util.Optional;
 import java.util.UUID;
 import ma.n3awen.core.donation.dto.DonationCollection;
 import ma.n3awen.core.donation.service.DonationStateService;
+import ma.n3awen.core.gamification.dto.CollectionPoints;
+import ma.n3awen.core.gamification.service.PointsService;
 import ma.n3awen.core.reservation.model.ReservationStatus;
 import ma.n3awen.core.reservation.repository.ReservationCollectRepository;
 import ma.n3awen.core.reservation.repository.ReservationCollectRepository.Target;
@@ -38,11 +40,12 @@ class ReservationCollectServiceTest {
 
     private final ReservationCollectRepository repository = mock(ReservationCollectRepository.class);
     private final DonationStateService donationState = mock(DonationStateService.class);
+    private final PointsService points = mock(PointsService.class);
     private final PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
     private final OutboxService outbox = mock(OutboxService.class);
     private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
     private final ReservationCollectService service =
-            new ReservationCollectService(repository, donationState, passwordEncoder, outbox, clock);
+            new ReservationCollectService(repository, donationState, points, passwordEncoder, outbox, clock);
 
     private final UUID donorId = UUID.randomUUID();
     private final UUID reservationId = UUID.randomUUID();
@@ -66,6 +69,11 @@ class ReservationCollectServiceTest {
         when(passwordEncoder.matches(anyString(), eq("hash"))).thenReturn(correct);
     }
 
+    private void givenPointsCredited(int donor, int association) {
+        when(points.creditCollection(eq(donorId), eq(associationId), eq(donationId), any(), eq(NOW)))
+                .thenReturn(new CollectionPoints(donor, association));
+    }
+
     private static void assertCode(Throwable e, ErrorCode expected) {
         assertThat(e).isInstanceOfSatisfying(BusinessException.class, be -> assertThat(be.code()).isEqualTo(expected));
     }
@@ -77,16 +85,19 @@ class ReservationCollectServiceTest {
         when(donationState.collect(donationId, NOW))
                 .thenReturn(Optional.of(new DonationCollection(donorId, new BigDecimal("12.50"))));
         when(repository.markCollected(reservationId, NOW)).thenReturn(true);
+        givenPointsCredited(125, 63);
 
         var response = service.collect(donorId, reservationId, "482915");
 
         assertThat(response.reservationId()).isEqualTo(reservationId);
         assertThat(response.weightKg()).isEqualByComparingTo("12.50");
-        assertThat(response.pointsDonor()).isZero(); // les points viennent avec le ticket des points
+        assertThat(response.pointsDonor()).isEqualTo(125);
+        assertThat(response.pointsAssociation()).isEqualTo(63);
+        verify(points).creditCollection(donorId, associationId, donationId, new BigDecimal("12.50"), NOW);
         ArgumentCaptor<Object> data = ArgumentCaptor.forClass(Object.class);
         verify(outbox).publish(eq(Topics.DONATION_COLLECTED), eq(donationId), data.capture());
         assertThat(data.getValue()).isEqualTo(new DonationCollected(donationId, reservationId, donorId,
-                associationId, new BigDecimal("12.50"), 0, 0));
+                associationId, new BigDecimal("12.50"), 125, 63));
     }
 
     @Test
@@ -101,7 +112,7 @@ class ReservationCollectServiceTest {
                     assertThat(e.details()).containsEntry("attemptsLeft", 3);
                 });
         verify(repository).recordFailedAttempt(reservationId, 2, null);
-        verifyNoInteractions(donationState, outbox);
+        verifyNoInteractions(donationState, outbox, points);
     }
 
     @Test
@@ -130,7 +141,7 @@ class ReservationCollectServiceTest {
                     assertThat(e.code().status().value()).isEqualTo(429);
                     assertThat(e.details()).containsEntry("lockedUntil", lockedUntil.toString());
                 });
-        verifyNoInteractions(passwordEncoder, donationState, outbox);
+        verifyNoInteractions(passwordEncoder, donationState, outbox, points);
         verify(repository, never()).recordFailedAttempt(any(), org.mockito.ArgumentMatchers.anyInt(), any());
     }
 
@@ -141,6 +152,7 @@ class ReservationCollectServiceTest {
         when(donationState.collect(donationId, NOW))
                 .thenReturn(Optional.of(new DonationCollection(donorId, BigDecimal.ONE)));
         when(repository.markCollected(reservationId, NOW)).thenReturn(true);
+        givenPointsCredited(10, 5);
 
         assertThat(service.collect(donorId, reservationId, "482915").reservationId()).isEqualTo(reservationId);
     }
@@ -151,7 +163,7 @@ class ReservationCollectServiceTest {
 
         assertThatThrownBy(() -> service.collect(donorId, reservationId, "482915"))
                 .satisfies(e -> assertCode(e, ErrorCode.RESERVATION_EXPIRED));
-        verifyNoInteractions(passwordEncoder, donationState, outbox);
+        verifyNoInteractions(passwordEncoder, donationState, outbox, points);
     }
 
     @Test
@@ -160,7 +172,7 @@ class ReservationCollectServiceTest {
 
         assertThatThrownBy(() -> service.collect(donorId, reservationId, "482915"))
                 .satisfies(e -> assertCode(e, ErrorCode.RESERVATION_NOT_ACTIVE));
-        verifyNoInteractions(passwordEncoder, donationState, outbox);
+        verifyNoInteractions(passwordEncoder, donationState, outbox, points);
     }
 
     @Test
@@ -180,7 +192,7 @@ class ReservationCollectServiceTest {
                 .satisfies(e -> assertCode(e, ErrorCode.RESERVATION_NOT_FOUND));
         assertThatThrownBy(() -> service.collect(donorId, UUID.randomUUID(), "482915"))
                 .satisfies(e -> assertCode(e, ErrorCode.RESERVATION_NOT_FOUND));
-        verifyNoInteractions(passwordEncoder, donationState, outbox);
+        verifyNoInteractions(passwordEncoder, donationState, outbox, points);
     }
 
     @Test
@@ -192,6 +204,21 @@ class ReservationCollectServiceTest {
         assertThatThrownBy(() -> service.collect(donorId, reservationId, "482915"))
                 .satisfies(e -> assertCode(e, ErrorCode.RESERVATION_NOT_ACTIVE));
         verify(repository, never()).markCollected(any(), any());
+        verifyNoInteractions(outbox, points);
+    }
+
+    @Test
+    void if_crediting_the_points_fails_nothing_is_published() {
+        givenReservation(activeTarget());
+        givenCodeIs(true);
+        when(donationState.collect(donationId, NOW))
+                .thenReturn(Optional.of(new DonationCollection(donorId, new BigDecimal("5"))));
+        when(repository.markCollected(reservationId, NOW)).thenReturn(true);
+        when(points.creditCollection(any(), any(), any(), any(), any()))
+                .thenThrow(new IllegalStateException("points impossibles"));
+
+        assertThatThrownBy(() -> service.collect(donorId, reservationId, "482915"))
+                .isInstanceOf(IllegalStateException.class); // l'exception annule la transaction : rien n'est collecté
         verifyNoInteractions(outbox);
     }
 }
