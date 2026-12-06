@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import ma.n3awen.core.gamification.service.PointsService;
 import ma.n3awen.core.donation.service.DonationStateService;
 import ma.n3awen.core.reservation.dto.CollectResponse;
 import ma.n3awen.core.reservation.model.ReservationStatus;
@@ -22,7 +23,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * US-18 (N3W-26) : le donateur saisit le code à 6 chiffres que l'association lui dicte.
- * Réservation COLLECTED, don COLLECTED et événement donation.collected (outbox) dans une seule transaction.
+ * Réservation COLLECTED, don COLLECTED, points crédités (US-25) et événement donation.collected (outbox)
+ * dans une seule transaction.
  */
 @Service
 @RequiredArgsConstructor
@@ -34,6 +36,7 @@ public class ReservationCollectService {
 
     private final ReservationCollectRepository repository;
     private final DonationStateService donationState;
+    private final PointsService points;
     private final PasswordEncoder passwordEncoder;
     private final OutboxService outbox;
     private final Clock clock;
@@ -79,13 +82,13 @@ public class ReservationCollectService {
             throw new IllegalStateException("Réservation " + reservation.id() + " modifiée pendant la collecte");
         }
 
-        // Les points seront calculés par le ticket des points ; ils valent 0 d'ici là.
-        int pointsDonor = 0;
-        int pointsAssociation = 0;
+        // Points dans la même transaction : si l'un des deux échoue, rien n'est collecté.
+        var credited = points.creditCollection(collected.donorId(), reservation.associationId(),
+                reservation.donationId(), collected.weightKg(), now);
         outbox.publish(Topics.DONATION_COLLECTED, reservation.donationId(),
                 new DonationCollected(reservation.donationId(), reservation.id(), collected.donorId(),
-                        reservation.associationId(), collected.weightKg(), pointsDonor, pointsAssociation));
-        return new CollectResponse(reservation.id(), collected.weightKg(), pointsDonor, pointsAssociation);
+                        reservation.associationId(), collected.weightKg(), credited.donor(), credited.association()));
+        return new CollectResponse(reservation.id(), collected.weightKg(), credited.donor(), credited.association());
     }
 
     /** Enregistre le code faux ; au 5e de suite, bloque 5 minutes et repart de zéro pour la fois suivante. */

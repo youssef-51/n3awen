@@ -17,6 +17,8 @@ import ma.n3awen.core.donation.model.DonationStatus;
 import ma.n3awen.core.donation.repository.DonationStateRepository;
 import ma.n3awen.core.donation.repository.MyDonationsRepository;
 import ma.n3awen.core.donation.service.DonationStateService;
+import ma.n3awen.core.gamification.repository.PointsRepository;
+import ma.n3awen.core.gamification.service.PointsService;
 import ma.n3awen.core.reservation.repository.ReservationCollectRepository;
 import ma.n3awen.core.reservation.repository.ReservationRepository;
 import ma.n3awen.core.shared.config.N3awenProperties;
@@ -80,8 +82,8 @@ class ReservationCollectIntegrationTest {
         outbox = mock(OutboxService.class);
         reservationService = new ReservationService(mock(UserService.class), donationState,
                 new ReservationRepository(jdbc), outbox, encoder, properties, clock);
-        collectService = new ReservationCollectService(new ReservationCollectRepository(jdbc), donationState, encoder,
-                outbox, clock);
+        collectService = new ReservationCollectService(new ReservationCollectRepository(jdbc), donationState,
+                new PointsService(new PointsRepository(jdbc)), encoder, outbox, clock);
         myDonations = new MyDonationsRepository(jdbc);
     }
 
@@ -148,6 +150,20 @@ class ReservationCollectIntegrationTest {
                 .query((rs, i) -> rs.getString(1)).single();
     }
 
+    private static int pointsOf(UUID user) {
+        return jdbc.sql("SELECT points FROM users WHERE id = ?").param(user).query((rs, i) -> rs.getInt(1)).single();
+    }
+
+    private static java.math.BigDecimal totalKgOf(UUID user) {
+        return jdbc.sql("SELECT total_kg FROM users WHERE id = ?").param(user)
+                .query((rs, i) -> rs.getBigDecimal(1)).single();
+    }
+
+    private static int historyRows(UUID user) {
+        return jdbc.sql("SELECT count(*) FROM point_history WHERE user_id = ?").param(user)
+                .query((rs, i) -> rs.getInt(1)).single();
+    }
+
     private static int failedAttempts(UUID reservation) {
         return jdbc.sql("SELECT failed_attempts FROM reservations WHERE id = ?").param(reservation)
                 .query((rs, i) -> rs.getInt(1)).single();
@@ -173,6 +189,40 @@ class ReservationCollectIntegrationTest {
         assertThat(donationStatus(s.donation())).isEqualTo("COLLECTED");
         verify(outbox).publish(eq(Topics.DONATION_COLLECTED), eq(s.donation()), any());
         assertRefused(s.donor(), s.reservation(), s.code(), ErrorCode.RESERVATION_NOT_ACTIVE); // un code ne sert qu'une fois
+    }
+
+    @Test
+    void the_collection_credits_the_points_and_kilos_once_with_their_history() throws Exception {
+        var s = reserve(); // le don pèse 12,5 kg : 125 points au donateur, 62,5 arrondis à 63 pour l'association
+
+        var response = collectService.collect(s.donor(), s.reservation(), s.code());
+
+        assertThat(response.pointsDonor()).isEqualTo(125);
+        assertThat(response.pointsAssociation()).isEqualTo(63);
+        assertThat(pointsOf(s.donor())).isEqualTo(125);
+        assertThat(pointsOf(s.association())).isEqualTo(63);
+        assertThat(totalKgOf(s.donor())).isEqualByComparingTo("12.50");
+        assertThat(totalKgOf(s.association())).isEqualByComparingTo("12.50");
+        assertThat(historyRows(s.donor())).isEqualTo(1);
+        assertThat(historyRows(s.association())).isEqualTo(1);
+        // Un second essai avec le même code est refusé et ne crédite rien de plus.
+        assertRefused(s.donor(), s.reservation(), s.code(), ErrorCode.RESERVATION_NOT_ACTIVE);
+        assertThat(pointsOf(s.donor())).isEqualTo(125);
+        assertThat(historyRows(s.donor())).isEqualTo(1);
+    }
+
+    @Test
+    void a_wrong_code_or_an_expired_reservation_credits_nothing() throws Exception {
+        var wrong = reserve();
+        assertRefused(wrong.donor(), wrong.reservation(), wrongCodeFor(wrong.code()), ErrorCode.INVALID_PICKUP_CODE);
+        var expired = reserve();
+        clock.advance(Duration.ofMinutes(16));
+        assertRefused(expired.donor(), expired.reservation(), expired.code(), ErrorCode.RESERVATION_EXPIRED);
+
+        for (UUID user : new UUID[] {wrong.donor(), wrong.association(), expired.donor(), expired.association()}) {
+            assertThat(pointsOf(user)).isZero();
+            assertThat(historyRows(user)).isZero();
+        }
     }
 
     @Test

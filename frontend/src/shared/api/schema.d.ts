@@ -2133,7 +2133,9 @@ export interface components {
             /** Format: uuid */
             reservationId?: string;
             weightKg?: number;
+            /** @description Points crédités au donateur (poids × 10 */
             pointsDonor?: number;
+            /** @description Points crédités à l'association (poids × 5 */
             pointsAssociation?: number;
         };
         DisputeRequest: {
