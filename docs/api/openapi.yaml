@@ -531,7 +531,12 @@ paths:
     get:
       tags: [me]
       summary: Mes statistiques d'impact (US-27)
-      x-status: 'planned (N3W-40)'
+      x-status: 'implemented (N3W-40)'
+      description: |
+        Rôles DONOR et ASSOCIATION (403 pour un admin). Les kilos viennent des réservations **collectées** (côté don pour
+        un donateur, côté réservation pour une association) ; repas et CO2 sont calculés avec `n3awen.impact.*`
+        (1 kg = 2 repas = 2,5 kg de CO2). `monthlyKg` : les 6 derniers mois, mois vides à 0. `points` et `badges`
+        viennent du compte (alimentés par N3W-34) ; `noShowCount` : non-collectes de l'association sur la fenêtre de pénalité.
       responses:
         '200':
           description: Statistiques personnelles
@@ -539,6 +544,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/MyStats' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
 
   /leaderboard:
     get:
@@ -755,7 +761,11 @@ paths:
     get:
       tags: [admin]
       summary: Statistiques globales de la plateforme (US-27)
-      x-status: 'planned (N3W-50)'
+      x-status: 'implemented (N3W-40)'
+      description: |
+        Rôle ADMIN. Période `from`–`to` (jours inclus, UTC) ; défaut : les 30 derniers jours ; 366 jours maximum, sinon 400.
+        `collectionRate` = réservations collectées / (collectées + libérées faute de collecte), null s'il n'y en a aucune ;
+        cible du CDC : plus de 0,7.
       parameters:
         - { name: from, in: query, schema: { type: string, format: date } }
         - { name: to, in: query, schema: { type: string, format: date } }
@@ -771,7 +781,8 @@ paths:
     get:
       tags: [public]
       summary: Compteurs d'impact de la page d'accueil
-      x-status: 'planned (N3W-62)'
+      x-status: 'implemented (N3W-40)'
+      description: Totaux cumulés depuis le début (kg, repas, CO2, collectes), sans donnée personnelle. Cache public d'une minute.
       security: []
       responses:
         '200':
@@ -1141,9 +1152,10 @@ components:
       properties:
         points: { type: integer }
         totalKg: { type: number }
-        donationsCount: { type: integer }
+        donationsCount: { type: integer, description: 'Dons collectés (donateur) ou collectes effectuées (association)' }
         mealsEstimate: { type: integer }
         co2SavedKg: { type: number }
+        noShowCount: { type: integer, description: 'Non-collectes sur la fenêtre de pénalité (association ; 0 pour un donateur)' }
         badges:
           type: array
           items: { type: string }
@@ -1251,12 +1263,18 @@ components:
     AdminStats:
       type: object
       properties:
-        donationsCount: { type: integer }
-        collectedCount: { type: integer }
-        totalKg: { type: number }
-        activeUsers: { type: integer }
-        collectionRate: { type: number, description: Part des dons collectés (0 à 1) }
-        averageReservationToCollectMinutes: { type: number }
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        donationsCount: { type: integer, description: Dons publiés pendant la période }
+        collectedCount: { type: integer, description: Collectes confirmées pendant la période }
+        totalKg: { type: number, description: Kilos collectés pendant la période }
+        mealsEstimate: { type: integer }
+        co2SavedKg: { type: number }
+        activeUsers: { type: integer, description: Donateurs ayant publié et associations ayant réservé }
+        collectionRate: { type: number, nullable: true, description: 'Part des réservations terminées qui ont été collectées (0 à 1) ; cible > 0,7' }
+        averageReservationToCollectMinutes: { type: number, nullable: true }
+        pendingAssociations: { type: integer, description: Associations en attente de validation }
+        openReports: { type: integer, description: Signalements ouverts }
         perDay:
           type: array
           items:
@@ -1265,6 +1283,14 @@ components:
               date: { type: string, format: date }
               donations: { type: integer }
               kg: { type: number }
+        topDonors:
+          type: array
+          items:
+            type: object
+            properties:
+              name: { type: string }
+              kg: { type: number }
+              donationsCount: { type: integer }
 
     PublicImpact:
       type: object

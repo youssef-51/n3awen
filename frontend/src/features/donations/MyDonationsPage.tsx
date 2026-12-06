@@ -186,6 +186,7 @@ export default function MyDonationsPage() {
                       setNotice(null);
                       setCollected(result);
                       void queryClient.invalidateQueries({ queryKey: ['my-donations'] });
+                      void queryClient.invalidateQueries({ queryKey: ['my-stats'] });
                     }}
                   />
                 </>

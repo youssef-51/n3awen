@@ -1063,6 +1063,7 @@ export interface paths {
                     };
                 };
                 401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
             };
         };
         put?: never;
@@ -1080,7 +1081,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Mes statistiques d'impact (US-27) */
+        /**
+         * Mes statistiques d'impact (US-27)
+         * @description Rôles DONOR et ASSOCIATION (403 pour un admin). Les kilos viennent des réservations **collectées** (côté don pour
+         *     un donateur, côté réservation pour une association) ; repas et CO2 sont calculés avec `n3awen.impact.*`
+         *     (1 kg = 2 repas = 2,5 kg de CO2). `monthlyKg` : les 6 derniers mois, mois vides à 0. `points` et `badges`
+         *     viennent du compte (alimentés par N3W-34) ; `noShowCount` : non-collectes de l'association sur la fenêtre de pénalité.
+         */
         get: {
             parameters: {
                 query?: never;
@@ -1658,7 +1665,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Statistiques globales de la plateforme (US-27) */
+        /**
+         * Statistiques globales de la plateforme (US-27)
+         * @description Rôle ADMIN. Période `from`–`to` (jours inclus, UTC) ; défaut : les 30 derniers jours ; 366 jours maximum, sinon 400.
+         *     `collectionRate` = réservations collectées / (collectées + libérées faute de collecte), null s'il n'y en a aucune ;
+         *     cible du CDC : plus de 0,7.
+         */
         get: {
             parameters: {
                 query?: {
@@ -1698,7 +1710,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Compteurs d'impact de la page d'accueil */
+        /**
+         * Compteurs d'impact de la page d'accueil
+         * @description Totaux cumulés depuis le début (kg, repas, CO2, collectes), sans donnée personnelle. Cache public d'une minute.
+         */
         get: {
             parameters: {
                 query?: never;
@@ -2081,9 +2096,12 @@ export interface components {
         MyStats: {
             points?: number;
             totalKg?: number;
+            /** @description Dons collectés (donateur) ou collectes effectuées (association) */
             donationsCount?: number;
             mealsEstimate?: number;
             co2SavedKg?: number;
+            /** @description Non-collectes sur la fenêtre de pénalité (association ; 0 pour un donateur) */
+            noShowCount?: number;
             badges?: string[];
             monthlyKg?: {
                 /** @example 2026-12 */
@@ -2184,18 +2202,37 @@ export interface components {
             reason?: string;
         };
         AdminStats: {
+            /** Format: date */
+            from?: string;
+            /** Format: date */
+            to?: string;
+            /** @description Dons publiés pendant la période */
             donationsCount?: number;
+            /** @description Collectes confirmées pendant la période */
             collectedCount?: number;
+            /** @description Kilos collectés pendant la période */
             totalKg?: number;
+            mealsEstimate?: number;
+            co2SavedKg?: number;
+            /** @description Donateurs ayant publié et associations ayant réservé */
             activeUsers?: number;
-            /** @description Part des dons collectés (0 à 1) */
-            collectionRate?: number;
-            averageReservationToCollectMinutes?: number;
+            /** @description Part des réservations terminées qui ont été collectées (0 à 1) ; cible > 0,7 */
+            collectionRate?: number | null;
+            averageReservationToCollectMinutes?: number | null;
+            /** @description Associations en attente de validation */
+            pendingAssociations?: number;
+            /** @description Signalements ouverts */
+            openReports?: number;
             perDay?: {
                 /** Format: date */
                 date?: string;
                 donations?: number;
                 kg?: number;
+            }[];
+            topDonors?: {
+                name?: string;
+                kg?: number;
+                donationsCount?: number;
             }[];
         };
         PublicImpact: {

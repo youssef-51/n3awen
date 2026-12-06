@@ -5,6 +5,7 @@ import LoginPage from '../features/auth/LoginPage';
 import RegisterPage from '../features/auth/RegisterPage';
 import VerificationPage from '../features/association/VerificationPage';
 import AssociationsToValidatePage from '../features/admin/AssociationsToValidatePage';
+import DashboardPage from '../features/dashboard/DashboardPage';
 import DonationDetailPage from '../features/donations/DonationDetailPage';
 import MyDonationsPage from '../features/donations/MyDonationsPage';
 import DonationMapPage from '../features/donations/DonationMapPage';
@@ -51,6 +52,11 @@ export default function App() {
         {role === 'DONOR' && (
           <Link to="/me/donations" className="text-sm font-medium text-brand">
             {t('myDonations.title')}
+          </Link>
+        )}
+        {role && (
+          <Link to="/dashboard" className="text-sm font-medium text-brand">
+            {t('dashboard.nav')}
           </Link>
         )}
         <button onClick={() => setLanguage(next)} className="text-sm text-gray-600">
@@ -111,7 +117,7 @@ export default function App() {
               </RequireRole>
             }
           />
-          <Route path="/dashboard" element={<Placeholder name="Tableau de bord" />} />
+          <Route path="/dashboard" element={<DashboardPage />} />
           <Route
             path="/admin/associations"
             element={
