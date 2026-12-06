@@ -78,3 +78,36 @@ describe('DonationMapPage', () => {
     );
   });
 });
+
+describe('DonationMapPage : position du navigateur et consentement (loi 09-08)', () => {
+  it('sans consentement, propose d’ouvrir le profil au lieu du bouton « Me localiser »', async () => {
+    renderPage();
+
+    expect(
+      await screen.findByText(/autorisez la géolocalisation dans votre profil/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ouvrir mon profil' })).toHaveAttribute(
+      'href',
+      '/profile',
+    );
+    expect(screen.queryByRole('button', { name: 'Me localiser' })).not.toBeInTheDocument();
+  });
+
+  it('avec le consentement, le bouton « Me localiser » est disponible', async () => {
+    server.use(
+      http.get('/api/users/me', () =>
+        HttpResponse.json({
+          id: 'u',
+          type: 'ASSOCIATION',
+          name: 'A',
+          email: 'a@x.ma',
+          geolocationConsent: true,
+        }),
+      ),
+    );
+    renderPage();
+
+    expect(await screen.findByRole('button', { name: 'Me localiser' })).toBeInTheDocument();
+    expect(screen.queryByText(/autorisez la géolocalisation/)).not.toBeInTheDocument();
+  });
+});

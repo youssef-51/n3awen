@@ -3,6 +3,7 @@ import { CircleMarker, MapContainer, Popup, TileLayer, useMap } from 'react-leaf
 import { isAxiosError } from 'axios';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
+import { getProfile } from '../../shared/api/profile';
 import { useTranslation } from 'react-i18next';
 import {
   searchDonations,
@@ -32,6 +33,10 @@ export default function DonationMapPage() {
   const [radiusKm, setRadiusKm] = useState(5);
   const [type, setType] = useState<DonationType | ''>('');
   const [urgent, setUrgent] = useState(false);
+
+  // La position du navigateur ne sert qu'avec le consentement donné dans le profil (loi 09-08).
+  const { data: profile } = useQuery({ queryKey: ['profile'], queryFn: getProfile });
+  const canLocate = profile?.geolocationConsent === true;
 
   const { data, error } = useQuery({
     queryKey: ['donations', center, radiusKm, type, urgent],
@@ -115,10 +120,21 @@ export default function DonationMapPage() {
         {t('map.urgentOnly')}
       </label>
       <div>
-        <Button variant="outline" onClick={locate}>
-          {t('map.locate')}
-        </Button>
-        <p className="mt-1 text-sm text-gray-600">{t('map.locateHelp')}</p>
+        {canLocate ? (
+          <>
+            <Button variant="outline" onClick={locate}>
+              {t('map.locate')}
+            </Button>
+            <p className="mt-1 text-sm text-gray-600">{t('map.locateHelp')}</p>
+          </>
+        ) : (
+          <p className="text-sm text-gray-600">
+            {t('map.locateConsentNeeded')}{' '}
+            <Link to="/profile" className="text-brand underline">
+              {t('map.goProfile')}
+            </Link>
+          </p>
+        )}
       </div>
 
       <MapContainer center={center} zoom={13} className="h-72 w-full rounded-lg">

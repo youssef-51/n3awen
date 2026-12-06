@@ -123,7 +123,11 @@ paths:
     get:
       tags: [users]
       summary: Mon profil (US-04)
-      x-status: 'planned (N3W-15)'
+      x-status: 'implemented (N3W-15)'
+      description: |
+        Tous les rôles. Contient les points, les badges, la photo et l'état du consentement de géolocalisation.
+        Le téléphone d'un autre utilisateur n'apparaît jamais ici : il n'est montré qu'à l'association qui a réservé
+        un don, dans le détail de ce don.
       responses:
         '200':
           description: Profil
@@ -134,7 +138,12 @@ paths:
     patch:
       tags: [users]
       summary: Modifier mon profil (US-04)
-      x-status: 'planned (N3W-15)'
+      x-status: 'implemented (N3W-15)'
+      description: |
+        Champ absent = inchangé. L'email et le type de compte ne se modifient pas. `locale` : fr, ar ou en.
+        `photoKey` vient de `POST /users/me/photo` (refusée si elle n'est pas à vous) ; `removePhoto: true` retire la photo.
+        `geolocationConsent` : true enregistre le consentement (date du premier consentement conservée), false le retire ;
+        ce consentement est distinct des CGU (loi 09-08) et conditionne l'usage de la position du navigateur.
       requestBody:
         required: true
         content:
@@ -156,6 +165,35 @@ paths:
         '204': { description: Compte supprimé }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '409': { $ref: '#/components/responses/Conflict' }
+  /users/me/photo:
+    post:
+      tags: [users]
+      summary: Envoyer ma photo de profil (US-04)
+      x-status: 'implemented (N3W-15)'
+      description: |
+        Mêmes règles que la photo d'un don (`POST /donations/photo`) : JPEG, PNG ou WebP de 5 Mo maximum, reconnu par son
+        contenu, réencodé en JPEG sans EXIF. Renvoie la clé à joindre à `PATCH /users/me` (`photoKey`).
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '201':
+          description: Photo enregistrée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PhotoUploadResponse' }
+        '400':
+          description: Fichier vide, trop gros, d'un autre format ou illisible (`INVALID_IMAGE`)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
   /associations/me/verification:
     get:
       tags: [users]
@@ -947,9 +985,11 @@ components:
         latitude: { type: number, format: double }
         longitude: { type: number, format: double }
         points: { type: integer }
-        totalKg: { type: number }
         blockedUntil: { type: string, format: date-time, nullable: true }
         locale: { type: string }
+        photoUrl: { type: string, nullable: true, description: URL relative de la photo de profil }
+        geolocationConsent: { type: boolean, description: Consentement à la géolocalisation du navigateur }
+        geolocationConsentAt: { type: string, format: date-time, nullable: true }
         badges:
           type: array
           items: { type: string, example: HERO }
@@ -959,11 +999,12 @@ components:
       properties:
         name: { type: string, maxLength: 150 }
         phone: { type: string }
-        quartier: { type: string }
-        address: { type: string }
-        latitude: { type: number, format: double }
-        longitude: { type: number, format: double }
+        quartier: { type: string, maxLength: 100 }
+        address: { type: string, maxLength: 255 }
         locale: { type: string, enum: [fr, ar, en] }
+        photoKey: { type: string, maxLength: 255 }
+        removePhoto: { type: boolean }
+        geolocationConsent: { type: boolean }
     DossierForm:
       type: object
       required: [legalName, registrationNumber, registrationDate, managerName, managerPhone, distributionAddress]

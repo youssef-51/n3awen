@@ -90,12 +90,36 @@ const initialBread = () => ({
 });
 let bread = initialBread();
 
+/** Profil simulé (US-04). Le consentement de géolocalisation est donné par l'utilisateur, jamais par défaut. */
+const initialProfile = () => ({
+  id: '00000000-0000-0000-0000-000000000001',
+  type: 'DONOR',
+  status: 'ACTIVE',
+  name: 'Restaurant Al Baraka',
+  email: 'baraka@demo.ma',
+  phone: '+212611111111' as string | null,
+  quartier: 'Guéliz' as string | null,
+  address: '12 rue de Yougoslavie' as string | null,
+  latitude: 31.63,
+  longitude: -8.0,
+  points: 120,
+  blockedUntil: null,
+  locale: 'fr',
+  photoUrl: null as string | null,
+  geolocationConsent: false,
+  geolocationConsentAt: null as string | null,
+  badges: ['HERO'],
+  verificationStatus: null,
+});
+let profile = initialProfile();
+
 /** Remet les données simulées à l'état initial (utilisé entre deux tests). */
 export function resetMockData() {
   toValidate = initialToValidate();
   reservations = initialReservations();
   collect = initialCollect();
   bread = initialBread();
+  profile = initialProfile();
 }
 
 /** Dons proches simulés (carte des dons). */
@@ -301,6 +325,44 @@ export const handlers = [
   }),
 
   /** « Mes dons » du donateur : le don 1001 est réservé (réservation 2001) tant que la collecte n'est pas confirmée. */
+  http.get('/api/users/me', () => HttpResponse.json(profile)),
+
+  /** Champ absent = inchangé ; chaîne vide = effacer. Même règle que le serveur. */
+  http.patch('/api/users/me', async ({ request }) => {
+    const body = (await request.json()) as Record<string, unknown>;
+    const text = (value: unknown, current: string | null) =>
+      typeof value === 'string' ? value.trim() || null : current;
+    profile = {
+      ...profile,
+      name: typeof body.name === 'string' && body.name.trim() ? body.name.trim() : profile.name,
+      phone: text(body.phone, profile.phone),
+      quartier: text(body.quartier, profile.quartier),
+      address: text(body.address, profile.address),
+      locale: typeof body.locale === 'string' ? body.locale : profile.locale,
+      photoUrl: body.removePhoto
+        ? null
+        : typeof body.photoKey === 'string'
+          ? `/api/${body.photoKey}`
+          : profile.photoUrl,
+      ...(typeof body.geolocationConsent === 'boolean' && {
+        geolocationConsent: body.geolocationConsent,
+        geolocationConsentAt: body.geolocationConsent
+          ? (profile.geolocationConsentAt ?? new Date().toISOString())
+          : null,
+      }),
+    };
+    return HttpResponse.json(profile);
+  }),
+
+  http.post('/api/users/me/photo', async ({ request }) => {
+    const file = (await request.formData()).get('file');
+    if (!(file instanceof File) || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      return error(400, 'INVALID_IMAGE', 'Format non pris en charge', '/api/users/me/photo');
+    }
+    const key = `photos/${profile.id}/${crypto.randomUUID()}.jpg`;
+    return HttpResponse.json({ photoKey: key, photoUrl: `/api/${key}` }, { status: 201 });
+  }),
+
   /**
    * Impact simulé (US-27). Base : 12 kg déjà sauvés ; la collecte simulée du don 1001 (5 kg) s'y ajoute en direct,
    * comme dans le scénario de démo : +5 kg, +10 repas, +12,5 kg de CO2.

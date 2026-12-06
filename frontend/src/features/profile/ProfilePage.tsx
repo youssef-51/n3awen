@@ -1,0 +1,304 @@
+import { useEffect, useState } from 'react';
+import type { ChangeEvent } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Navigate } from 'react-router-dom';
+import { z } from 'zod';
+import { useTranslation } from 'react-i18next';
+import { apiErrorCode } from '../../shared/api/errors';
+import {
+  getProfile,
+  updateProfile,
+  uploadProfilePhoto,
+  type UpdateProfileRequest,
+  type UserProfile,
+} from '../../shared/api/profile';
+import { useSession } from '../../shared/auth/session';
+import { setLanguage } from '../../shared/i18n/i18n';
+import { Button } from '../../shared/ui/Button';
+import { Field } from '../../shared/ui/Field';
+
+const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+
+const schema = z.object({
+  name: z.string().trim().min(1, 'errors.required').max(150),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^(\+?[0-9 ]{8,20})?$/, 'errors.phone'),
+  quartier: z.string().trim().max(100),
+  address: z.string().trim().max(255),
+  locale: z.enum(['fr', 'ar']),
+  geolocationConsent: z.boolean(),
+});
+type FormValues = z.infer<typeof schema>;
+
+function toForm(profile: UserProfile): FormValues {
+  return {
+    name: profile.name ?? '',
+    phone: profile.phone ?? '',
+    quartier: profile.quartier ?? '',
+    address: profile.address ?? '',
+    locale: profile.locale === 'ar' ? 'ar' : 'fr',
+    geolocationConsent: profile.geolocationConsent ?? false,
+  };
+}
+
+function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join('');
+}
+
+/** « Mon profil » (US-04) : informations modifiables (pas l'email ni le type), photo, points, badges, langue, consentement. */
+export default function ProfilePage() {
+  const { t } = useTranslation();
+  const role = useSession((s) => s.role);
+  const queryClient = useQueryClient();
+  const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const {
+    data: profile,
+    isLoading,
+    isError,
+  } = useQuery({ queryKey: ['profile'], queryFn: getProfile, enabled: Boolean(role) });
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<FormValues>({ resolver: zodResolver(schema) });
+
+  useEffect(() => {
+    if (profile) reset(toForm(profile));
+  }, [profile, reset]);
+
+  const message = (e: unknown) => {
+    const code = apiErrorCode(e);
+    return (code && t(`apiErrors.${code}`, { defaultValue: '' })) || t('apiErrors.UNKNOWN');
+  };
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ['profile'] });
+
+  const save = useMutation({
+    mutationFn: (body: UpdateProfileRequest) => updateProfile(body),
+    onSuccess: (updated) => {
+      setError(null);
+      setNotice(t('profile.saved'));
+      // La langue choisie s'applique tout de suite, avec le sens d'écriture.
+      if (updated.locale === 'fr' || updated.locale === 'ar') setLanguage(updated.locale);
+      void refresh();
+    },
+    onError: (e) => {
+      setNotice(null);
+      setError(message(e));
+    },
+  });
+
+  const photo = useMutation({
+    mutationFn: async (file: File) => {
+      const { photoKey } = await uploadProfilePhoto(file);
+      return updateProfile({ photoKey });
+    },
+    onSuccess: () => {
+      setError(null);
+      setNotice(t('profile.photoSaved'));
+      void refresh();
+    },
+    onError: (e) => {
+      setNotice(null);
+      setError(message(e));
+    },
+  });
+
+  const removePhoto = useMutation({
+    mutationFn: () => updateProfile({ removePhoto: true }),
+    onSuccess: () => {
+      setError(null);
+      setNotice(t('profile.photoRemoved'));
+      void refresh();
+    },
+    onError: (e) => setError(message(e)),
+  });
+
+  function onPhotoChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (!PHOTO_TYPES.includes(file.type)) {
+      setNotice(null);
+      setError(t('errors.photoType'));
+    } else if (file.size > PHOTO_MAX_BYTES) {
+      setNotice(null);
+      setError(t('errors.photoSize'));
+    } else {
+      setError(null);
+      photo.mutate(file);
+    }
+  }
+
+  if (!role) return <Navigate to="/login" replace />;
+  if (isLoading) return null;
+  if (isError || !profile) {
+    return (
+      <p role="alert" className="p-6 text-center text-red-600">
+        {t('profile.loadError')}
+      </p>
+    );
+  }
+
+  return (
+    <section className="mx-auto max-w-md space-y-6 p-6">
+      <h1 className="text-2xl font-bold">{t('profile.title')}</h1>
+
+      <div className="flex items-center gap-4">
+        {profile.photoUrl ? (
+          <img
+            src={profile.photoUrl}
+            alt={t('profile.photoAlt')}
+            className="h-20 w-20 rounded-full object-cover"
+          />
+        ) : (
+          <div
+            aria-hidden="true"
+            className="flex h-20 w-20 items-center justify-center rounded-full bg-green-50 text-2xl font-bold text-brand-dark"
+          >
+            {initials(profile.name ?? '')}
+          </div>
+        )}
+        <div className="space-y-2">
+          <label htmlFor="profile-photo" className="block text-base font-medium">
+            {t('profile.photoChange')}
+          </label>
+          <input
+            id="profile-photo"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={onPhotoChange}
+            disabled={photo.isPending}
+            className="w-full text-base"
+          />
+          {profile.photoUrl && (
+            <button
+              type="button"
+              className="text-base text-gray-700 underline"
+              onClick={() => removePhoto.mutate()}
+              disabled={removePhoto.isPending}
+            >
+              {t('profile.photoRemove')}
+            </button>
+          )}
+          <p className="text-sm text-gray-600">{t('donation.photoHint')}</p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <div className="rounded-xl border border-gray-200 p-3">
+          <p className="text-2xl font-bold text-brand-dark">{profile.points ?? 0}</p>
+          <p className="text-base text-gray-700">{t('dashboard.points')}</p>
+        </div>
+        <div className="rounded-xl border border-gray-200 p-3">
+          <p className="text-base font-semibold">{t('dashboard.badges')}</p>
+          {(profile.badges ?? []).length === 0 ? (
+            <p className="text-sm text-gray-600">{t('profile.noBadges')}</p>
+          ) : (
+            <ul className="mt-1 flex flex-wrap gap-1">
+              {(profile.badges ?? []).map((code) => (
+                <li
+                  key={code}
+                  className="rounded-full bg-green-50 px-2 py-0.5 text-sm text-brand-dark"
+                >
+                  {t(`dashboard.badge.${code}`, { defaultValue: code })}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+
+      <dl className="space-y-1 rounded-xl bg-gray-50 p-3 text-base">
+        <div className="flex justify-between gap-3">
+          <dt className="text-gray-600">{t('profile.email')}</dt>
+          <dd>{profile.email}</dd>
+        </div>
+        <div className="flex justify-between gap-3">
+          <dt className="text-gray-600">{t('profile.accountType')}</dt>
+          <dd>{t(`profile.types.${profile.type}`)}</dd>
+        </div>
+        <p className="pt-1 text-sm text-gray-500">{t('profile.fixedHint')}</p>
+      </dl>
+
+      <form
+        className="space-y-4"
+        noValidate
+        onSubmit={handleSubmit((values) => {
+          setNotice(null);
+          // Un champ vidé part en chaîne vide : le serveur l'efface.
+          save.mutate({
+            name: values.name,
+            phone: values.phone,
+            quartier: values.quartier,
+            address: values.address,
+            locale: values.locale,
+            geolocationConsent: values.geolocationConsent,
+          });
+        })}
+      >
+        <Field
+          label={t('profile.name')}
+          error={errors.name && t(errors.name.message ?? '')}
+          {...register('name')}
+        />
+        <Field
+          label={t('profile.phone')}
+          type="tel"
+          inputMode="tel"
+          error={errors.phone && t(errors.phone.message ?? '')}
+          {...register('phone')}
+        />
+        <Field label={t('profile.quartier')} {...register('quartier')} />
+        <Field label={t('profile.address')} {...register('address')} />
+
+        <fieldset className="space-y-2">
+          <legend className="text-base font-medium">{t('profile.language')}</legend>
+          <label className="flex items-center gap-3 text-base">
+            <input type="radio" value="fr" {...register('locale')} />
+            Français
+          </label>
+          <label className="flex items-center gap-3 text-base">
+            <input type="radio" value="ar" {...register('locale')} />
+            العربية
+          </label>
+        </fieldset>
+
+        <div className="space-y-1">
+          <label className="flex items-start gap-3 text-base">
+            <input type="checkbox" className="mt-1 h-5 w-5" {...register('geolocationConsent')} />
+            <span>{t('profile.geoConsent')}</span>
+          </label>
+          <p className="text-sm text-gray-600">{t('profile.geoConsentHelp')}</p>
+        </div>
+
+        {error && (
+          <p role="alert" className="text-base text-red-600">
+            {error}
+          </p>
+        )}
+        {notice && (
+          <p role="status" className="text-base font-semibold text-green-800">
+            {notice}
+          </p>
+        )}
+        <Button type="submit" disabled={save.isPending}>
+          {save.isPending ? t('profile.saving') : t('profile.save')}
+        </Button>
+      </form>
+    </section>
+  );
+}
