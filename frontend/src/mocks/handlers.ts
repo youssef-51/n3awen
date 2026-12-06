@@ -447,6 +447,21 @@ export const handlers = [
     return HttpResponse.json({ content, page: 0, size: 20, totalElements: 2, totalPages: 1 });
   }),
 
+  /** Photo d'un don (US-08) : le vrai serveur réencode ; ici on valide juste le type annoncé. */
+  http.post('/api/donations/photo', async ({ request }) => {
+    const file = (await request.formData()).get('file');
+    if (!(file instanceof File) || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      return error(
+        400,
+        'INVALID_IMAGE',
+        'Format non pris en charge (JPEG, PNG ou WebP)',
+        '/api/donations/photo',
+      );
+    }
+    const key = `photos/00000000-0000-4000-8000-000000000001/${crypto.randomUUID()}.jpg`;
+    return HttpResponse.json({ photoKey: key, photoUrl: `/api/${key}` }, { status: 201 });
+  }),
+
   http.post('/api/donations', async ({ request }) => {
     const body = (await request.json()) as { title: string; quantity: number; expireAt: string };
     return HttpResponse.json(

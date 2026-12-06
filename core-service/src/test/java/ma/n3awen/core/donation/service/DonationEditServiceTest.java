@@ -21,6 +21,7 @@ import java.util.UUID;
 import ma.n3awen.core.donation.dto.DonationResponse;
 import ma.n3awen.core.donation.dto.UpdateDonationRequest;
 import ma.n3awen.core.donation.model.DonationType;
+import ma.n3awen.core.donation.model.PhotoKeys;
 import ma.n3awen.core.donation.repository.DonationEditRepository;
 import ma.n3awen.core.donation.repository.DonationEditRepository.OwnerAndStatus;
 import ma.n3awen.core.shared.event.DonationEvents.DonationCancelled;
@@ -64,6 +65,17 @@ class DonationEditServiceTest {
         assertThat(result).isSameAs(updated);
         verify(donations).update(donationId, donor, "Couscous royal", 30, expireAt, "PLAT", null, null, null,
                 "{GLUTEN,LAIT}", null, clock.instant());
+    }
+
+    @Test
+    void update_refuses_a_photo_key_that_does_not_belong_to_the_donor() {
+        var foreign = new UpdateDonationRequest("Couscous", 30, expireAt, null, null, null, null, null,
+                PhotoKeys.newKey(other));
+
+        assertThatThrownBy(() -> service.update(donor, donationId, foreign)).isInstanceOfSatisfying(BusinessException.class,
+                e -> assertThat(e.code()).isEqualTo(ErrorCode.VALIDATION_ERROR));
+        verify(donations, never()).update(any(), any(), any(), anyInt(), any(), any(), any(), any(), any(), any(),
+                any(), any());
     }
 
     @Test

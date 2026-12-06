@@ -11,6 +11,7 @@ import ma.n3awen.core.donation.dto.CreateDonationRequest;
 import ma.n3awen.core.donation.dto.DonationResponse;
 import ma.n3awen.core.donation.model.DonationStatus;
 import ma.n3awen.core.donation.model.DonationType;
+import ma.n3awen.core.donation.model.PhotoKeys;
 import ma.n3awen.core.donation.repository.DonationRepository;
 import ma.n3awen.core.matching.dto.Recipient;
 import ma.n3awen.core.matching.service.MatchingService;
@@ -44,6 +45,7 @@ public class DonationService {
     @Transactional
     public DonationResponse create(UUID donorId, CreateDonationRequest req) {
         Instant now = clock.instant();
+        PhotoKeys.requireOwned(donorId, req.photoKey());
 
         GeoPoint position = userService.requireActiveDonorLocation(donorId);
 

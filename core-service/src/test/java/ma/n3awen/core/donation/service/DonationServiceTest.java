@@ -19,6 +19,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 import ma.n3awen.core.donation.dto.CreateDonationRequest;
+import ma.n3awen.core.donation.model.PhotoKeys;
 import ma.n3awen.core.donation.repository.DonationRepository;
 import ma.n3awen.core.matching.dto.Recipient;
 import ma.n3awen.core.matching.service.MatchingService;
@@ -50,6 +51,32 @@ class DonationServiceTest {
     private CreateDonationRequest request(BigDecimal weight) {
         return new CreateDonationRequest("Couscous", 20, clock.instant().plus(Duration.ofHours(3)), true,
                 null, weight, null, null, List.of("GLUTEN"), null);
+    }
+
+    @Test
+    void create_refuses_a_photo_key_that_does_not_belong_to_the_donor() {
+        var foreign = new CreateDonationRequest("Couscous", 20, clock.instant().plus(Duration.ofHours(3)), true,
+                null, null, null, null, null, PhotoKeys.newKey(UUID.randomUUID()));
+
+        assertThatThrownBy(() -> service.create(donorId, foreign)).isInstanceOfSatisfying(BusinessException.class,
+                e -> assertThat(e.code()).isEqualTo(ErrorCode.VALIDATION_ERROR));
+        verify(donations, never()).insert(any(), any(), any(), any(), any(), anyInt(), any(), any(), any(), any(),
+                anyDouble(), anyDouble(), any(), anyInt(), any());
+    }
+
+    @Test
+    void create_keeps_the_photo_key_of_the_donors_own_upload() {
+        var position = new GeoPoint(31.63, -8.0);
+        when(userService.requireActiveDonorLocation(donorId)).thenReturn(position);
+        when(matching.findRecipients(position, 5)).thenReturn(List.of());
+        String key = PhotoKeys.newKey(donorId);
+        var own = new CreateDonationRequest("Couscous", 20, clock.instant().plus(Duration.ofHours(3)), true,
+                null, null, null, null, null, key);
+
+        var res = service.create(donorId, own);
+
+        verify(donations).insert(eq(res.id()), eq(donorId), any(), any(), any(), anyInt(), any(), any(), any(),
+                eq(key), anyDouble(), anyDouble(), any(), anyInt(), any());
     }
 
     @Test

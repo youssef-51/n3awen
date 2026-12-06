@@ -11,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import ma.n3awen.core.donation.dto.DonationDetailResponse;
 import ma.n3awen.core.donation.model.DonationStatus;
 import ma.n3awen.core.donation.model.DonationType;
+import ma.n3awen.core.donation.model.PhotoKeys;
 import ma.n3awen.core.donation.model.StorageType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -33,7 +34,7 @@ public class DonationDetailRepository {
     public Optional<Found> find(UUID donationId, UUID viewerId, Double lat, Double lng) {
         return jdbc.sql("""
                 SELECT d.id, d.donor_id, d.title, d.type, d.quantity, d.weight_kg, d.expire_at, d.status,
-                       d.created_at, d.description, d.storage, d.allergens,
+                       d.created_at, d.description, d.storage, d.allergens, d.photo_key,
                        public.ST_Y(CAST(d.location AS public.geometry)) AS lat,
                        public.ST_X(CAST(d.location AS public.geometry)) AS lng,
                        public.ST_Distance(d.location, COALESCE(
@@ -68,7 +69,7 @@ public class DonationDetailRepository {
                                 rs.getString("description"),
                                 rs.getString("storage") == null ? null : StorageType.valueOf(rs.getString("storage")),
                                 toList(rs.getArray("allergens")),
-                                null, // pas encore de stockage de photos
+                                PhotoKeys.urlOf(rs.getString("photo_key")),
                                 rs.getDouble("lat"),
                                 rs.getDouble("lng"),
                                 Math.round(rs.getDouble("distance_m") / 10.0) / 100.0, // km, 2 décimales

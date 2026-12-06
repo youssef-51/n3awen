@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import ma.n3awen.core.donation.dto.DonationResponse;
 import ma.n3awen.core.donation.dto.UpdateDonationRequest;
 import ma.n3awen.core.donation.model.DonationStatus;
+import ma.n3awen.core.donation.model.PhotoKeys;
 import ma.n3awen.core.donation.repository.DonationEditRepository;
 import ma.n3awen.core.shared.event.DonationEvents.DonationCancelled;
 import ma.n3awen.core.shared.event.Topics;
@@ -33,6 +34,7 @@ public class DonationEditService {
     @Transactional
     public DonationResponse update(UUID donorId, UUID donationId, UpdateDonationRequest req) {
         Instant now = clock.instant();
+        PhotoKeys.requireOwned(donorId, req.photoKey());
         return donations.update(donationId, donorId, req.title().trim(), req.quantity(), req.expireAt(),
                         req.type() == null ? null : req.type().name(), req.weightKg(), req.description(),
                         req.storage() == null ? null : req.storage().name(), toPgArray(req.allergens()),
