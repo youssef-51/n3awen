@@ -43,7 +43,8 @@ Le détail formel est dans [`asyncapi.yaml`](asyncapi.yaml) (AsyncAPI = l'équiv
 | `donation.expired` | l'heure limite est dépassée sans collecte | donationId, donorId | donateur |
 | `donation.cancelled` | le donateur annule son don, ou l'association ou le donateur annule une réservation | donationId, donorId, associationId, cancelledBy, reservationId (seulement quand la réservation est annulée) | l'autre partie |
 | `association.verified` | l'admin traite une demande | associationId, decision (APPROVED, REJECTED, MORE_INFO), reason | association |
-| `association.blocked` | 3 non-collectes dans la fenêtre | associationId, blockedUntil, penaltyPoints | association |
+| `association.blocked` | 3 non-collectes depuis la dernière pénalité (30 jours) : −20 points et blocage de 24 h | associationId, blockedUntil, penaltyPoints | association |
+| `admin.alert` | 3e blocage en 90 jours : pas de nouveau blocage automatique | kind (`REPEATED_BLOCKS`), associationId, associationName, blocks, windowDays, recipientIds (administrateurs actifs) | administrateurs |
 
 ## Exemple complet : `donation.created` (émis par `POST /api/donations`)
 

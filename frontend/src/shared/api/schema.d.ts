@@ -1561,6 +1561,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/associations/blocked": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Associations dont les réservations sont bloquées (N3W-28)
+         * @description Blocages en cours (blockedUntil dans le futur), fin la plus lointaine d'abord. `recentBlocks` compte les
+         *     blocages des 90 derniers jours (3 ou plus : l'admin décide d'une suspension, plus de blocage automatique).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Associations bloquées */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BlockedAssociation"][];
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/associations/{id}/block": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Lever un blocage avant son terme (N3W-28)
+         * @description Remet blockedUntil à vide ; l'action est journalisée (UNBLOCK_ASSOCIATION). Compte inconnu ou qui n'est pas
+         *     une association : 404 ASSOCIATION_NOT_FOUND. Association non bloquée (ou blocage déjà terminé) :
+         *     409 ASSOCIATION_NOT_BLOCKED. Sans cette action le blocage se lève seul à blockedUntil, sans tâche planifiée.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Blocage levé */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/users/{id}/status": {
         parameters: {
             query?: never;
@@ -2271,6 +2356,18 @@ export interface components {
             /** Format: int64 */
             totalElements?: number;
             totalPages?: number;
+        };
+        BlockedAssociation: {
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            /** Format: date-time */
+            blockedUntil?: string;
+            /**
+             * @description Blocages sur les 90 derniers jours
+             * @example 1
+             */
+            recentBlocks?: number;
         };
         DocumentUrlResponse: {
             url?: string;

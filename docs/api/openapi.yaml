@@ -729,6 +729,39 @@ paths:
               schema: { $ref: '#/components/schemas/DocumentUrlResponse' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /admin/associations/blocked:
+    get:
+      tags: [admin]
+      summary: Associations dont les réservations sont bloquées (N3W-28)
+      x-status: implemented
+      description: |
+        Blocages en cours (blockedUntil dans le futur), fin la plus lointaine d'abord. `recentBlocks` compte les
+        blocages des 90 derniers jours (3 ou plus : l'admin décide d'une suspension, plus de blocage automatique).
+      responses:
+        '200':
+          description: Associations bloquées
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/BlockedAssociation' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/associations/{id}/block:
+    delete:
+      tags: [admin]
+      summary: Lever un blocage avant son terme (N3W-28)
+      x-status: implemented
+      description: |
+        Remet blockedUntil à vide ; l'action est journalisée (UNBLOCK_ASSOCIATION). Compte inconnu ou qui n'est pas
+        une association : 404 ASSOCIATION_NOT_FOUND. Association non bloquée (ou blocage déjà terminé) :
+        409 ASSOCIATION_NOT_BLOCKED. Sans cette action le blocage se lève seul à blockedUntil, sans tâche planifiée.
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '204': { description: Blocage levé }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /admin/users/{id}/status:
     patch:
       tags: [admin]
@@ -1296,6 +1329,13 @@ components:
         size: { type: integer }
         totalElements: { type: integer, format: int64 }
         totalPages: { type: integer }
+    BlockedAssociation:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        blockedUntil: { type: string, format: date-time }
+        recentBlocks: { type: integer, description: Blocages sur les 90 derniers jours, celui-ci compris, example: 1 }
     DocumentUrlResponse:
       type: object
       properties:

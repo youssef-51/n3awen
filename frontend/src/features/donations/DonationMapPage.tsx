@@ -27,7 +27,7 @@ function Recenter({ center }: { center: [number, number] }) {
 
 /** « Carte des dons » (US-10) : carte Leaflet + liste, filtres distance / type / urgence. */
 export default function DonationMapPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const timeLeft = useTimeLeft();
   const [center, setCenter] = useState<[number, number]>(MARRAKECH);
   const [radiusKm, setRadiusKm] = useState(5);
@@ -37,6 +37,11 @@ export default function DonationMapPage() {
   // La position du navigateur ne sert qu'avec le consentement donné dans le profil (loi 09-08).
   const { data: profile } = useQuery({ queryKey: ['profile'], queryFn: getProfile });
   const canLocate = profile?.geolocationConsent === true;
+  // Blocage après 3 non-collectes (N3W-28) : la carte reste consultable, seules les réservations sont refusées.
+  const blockedUntil =
+    profile?.blockedUntil && Date.parse(profile.blockedUntil) > Date.now()
+      ? new Date(profile.blockedUntil).toLocaleString(i18n.language)
+      : null;
 
   const { data, error } = useQuery({
     queryKey: ['donations', center, radiusKm, type, urgent],
@@ -78,6 +83,14 @@ export default function DonationMapPage() {
   return (
     <section className="mx-auto max-w-3xl space-y-3 p-4">
       <h1 className="text-2xl font-bold">{t('map.title')}</h1>
+      {blockedUntil && (
+        <p
+          role="status"
+          className="rounded-lg border border-red-300 bg-red-50 p-3 text-base text-red-700"
+        >
+          {t('map.blockedBanner', { date: blockedUntil })}
+        </p>
+      )}
 
       <div className="grid grid-cols-2 gap-2">
         <label className="block text-base">

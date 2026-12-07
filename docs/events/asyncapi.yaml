@@ -48,6 +48,10 @@ channels:
     address: association.blocked
     messages:
       associationBlocked: { $ref: '#/components/messages/AssociationBlocked' }
+  adminAlert:
+    address: admin.alert
+    messages:
+      adminAlert: { $ref: '#/components/messages/AdminAlert' }
 
 operations:
   publishDonationCreated:   { action: send,    channel: { $ref: '#/channels/donationCreated' } }
@@ -59,6 +63,7 @@ operations:
   publishDonationCancelled: { action: send,    channel: { $ref: '#/channels/donationCancelled' } }
   publishAssociationVerified: { action: send,  channel: { $ref: '#/channels/associationVerified' } }
   publishAssociationBlocked:  { action: send,  channel: { $ref: '#/channels/associationBlocked' } }
+  publishAdminAlert:          { action: send,  channel: { $ref: '#/channels/adminAlert' } }
 
 components:
   schemas:
@@ -197,3 +202,20 @@ components:
                   associationId: { $ref: '#/components/schemas/Uuid' }
                   blockedUntil: { type: string, format: date-time }
                   penaltyPoints: { type: integer }
+    AdminAlert:
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/Envelope'
+          - type: object
+            properties:
+              data:
+                type: object
+                properties:
+                  kind: { type: string, enum: [REPEATED_BLOCKS] }
+                  associationId: { $ref: '#/components/schemas/Uuid' }
+                  associationName: { type: string }
+                  blocks: { type: integer, description: Blocages sur la fenêtre, celui-ci compris }
+                  windowDays: { type: integer, example: 90 }
+                  recipientIds:
+                    type: array
+                    items: { $ref: '#/components/schemas/Uuid' }

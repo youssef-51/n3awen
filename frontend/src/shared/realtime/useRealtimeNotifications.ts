@@ -16,6 +16,8 @@ export interface NotificationPush {
   distanceM: number | null;
   weightKg?: number | null;
   points?: number | null;
+  /** Fin du blocage pour association.blocked. */
+  expireAt?: string | null;
   donationCreatedAt?: string;
 }
 
@@ -72,6 +74,7 @@ const REFRESHED_QUERIES = [
   'reservation',
   'notifications',
   'my-stats',
+  'profile', // bannière de blocage sur la carte
 ];
 
 /**
@@ -110,7 +113,14 @@ export function useRealtimeNotifications() {
         client.subscribe('/user/queue/notifications', (message) => {
           const push = JSON.parse(message.body) as NotificationPush;
           const lifecycle = LIFECYCLE[push.type];
-          if (lifecycle) {
+          if (push.type === 'association.blocked') {
+            addToast({
+              id: push.id,
+              kind: 'blocked',
+              until: push.expireAt ?? null,
+              message: push.message ?? '',
+            });
+          } else if (lifecycle) {
             addToast({
               id: push.id,
               kind: 'lifecycle',

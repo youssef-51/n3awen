@@ -1,7 +1,10 @@
 package ma.n3awen.core.gamification.repository;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import ma.n3awen.core.gamification.model.PointReason;
@@ -42,5 +45,29 @@ public class PointsRepository {
         if (updated != 1) {
             throw new IllegalStateException("Utilisateur " + userId + " introuvable : points non crédités");
         }
+    }
+
+    /** Date de la dernière pénalité (PENALTY) de l'utilisateur, vide s'il n'en a jamais eu. */
+    public Optional<Instant> lastPenaltyAt(UUID userId) {
+        return jdbc.sql("""
+                SELECT created_at FROM point_history
+                WHERE user_id = :user AND reason = 'PENALTY'
+                ORDER BY created_at DESC LIMIT 1
+                """)
+                .param("user", userId)
+                .query((rs, i) -> rs.getObject("created_at", OffsetDateTime.class).toInstant())
+                .optional();
+    }
+
+    /** Nombre de pénalités de l'utilisateur depuis {@code since} (chaque pénalité accompagne un blocage). */
+    public int countPenaltiesSince(UUID userId, Instant since) {
+        return jdbc.sql("""
+                SELECT count(*) FROM point_history
+                WHERE user_id = :user AND reason = 'PENALTY' AND created_at >= :since
+                """)
+                .param("user", userId)
+                .param("since", OffsetDateTime.ofInstant(since, ZoneOffset.UTC))
+                .query((rs, i) -> rs.getInt(1))
+                .single();
     }
 }

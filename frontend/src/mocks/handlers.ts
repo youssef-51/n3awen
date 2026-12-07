@@ -41,6 +41,23 @@ const initialToValidate = () => [
 ];
 let toValidate = initialToValidate();
 
+/** Associations bloquées simulées (écran admin « Blocages »). */
+const initialBlocked = () => [
+  {
+    id: '00000000-0000-0000-0000-000000000401',
+    name: 'Association Al Amal',
+    blockedUntil: new Date(Date.now() + 5 * 3600_000).toISOString(),
+    recentBlocks: 1,
+  },
+  {
+    id: '00000000-0000-0000-0000-000000000402',
+    name: 'Association Tilila',
+    blockedUntil: new Date(Date.now() + 20 * 3600_000).toISOString(),
+    recentBlocks: 3,
+  },
+];
+let blocked = initialBlocked();
+
 const inHours = (h: number) => new Date(Date.now() + h * 3600_000).toISOString();
 const inMinutes = (m: number) => new Date(Date.now() + m * 60_000).toISOString();
 
@@ -118,6 +135,7 @@ let profile = initialProfile();
 /** Remet les données simulées à l'état initial (utilisé entre deux tests). */
 export function resetMockData() {
   toValidate = initialToValidate();
+  blocked = initialBlocked();
   reservations = initialReservations();
   collect = initialCollect();
   bread = initialBread();
@@ -235,6 +253,16 @@ export const handlers = [
       totalPages: 1,
     }),
   ),
+
+  http.get('/api/admin/associations/blocked', () => HttpResponse.json(blocked)),
+
+  http.delete('/api/admin/associations/:id/block', ({ params, request }) => {
+    if (!blocked.some((a) => a.id === params.id)) {
+      return error(409, 'ASSOCIATION_NOT_BLOCKED', 'ASSOCIATION_NOT_BLOCKED', request.url);
+    }
+    blocked = blocked.filter((a) => a.id !== params.id);
+    return new HttpResponse(null, { status: 204 });
+  }),
 
   http.get('/api/admin/associations/:id/document', () =>
     HttpResponse.json({ url: 'https://example.org/recepisse.pdf', expiresInSeconds: 300 }),

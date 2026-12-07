@@ -212,6 +212,33 @@ describe('temps réel des associations et des donateurs', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['reservation'] });
   });
 
+  it('prévient l’association que ses réservations sont bloquées et relit son profil', async () => {
+    signInAs('ASSOCIATION');
+    const { invalidate } = renderRealtime();
+    const client = await connectClient();
+    invalidate.mockClear();
+    const until = new Date(Date.now() + 24 * 3600_000).toISOString();
+
+    act(() =>
+      client.subscriptions.get('/user/queue/notifications')!(
+        push({
+          type: 'association.blocked',
+          donationId: null,
+          donationTitle: null,
+          distanceM: null,
+          expireAt: until,
+        }),
+      ),
+    );
+
+    expect(await screen.findByText(/Vos réservations sont bloquées jusqu'au/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Voir la carte des dons' })).toHaveAttribute(
+      'href',
+      '/donations',
+    );
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['profile'] });
+  });
+
   it('prévient le donateur que l’association a annulé sa réservation', async () => {
     signInAs('DONOR');
     renderRealtime();

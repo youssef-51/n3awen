@@ -22,6 +22,14 @@ function ToastItem({ toast }: { toast: Toast }) {
     text = t('notifications.missed', { count: toast.count });
     href = '/donations';
     linkLabel = t('notifications.viewMap');
+  } else if (toast.kind === 'blocked') {
+    // Date de fin absente (ne devrait pas arriver) : le texte français du serveur reste lisible.
+    text =
+      toast.until === null
+        ? toast.message
+        : t('notifications.blocked', { date: new Date(toast.until).toLocaleString(i18n.language) });
+    href = '/donations';
+    linkLabel = t('notifications.viewMap');
   } else if (toast.kind === 'lifecycle') {
     const locale = i18n.language === 'ar' ? 'ar-MA' : 'fr-FR';
     const weight =

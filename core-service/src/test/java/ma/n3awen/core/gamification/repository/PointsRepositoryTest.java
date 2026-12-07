@@ -184,4 +184,33 @@ class PointsRepositoryTest {
         assertThatThrownBy(() -> repository.credit(UUID.randomUUID(), 10, PointReason.COLLECTED_DONOR, donation,
                 BigDecimal.ONE, NOW)).isInstanceOf(RuntimeException.class);
     }
+
+    @Test
+    void a_penalty_line_lowers_the_points_and_is_found_as_the_last_penalty() throws Exception {
+        UUID association = insertUser("ASSOCIATION");
+        UUID donation = insertDonation(insertUser("DONOR"));
+        assertThat(repository.lastPenaltyAt(association)).isEmpty();
+
+        repository.credit(association, -20, PointReason.PENALTY, donation, BigDecimal.ZERO, NOW.minusDays(5));
+        repository.credit(association, -20, PointReason.PENALTY, donation, BigDecimal.ZERO, NOW);
+
+        assertThat(points(association)).isEqualTo(-40); // le total peut devenir négatif
+        assertThat(totalKg(association)).isEqualByComparingTo("0");
+        assertThat(repository.lastPenaltyAt(association)).contains(NOW.toInstant());
+    }
+
+    @Test
+    void only_penalties_inside_the_window_are_counted() throws Exception {
+        UUID association = insertUser("ASSOCIATION");
+        UUID donor = insertUser("DONOR");
+        UUID donation = insertDonation(donor);
+        repository.credit(association, -20, PointReason.PENALTY, donation, BigDecimal.ZERO, NOW.minusDays(100));
+        repository.credit(association, -20, PointReason.PENALTY, donation, BigDecimal.ZERO, NOW.minusDays(60));
+        repository.credit(association, -20, PointReason.PENALTY, donation, BigDecimal.ZERO, NOW);
+        repository.credit(association, 25, PointReason.COLLECTED_ASSOCIATION, donation, new BigDecimal("5"), NOW);
+
+        assertThat(repository.countPenaltiesSince(association, NOW.minusDays(90).toInstant())).isEqualTo(2);
+        assertThat(repository.countPenaltiesSince(association, NOW.minusDays(10).toInstant())).isEqualTo(1);
+        assertThat(repository.countPenaltiesSince(insertUser("ASSOCIATION"), NOW.minusDays(90).toInstant())).isZero();
+    }
 }
