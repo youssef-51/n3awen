@@ -171,9 +171,10 @@ class ReservationReleaseIntegrationTest {
     }
 
 
+    /** blocked_until, ou null quand aucun blocage n'est posé (single() refuse un résultat nul, d'où list()). */
     private static Instant blockedUntilOf(UUID user) {
         var value = jdbc.sql("SELECT blocked_until FROM users WHERE id = ?").param(user)
-                .query((rs, i) -> rs.getObject(1, java.time.OffsetDateTime.class)).single();
+                .query((rs, i) -> rs.getObject(1, java.time.OffsetDateTime.class)).list().get(0);
         return value == null ? null : value.toInstant();
     }
 
