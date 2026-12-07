@@ -533,17 +533,46 @@ paths:
   /reservations/{id}/dispute:
     post:
       tags: [reservations]
-      summary: Contester une non-collecte (règle 6.8)
-      x-status: 'planned (N3W-51)'
+      summary: Contester une non-collecte, « j'étais sur place » (règle 6.8)
+      x-status: implemented
+      description: |
+        Association seulement. La réservation doit être RELEASED, contestée au plus 24 h après son heure limite, et
+        pas déjà contestée. Le donateur reçoit une demande de confirmation (`reservation.disputed`).
+        Erreurs 409 : `DISPUTE_NOT_ALLOWED` (réservation pas libérée), `DISPUTE_WINDOW_CLOSED` (plus de 24 h),
+        `DISPUTE_ALREADY_FILED`. 404 si la réservation n'est pas celle de l'association.
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DisputeRequest' }
+      responses:
+        '204': { description: 'Contestation enregistrée, le donateur est prévenu' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /reservations/{id}/dispute/respond:
+    post:
+      tags: [reservations]
+      summary: Confirmer ou refuser la réclamation d'une association (donateur, N3W-51)
+      x-status: implemented
+      description: |
+        Donateur du don seulement. `confirm: true` : la réservation passe de RELEASED à COLLECTED ; si une
+        pénalité avait été appliquée pour cette non-collecte, une ligne PENALTY_CANCELLED (+20) la compense (la ligne
+        d'origine reste) et le blocage est levé. `confirm: false` : la non-collecte est maintenue.
+        Erreurs 409 : `NO_PENDING_DISPUTE`, `DISPUTE_DONATION_TAKEN` (le don a été repris par quelqu'un d'autre).
       parameters:
         - { $ref: '#/components/parameters/Id' }
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/DisputeRequest' }
+            schema: { $ref: '#/components/schemas/DisputeAnswerRequest' }
       responses:
-        '204': { description: 'Contestation enregistrée, examinée par un admin' }
+        '204': { description: Réponse enregistrée, l'association est prévenue }
+        '400': { $ref: '#/components/responses/ValidationError' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
@@ -762,6 +791,44 @@ paths:
                 type: array
                 items: { $ref: '#/components/schemas/BlockedAssociation' }
         '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/disputes:
+    get:
+      tags: [admin]
+      summary: Réclamations « j'étais sur place » en attente (N3W-51)
+      x-status: implemented
+      description: Les plus anciennes d'abord, paginées.
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+      responses:
+        '200':
+          description: Réclamations en attente
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PendingDisputePage' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/disputes/{reservationId}/resolve:
+    post:
+      tags: [admin]
+      summary: Trancher une réclamation (N3W-51)
+      x-status: implemented
+      description: |
+        `accept: true` donne raison à l'association (mêmes effets que la confirmation du donateur), `accept: false`
+        maintient la non-collecte. L'action est inscrite au journal d'administration.
+      parameters:
+        - { name: reservationId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DisputeDecisionRequest' }
+      responses:
+        '204': { description: Décision enregistrée }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /admin/associations/{id}/block:
     delete:
       tags: [admin]
@@ -1180,6 +1247,9 @@ components:
         reservationId: { type: string, format: uuid, nullable: true }
         reservationExpiresAt: { type: string, format: date-time, nullable: true }
         associationName: { type: string, nullable: true }
+        disputeReservationId: { type: string, format: uuid, nullable: true, description: Une association dit être venue chercher ce don et attend la réponse du donateur }
+        disputeAssociationName: { type: string, nullable: true }
+        disputeReason: { type: string, nullable: true }
     MyDonationPage:
       type: object
       properties:
@@ -1204,6 +1274,8 @@ components:
         reservedAt: { type: string, format: date-time }
         expiresAt: { type: string, format: date-time }
         collectedAt: { type: string, format: date-time, nullable: true, description: Renseignée pour une collecte confirmée }
+        disputeStatus: { type: string, enum: [PENDING, ACCEPTED, REJECTED], nullable: true, description: Réclamation « j'étais sur place » (N3W-51) }
+        canDispute: { type: boolean, description: Le serveur autorise le bouton « j'étais sur place » (libérée, pas déjà contestée, sous 24 h) }
     MyReservationPage:
       type: object
       properties:
@@ -1249,9 +1321,40 @@ components:
         pointsAssociation: { type: integer, description: Points crédités à l'association (poids × 5, arrondi à l'entier) }
     DisputeRequest:
       type: object
-      required: [reason]
       properties:
-        reason: { type: string, maxLength: 1000 }
+        reason: { type: string, maxLength: 1000, nullable: true, description: Facultatif }
+    DisputeAnswerRequest:
+      type: object
+      required: [confirm]
+      properties:
+        confirm: { type: boolean, description: "true : oui, l'association est bien venue ; false : non" }
+    DisputeDecisionRequest:
+      type: object
+      required: [accept]
+      properties:
+        accept: { type: boolean, description: "true : donner raison à l'association ; false : maintenir la non-collecte" }
+    PendingDispute:
+      type: object
+      properties:
+        reservationId: { type: string, format: uuid }
+        donationId: { type: string, format: uuid }
+        donationTitle: { type: string }
+        donorName: { type: string }
+        associationId: { type: string, format: uuid }
+        associationName: { type: string }
+        reason: { type: string, nullable: true }
+        disputedAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time, description: Heure limite de la réservation contestée }
+    PendingDisputePage:
+      type: object
+      properties:
+        content:
+          type: array
+          items: { $ref: '#/components/schemas/PendingDispute' }
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer, format: int64 }
+        totalPages: { type: integer }
 
     ReportRequest:
       type: object

@@ -44,6 +44,12 @@ public class DonationStateService {
         return repository.markAvailable(donationId, now);
     }
 
+    /** Réclamation acceptée : AVAILABLE ou EXPIRED -> COLLECTED. @return false si le don est dans un autre statut. */
+    @Transactional
+    public boolean collectAfterDispute(UUID donationId, Instant now) {
+        return repository.markCollectedAfterDispute(donationId, now);
+    }
+
     /**
      * Collecte confirmée : RESERVED -> COLLECTED.
      *

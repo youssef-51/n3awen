@@ -17,6 +17,7 @@ import { CancelReservationButton } from '../reservations/CancelReservationButton
 import { Countdown, formatRemaining } from '../reservations/Countdown';
 import { useNow } from '../reservations/useNow';
 import { Pager } from '../../shared/ui/Pager';
+import { DisputeAnswer } from './DisputeAnswer';
 import { DonationActions } from './DonationActions';
 import { QrScanner } from './QrScanner';
 
@@ -285,6 +286,20 @@ export default function MyDonationsPage() {
                     }
                   />
                 )
+              )}
+              {donation.disputeReservationId && (
+                <DisputeAnswer
+                  donation={donation}
+                  onAnswered={(confirmed) => {
+                    setCollected(null);
+                    setNotice(
+                      t(confirmed ? 'donorDispute.acceptedNotice' : 'donorDispute.rejectedNotice'),
+                    );
+                    void queryClient.invalidateQueries({ queryKey: ['my-donations'] });
+                    void queryClient.invalidateQueries({ queryKey: ['my-stats'] });
+                  }}
+                  onFailed={() => void refetch()}
+                />
               )}
             </li>
           );

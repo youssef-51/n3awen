@@ -7,7 +7,8 @@ import '../../shared/i18n/i18n';
 import MyDonationsPage from './MyDonationsPage';
 import { toLocalInput } from './DonationActions';
 import { server } from '../../mocks/server';
-import { lastUpdateDonationBody, mockQrToken } from '../../mocks/handlers';
+import { lastDisputeAnswer, lastUpdateDonationBody, mockQrToken } from '../../mocks/handlers';
+import { openDispute } from '../../shared/api/disputes';
 
 // La caméra n'existe pas dans jsdom : le scanner est remplacé par un bouton qui « lit » un QR choisi par le test.
 let scannedText = '';
@@ -592,6 +593,77 @@ describe('MyDonationsPage : annuler la réservation d’un don (US-20)', () => {
 
       expect(await screen.findByText(/Caméra indisponible/)).toBeInTheDocument();
       expect(screen.getByLabelText('Code de collecte (6 chiffres)')).toBeEnabled();
+    });
+  });
+
+  describe('réclamation « j’étais sur place »', () => {
+    const DISPUTED_RESERVATION = '00000000-0000-0000-0000-000000002003';
+
+    it('ne montre aucune demande de confirmation sans réclamation', async () => {
+      renderPage();
+
+      await screen.findByRole('heading', { name: 'Couscous du restaurant' });
+      expect(screen.queryByRole('button', { name: 'Oui, elle est venue' })).not.toBeInTheDocument();
+    });
+
+    it('confirmé : la collecte est enregistrée et la demande disparaît', async () => {
+      await openDispute(DISPUTED_RESERVATION, 'Nous étions devant la porte');
+      renderPage();
+
+      expect(
+        await screen.findByText(
+          "L'association « Association Al Amal » dit être venue chercher ce don à l'heure prévue. Confirmez-vous ?",
+        ),
+      ).toBeInTheDocument();
+      expect(screen.getByText('Son message : Nous étions devant la porte')).toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Oui, elle est venue' }));
+
+      expect(await screen.findByText('Merci : la collecte est enregistrée.')).toBeInTheDocument();
+      expect(lastDisputeAnswer).toEqual({ by: 'DONOR', value: true });
+      await waitFor(() =>
+        expect(
+          screen.queryByRole('button', { name: 'Oui, elle est venue' }),
+        ).not.toBeInTheDocument(),
+      );
+      expect(screen.getByText('Récupéré')).toBeInTheDocument();
+    });
+
+    it('refusé : la non-collecte est maintenue et la demande disparaît', async () => {
+      await openDispute(DISPUTED_RESERVATION);
+      renderPage();
+
+      await userEvent.click(
+        await screen.findByRole('button', { name: "Non, elle n'est pas venue" }),
+      );
+
+      expect(await screen.findByText('Merci : la non-collecte est maintenue.')).toBeInTheDocument();
+      expect(lastDisputeAnswer).toEqual({ by: 'DONOR', value: false });
+      await waitFor(() =>
+        expect(
+          screen.queryByRole('button', { name: 'Oui, elle est venue' }),
+        ).not.toBeInTheDocument(),
+      );
+      expect(screen.getByText('Expiré')).toBeInTheDocument();
+    });
+
+    it('affiche l’erreur quand le don a été repris par quelqu’un d’autre', async () => {
+      await openDispute(DISPUTED_RESERVATION);
+      server.use(
+        http.post('/api/reservations/:id/dispute/respond', () =>
+          HttpResponse.json(
+            { status: 409, code: 'DISPUTE_DONATION_TAKEN', message: 'x' },
+            { status: 409 },
+          ),
+        ),
+      );
+      renderPage();
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Oui, elle est venue' }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        "Le don a été réservé ou collecté par quelqu'un d'autre",
+      );
     });
   });
 });

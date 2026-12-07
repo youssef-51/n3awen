@@ -11,6 +11,8 @@ import java.util.UUID;
 import ma.n3awen.notification.event.AdminEvents.AdminAlert;
 import ma.n3awen.notification.event.AssociationEvents.AssociationBlocked;
 import ma.n3awen.notification.event.EventEnvelope;
+import ma.n3awen.notification.event.ReservationEvents.DisputeResolved;
+import ma.n3awen.notification.event.ReservationEvents.ReservationDisputed;
 import ma.n3awen.notification.service.AccountNotificationService;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -65,5 +67,58 @@ class AccountEventsConsumerTest {
                 "{\"associationId\":\"00000000-0000-0000-0000-000000000201\",\"blockedUntil\":null,\"penaltyPoints\":20}"));
 
         verify(service, never()).onBlocked(any());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void a_dispute_is_read_and_given_to_the_service() {
+        consumer.onDisputed(envelope(1, "reservation.disputed", """
+                {"reservationId":"00000000-0000-0000-0000-000000000301",
+                 "donationId":"00000000-0000-0000-0000-000000001001","donationTitle":"Couscous",
+                 "donorId":"00000000-0000-0000-0000-000000000102",
+                 "associationId":"00000000-0000-0000-0000-000000000201","associationName":"Al Amal","nouveau":1}"""));
+
+        var captor = ArgumentCaptor.forClass(EventEnvelope.class);
+        verify(service).onDisputed(captor.capture());
+        var data = ((EventEnvelope<ReservationDisputed>) captor.getValue()).data();
+        assertThat(data.donationTitle()).isEqualTo("Couscous");
+        assertThat(data.donorId()).isEqualTo(UUID.fromString("00000000-0000-0000-0000-000000000102"));
+        assertThat(data.associationName()).isEqualTo("Al Amal");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void a_dispute_resolution_is_read_and_given_to_the_service() {
+        consumer.onDisputeResolved(envelope(1, "reservation.dispute_resolved", """
+                {"reservationId":"00000000-0000-0000-0000-000000000301",
+                 "donationId":"00000000-0000-0000-0000-000000001001","donationTitle":"Couscous",
+                 "donorId":"00000000-0000-0000-0000-000000000102",
+                 "associationId":"00000000-0000-0000-0000-000000000201",
+                 "outcome":"ACCEPTED","decidedBy":"ADMIN","penaltyCancelled":true}"""));
+
+        var captor = ArgumentCaptor.forClass(EventEnvelope.class);
+        verify(service).onDisputeResolved(captor.capture());
+        var data = ((EventEnvelope<DisputeResolved>) captor.getValue()).data();
+        assertThat(data.outcome()).isEqualTo("ACCEPTED");
+        assertThat(data.decidedBy()).isEqualTo("ADMIN");
+        assertThat(data.penaltyCancelled()).isTrue();
+    }
+
+    @Test
+    void a_dispute_in_an_unsupported_version_is_ignored() {
+        consumer.onDisputed(envelope(2, "reservation.disputed", """
+                {"reservationId":"00000000-0000-0000-0000-000000000301",
+                 "donationId":"00000000-0000-0000-0000-000000001001","donationTitle":"Couscous",
+                 "donorId":"00000000-0000-0000-0000-000000000102",
+                 "associationId":"00000000-0000-0000-0000-000000000201","associationName":"Al Amal"}"""));
+        consumer.onDisputeResolved(envelope(2, "reservation.dispute_resolved", """
+                {"reservationId":"00000000-0000-0000-0000-000000000301",
+                 "donationId":"00000000-0000-0000-0000-000000001001","donationTitle":"Couscous",
+                 "donorId":"00000000-0000-0000-0000-000000000102",
+                 "associationId":"00000000-0000-0000-0000-000000000201",
+                 "outcome":"ACCEPTED","decidedBy":"DONOR","penaltyCancelled":false}"""));
+
+        verify(service, never()).onDisputed(any());
+        verify(service, never()).onDisputeResolved(any());
     }
 }

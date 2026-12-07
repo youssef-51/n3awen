@@ -72,6 +72,7 @@ const REFRESHED_QUERIES = [
   'donations',
   'donation',
   'my-donations',
+  'my-reservations',
   'reservation',
   'notifications',
   'my-stats',
@@ -120,6 +121,16 @@ export function useRealtimeNotifications() {
               kind: 'blocked',
               until: push.expireAt ?? null,
               message: push.message ?? '',
+            });
+          } else if (
+            push.type === 'reservation.disputed' ||
+            push.type === 'reservation.dispute_resolved'
+          ) {
+            addToast({
+              id: push.id,
+              kind: 'dispute',
+              event: push.type === 'reservation.disputed' ? 'disputed' : 'resolved',
+              audience: isAssociation ? 'association' : 'donor',
             });
           } else if (lifecycle) {
             addToast({

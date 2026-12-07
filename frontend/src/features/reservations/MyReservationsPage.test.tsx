@@ -6,6 +6,7 @@ import { http, HttpResponse } from 'msw';
 import '../../shared/i18n/i18n';
 import MyReservationsPage from './MyReservationsPage';
 import { server } from '../../mocks/server';
+import { lastDisputeBody } from '../../mocks/handlers';
 
 function renderPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -95,5 +96,93 @@ describe('MyReservationsPage', () => {
 
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
+  });
+
+  describe('réclamation « j’étais sur place »', () => {
+    it('ne propose le bouton que pour la réservation libérée que le serveur autorise à contester', async () => {
+      renderPage();
+
+      await screen.findByRole('heading', { name: 'Viennoiseries' });
+      expect(screen.getAllByRole('button', { name: "J'étais sur place" })).toHaveLength(1);
+    });
+
+    it('envoie le motif, prévient le donateur et affiche l’attente de sa réponse', async () => {
+      const user = userEvent.setup();
+      renderPage();
+
+      await user.click(await screen.findByRole('button', { name: "J'étais sur place" }));
+      await user.type(screen.getByLabelText('Motif (facultatif)'), 'Nous étions devant la porte');
+      await user.click(screen.getByRole('button', { name: 'Envoyer la réclamation' }));
+
+      expect(
+        await screen.findByText('Réclamation envoyée : en attente de la réponse du donateur'),
+      ).toBeInTheDocument();
+      expect(lastDisputeBody).toEqual({ reason: 'Nous étions devant la porte' });
+      expect(screen.queryByRole('button', { name: "J'étais sur place" })).not.toBeInTheDocument();
+    });
+
+    it('accepte une réclamation sans motif', async () => {
+      const user = userEvent.setup();
+      renderPage();
+
+      await user.click(await screen.findByRole('button', { name: "J'étais sur place" }));
+      await user.click(screen.getByRole('button', { name: 'Envoyer la réclamation' }));
+
+      await screen.findByText('Réclamation envoyée : en attente de la réponse du donateur');
+      expect(lastDisputeBody).toEqual({ reason: null });
+    });
+
+    it('affiche l’erreur du serveur quand le délai de 24 h est écoulé', async () => {
+      const user = userEvent.setup();
+      server.use(
+        http.post('/api/reservations/:id/dispute', () =>
+          HttpResponse.json(
+            { status: 409, code: 'DISPUTE_WINDOW_CLOSED', message: 'x' },
+            { status: 409 },
+          ),
+        ),
+      );
+      renderPage();
+
+      await user.click(await screen.findByRole('button', { name: "J'étais sur place" }));
+      await user.click(screen.getByRole('button', { name: 'Envoyer la réclamation' }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Le délai de 24 h pour contester est écoulé.',
+      );
+    });
+
+    it('montre l’issue : acceptée, la réservation devient récupérée', async () => {
+      server.use(
+        http.get('/api/me/reservations', () =>
+          HttpResponse.json({
+            content: [
+              {
+                id: '00000000-0000-0000-0000-000000002003',
+                donationId: '00000000-0000-0000-0000-000000001004',
+                donationTitle: 'Viennoiseries',
+                donorName: 'Boulangerie Atlas',
+                weightKg: 3,
+                status: 'COLLECTED',
+                reservedAt: new Date(Date.now() - 900 * 60_000).toISOString(),
+                expiresAt: new Date(Date.now() - 885 * 60_000).toISOString(),
+                collectedAt: new Date().toISOString(),
+                disputeStatus: 'ACCEPTED',
+                canDispute: false,
+              },
+            ],
+            page: 0,
+            size: 20,
+            totalElements: 1,
+            totalPages: 1,
+          }),
+        ),
+      );
+      renderPage();
+
+      expect(await screen.findByText('Réclamation acceptée')).toBeInTheDocument();
+      expect(screen.getByText('Récupérée')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: "J'étais sur place" })).not.toBeInTheDocument();
+    });
   });
 });

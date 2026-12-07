@@ -52,6 +52,14 @@ channels:
     address: admin.alert
     messages:
       adminAlert: { $ref: '#/components/messages/AdminAlert' }
+  reservationDisputed:
+    address: reservation.disputed
+    messages:
+      reservationDisputed: { $ref: '#/components/messages/ReservationDisputed' }
+  reservationDisputeResolved:
+    address: reservation.dispute_resolved
+    messages:
+      reservationDisputeResolved: { $ref: '#/components/messages/ReservationDisputeResolved' }
 
 operations:
   publishDonationCreated:   { action: send,    channel: { $ref: '#/channels/donationCreated' } }
@@ -64,6 +72,8 @@ operations:
   publishAssociationVerified: { action: send,  channel: { $ref: '#/channels/associationVerified' } }
   publishAssociationBlocked:  { action: send,  channel: { $ref: '#/channels/associationBlocked' } }
   publishAdminAlert:          { action: send,  channel: { $ref: '#/channels/adminAlert' } }
+  publishReservationDisputed:        { action: send, channel: { $ref: '#/channels/reservationDisputed' } }
+  publishReservationDisputeResolved: { action: send, channel: { $ref: '#/channels/reservationDisputeResolved' } }
 
 components:
   schemas:
@@ -219,3 +229,35 @@ components:
                   recipientIds:
                     type: array
                     items: { $ref: '#/components/schemas/Uuid' }
+    ReservationDisputed:
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/Envelope'
+          - type: object
+            properties:
+              data:
+                type: object
+                properties:
+                  reservationId: { $ref: '#/components/schemas/Uuid' }
+                  donationId: { $ref: '#/components/schemas/Uuid' }
+                  donationTitle: { type: string }
+                  donorId: { $ref: '#/components/schemas/Uuid' }
+                  associationId: { $ref: '#/components/schemas/Uuid' }
+                  associationName: { type: string }
+    ReservationDisputeResolved:
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/Envelope'
+          - type: object
+            properties:
+              data:
+                type: object
+                properties:
+                  reservationId: { $ref: '#/components/schemas/Uuid' }
+                  donationId: { $ref: '#/components/schemas/Uuid' }
+                  donationTitle: { type: string }
+                  donorId: { $ref: '#/components/schemas/Uuid' }
+                  associationId: { $ref: '#/components/schemas/Uuid' }
+                  outcome: { type: string, enum: [ACCEPTED, REJECTED] }
+                  decidedBy: { type: string, enum: [DONOR, ADMIN] }
+                  penaltyCancelled: { type: boolean, description: La pénalité de cette non-collecte a été annulée (+20 points) }

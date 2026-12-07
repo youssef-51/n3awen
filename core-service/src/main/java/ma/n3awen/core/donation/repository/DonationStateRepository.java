@@ -75,6 +75,23 @@ public class DonationStateRepository {
                 .optional();
     }
 
+    /**
+     * Réclamation acceptée (N3W-51) : le don a bien été collecté par l'association qui l'avait réservé, même si
+     * la réservation avait été libérée et le don remis en ligne (AVAILABLE) ou expiré depuis.
+     *
+     * @return false si le don est dans un autre statut (annulé, masqué, ou déjà repris par quelqu'un d'autre)
+     */
+    public boolean markCollectedAfterDispute(UUID donationId, Instant now) {
+        return jdbc.sql("""
+                UPDATE donations
+                SET status = 'COLLECTED', version = version + 1, updated_at = :now
+                WHERE id = :id AND status IN ('AVAILABLE', 'EXPIRED')
+                """)
+                .param("id", donationId)
+                .param("now", OffsetDateTime.ofInstant(now, ZoneOffset.UTC))
+                .update() == 1;
+    }
+
     public boolean exists(UUID donationId) {
         return jdbc.sql("SELECT EXISTS (SELECT 1 FROM donations WHERE id = :id)")
                 .param("id", donationId)

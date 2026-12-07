@@ -213,4 +213,67 @@ class PointsRepositoryTest {
         assertThat(repository.countPenaltiesSince(association, NOW.minusDays(10).toInstant())).isEqualTo(1);
         assertThat(repository.countPenaltiesSince(insertUser("ASSOCIATION"), NOW.minusDays(90).toInstant())).isZero();
     }
+
+    @Test
+    void a_cancelled_penalty_is_kept_but_no_longer_counts() throws Exception {
+        UUID association = insertUser("ASSOCIATION");
+        UUID donation = insertDonation(insertUser("DONOR"));
+        repository.credit(association, -20, PointReason.PENALTY, donation, BigDecimal.ZERO, NOW.minusDays(10));
+
+        var penalty = repository.findCancellablePenalty(association, donation, NOW.minusDays(11).toInstant())
+                .orElseThrow();
+        assertThat(penalty.points()).isEqualTo(-20);
+        assertThat(penalty.latest()).isTrue();
+
+        repository.cancelPenalty(association, penalty, donation, NOW);
+
+        assertThat(points(association)).isZero(); // -20 puis +20
+        assertThat(history(association, PointReason.PENALTY)).isEqualTo(1); // la ligne d'origine reste
+        assertThat(history(association, PointReason.PENALTY_CANCELLED)).isEqualTo(1);
+        assertThat(repository.lastPenaltyAt(association)).isEmpty();
+        assertThat(repository.countPenaltiesSince(association, NOW.minusDays(90).toInstant())).isZero();
+        assertThat(repository.findCancellablePenalty(association, donation, NOW.minusDays(11).toInstant())).isEmpty();
+    }
+
+    @Test
+    void a_penalty_cannot_be_cancelled_twice() throws Exception {
+        UUID association = insertUser("ASSOCIATION");
+        UUID donation = insertDonation(insertUser("DONOR"));
+        repository.credit(association, -20, PointReason.PENALTY, donation, BigDecimal.ZERO, NOW.minusDays(1));
+        var penalty = repository.findCancellablePenalty(association, donation, NOW.minusDays(2).toInstant())
+                .orElseThrow();
+        repository.cancelPenalty(association, penalty, donation, NOW);
+
+        assertThatThrownBy(() -> repository.cancelPenalty(association, penalty, donation, NOW))
+                .isInstanceOf(DuplicateKeyException.class);
+    }
+
+    @Test
+    void only_the_penalty_of_this_donation_after_the_deadline_is_found() throws Exception {
+        UUID association = insertUser("ASSOCIATION");
+        UUID donor = insertUser("DONOR");
+        UUID donation = insertDonation(donor);
+        UUID other = insertDonation(donor);
+        repository.credit(association, -20, PointReason.PENALTY, other, BigDecimal.ZERO, NOW.minusDays(1));
+        repository.credit(association, -20, PointReason.PENALTY, donation, BigDecimal.ZERO, NOW.minusDays(20));
+
+        assertThat(repository.findCancellablePenalty(association, donation, NOW.minusDays(2).toInstant())).isEmpty();
+        assertThat(repository.findCancellablePenalty(association, UUID.randomUUID(), NOW.minusDays(30).toInstant()))
+                .isEmpty();
+    }
+
+    @Test
+    void an_older_penalty_is_not_the_latest_once_a_newer_one_exists() throws Exception {
+        UUID association = insertUser("ASSOCIATION");
+        UUID donor = insertUser("DONOR");
+        UUID first = insertDonation(donor);
+        UUID second = insertDonation(donor);
+        repository.credit(association, -20, PointReason.PENALTY, first, BigDecimal.ZERO, NOW.minusDays(10));
+        repository.credit(association, -20, PointReason.PENALTY, second, BigDecimal.ZERO, NOW.minusDays(2));
+
+        assertThat(repository.findCancellablePenalty(association, first, NOW.minusDays(11).toInstant())
+                .orElseThrow().latest()).isFalse();
+        assertThat(repository.findCancellablePenalty(association, second, NOW.minusDays(3).toInstant())
+                .orElseThrow().latest()).isTrue();
+    }
 }

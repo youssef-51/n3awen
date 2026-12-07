@@ -44,6 +44,8 @@ Le détail formel est dans [`asyncapi.yaml`](asyncapi.yaml) (AsyncAPI = l'équiv
 | `donation.cancelled` | le donateur annule son don, ou l'association ou le donateur annule une réservation | donationId, donorId, associationId, cancelledBy, reservationId (seulement quand la réservation est annulée) | l'autre partie |
 | `association.verified` | l'admin traite une demande | associationId, decision (APPROVED, REJECTED, MORE_INFO), reason | association |
 | `association.blocked` | 3 non-collectes depuis la dernière pénalité (30 jours) : −20 points et blocage de 24 h | associationId, blockedUntil, penaltyPoints | association |
+| `reservation.disputed` | l'association conteste une non-collecte sous 24 h (« j'étais sur place », N3W-51) | reservationId, donationId, donationTitle, donorId, associationId, associationName | donateur (à confirmer ou refuser) |
+| `reservation.dispute_resolved` | le donateur ou un administrateur tranche la réclamation | reservationId, donationId, donationTitle, donorId, associationId, outcome (`ACCEPTED`, `REJECTED`), decidedBy (`DONOR`, `ADMIN`), penaltyCancelled | association (toujours), donateur (si décision admin) |
 | `admin.alert` | 3e blocage en 90 jours : pas de nouveau blocage automatique | kind (`REPEATED_BLOCKS`), associationId, associationName, blocks, windowDays, recipientIds (administrateurs actifs) | administrateurs |
 
 ## Exemple complet : `donation.created` (émis par `POST /api/donations`)

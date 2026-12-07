@@ -44,7 +44,8 @@ public class KafkaErrorConfig {
     static final List<String> CONSUMED_TOPICS = List.of(
             Topics.DONATION_CREATED, Topics.DONATION_RESERVED, Topics.DONATION_RELEASED,
             Topics.DONATION_COLLECTED, Topics.DONATION_EXPIRED, Topics.DONATION_CANCELLED,
-            Topics.ASSOCIATION_BLOCKED, Topics.ADMIN_ALERT);
+            Topics.ASSOCIATION_BLOCKED, Topics.ADMIN_ALERT,
+            Topics.RESERVATION_DISPUTED, Topics.RESERVATION_DISPUTE_RESOLVED);
 
     /** n3awen.kafka.retry.* : les valeurs par défaut sont celles du CDC ; les tests raccourcissent les délais. */
     @ConfigurationProperties("n3awen.kafka.retry")

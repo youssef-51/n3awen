@@ -15,6 +15,8 @@ import ma.n3awen.notification.entity.Notification;
 import ma.n3awen.notification.event.AdminEvents.AdminAlert;
 import ma.n3awen.notification.event.AssociationEvents.AssociationBlocked;
 import ma.n3awen.notification.event.EventEnvelope;
+import ma.n3awen.notification.event.ReservationEvents.DisputeResolved;
+import ma.n3awen.notification.event.ReservationEvents.ReservationDisputed;
 import ma.n3awen.notification.event.Topics;
 import ma.n3awen.notification.repository.NotificationRepository;
 import ma.n3awen.notification.repository.ProcessedEventStore;
@@ -26,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
  * administrateurs (admin.alert, un message par administrateur actif listé dans l'événement).
  * Même principe que les autres notifications : enregistrement et marque « événement traité » dans une seule
  * transaction, message WebSocket après le commit. Ces notifications n'ont pas de don.
+ * N3W-51 : la réclamation « j'étais sur place » prévient le donateur (à confirmer) puis l'association (décision).
  */
 @Service
 @RequiredArgsConstructor
@@ -61,8 +64,55 @@ public class AccountNotificationService {
         deliver(event, Topics.ADMIN_ALERT, admins, "Association à examiner", text, null);
     }
 
+    /** Réclamation déposée : le donateur doit confirmer ou refuser (page « Mes dons »). */
+    @Transactional
+    public void onDisputed(EventEnvelope<ReservationDisputed> event) {
+        ReservationDisputed d = data(event);
+        String association = d.associationName() == null || d.associationName().isBlank() ? "Une association"
+                : "L'association « " + d.associationName() + " »";
+        String text = association + " dit être venue chercher « " + d.donationTitle()
+                + " » à l'heure prévue : confirmez-vous ? Votre réponse est dans « Mes dons ».";
+        deliver(event, Topics.RESERVATION_DISPUTED, null,
+                List.of(new Message(d.donorId(), "Réclamation à confirmer", text)));
+    }
+
+    /**
+     * Réclamation tranchée : l'association est toujours prévenue ; le donateur l'est aussi quand c'est un
+     * administrateur qui a décidé (quand c'est lui, il connaît déjà la réponse).
+     */
+    @Transactional
+    public void onDisputeResolved(EventEnvelope<DisputeResolved> event) {
+        DisputeResolved d = data(event);
+        boolean accepted = "ACCEPTED".equals(d.outcome());
+        String by = "ADMIN".equals(d.decidedBy()) ? "Un administrateur" : "Le donateur";
+        List<Message> messages = new ArrayList<>();
+        if (accepted) {
+            String refund = d.penaltyCancelled()
+                    ? " La pénalité est annulée et vos points sont rendus."
+                    : "";
+            messages.add(new Message(d.associationId(), "Réclamation acceptée", by + " a confirmé que vous étiez bien sur place pour « "
+                    + d.donationTitle() + " » : la collecte est enregistrée." + refund));
+        } else {
+            messages.add(new Message(d.associationId(), "Réclamation refusée", by + " a refusé votre réclamation pour « "
+                    + d.donationTitle() + " » : la non-collecte est maintenue."));
+        }
+        if ("ADMIN".equals(d.decidedBy())) {
+            messages.add(new Message(d.donorId(), accepted ? "Réclamation acceptée" : "Réclamation refusée",
+                    "Un administrateur a " + (accepted ? "donné raison à" : "refusé la réclamation de")
+                            + " l'association pour « " + d.donationTitle() + " »."));
+        }
+        deliver(event, Topics.RESERVATION_DISPUTE_RESOLVED, null, messages);
+    }
+
+    private record Message(UUID userId, String title, String text) {
+    }
+
     private void deliver(EventEnvelope<?> event, String type, List<UUID> recipients, String title, String text,
                          Instant until) {
+        deliver(event, type, until, recipients.stream().map(id -> new Message(id, title, text)).toList());
+    }
+
+    private void deliver(EventEnvelope<?> event, String type, Instant until, List<Message> messages) {
         if (!processedEvents.markProcessed(event.eventId())) {
             log.debug("Événement {} déjà traité, ignoré", event.eventId());
             return;
@@ -70,11 +120,12 @@ public class AccountNotificationService {
         Instant now = clock.instant();
         List<Notification> created = new ArrayList<>();
         List<NotificationPush> pushes = new ArrayList<>();
-        for (UUID userId : recipients) {
-            var notification = new Notification(UUID.randomUUID(), userId, type, title, text, null, now);
+        for (Message message : messages) {
+            var notification = new Notification(UUID.randomUUID(), message.userId(), type, message.title(),
+                    message.text(), null, now);
             created.add(notification);
-            pushes.add(new NotificationPush(notification.getId(), type, title, text, null, null, null, null, null,
-                    until, null, null, now, null, null));
+            pushes.add(new NotificationPush(notification.getId(), type, message.title(), message.text(), null, null,
+                    null, null, null, until, null, null, now, null, null));
         }
         notifications.saveAll(created);
 

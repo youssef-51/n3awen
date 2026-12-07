@@ -19,6 +19,8 @@ import ma.n3awen.notification.entity.Notification;
 import ma.n3awen.notification.event.AdminEvents.AdminAlert;
 import ma.n3awen.notification.event.AssociationEvents.AssociationBlocked;
 import ma.n3awen.notification.event.EventEnvelope;
+import ma.n3awen.notification.event.ReservationEvents.DisputeResolved;
+import ma.n3awen.notification.event.ReservationEvents.ReservationDisputed;
 import ma.n3awen.notification.repository.NotificationRepository;
 import ma.n3awen.notification.repository.ProcessedEventStore;
 import org.junit.jupiter.api.BeforeEach;
@@ -118,5 +120,76 @@ class AccountNotificationServiceTest {
     void an_event_without_data_is_rejected_so_it_goes_to_the_dead_letter_topic() {
         assertThatThrownBy(() -> service.onBlocked(event("association.blocked", null)))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    // ---- N3W-51 : réclamation « j'étais sur place »
+
+    private final UUID donor = UUID.randomUUID();
+    private final UUID donation = UUID.randomUUID();
+    private final UUID reservation = UUID.randomUUID();
+
+    @Test
+    void a_dispute_asks_the_donor_to_confirm() {
+        service.onDisputed(event("reservation.disputed",
+                new ReservationDisputed(reservation, donation, "Couscous", donor, association, "Al Amal")));
+
+        var list = saved();
+        assertThat(list).hasSize(1);
+        assertThat(list.get(0).getUserId()).isEqualTo(donor);
+        assertThat(list.get(0).getType()).isEqualTo("reservation.disputed");
+        assertThat(list.get(0).getMessage()).contains("Al Amal").contains("Couscous").contains("confirmez-vous");
+        verify(pusher).pushToUser(eq(donor), any(NotificationPush.class));
+    }
+
+    @Test
+    void a_dispute_without_an_association_name_still_reads_well() {
+        service.onDisputed(event("reservation.disputed",
+                new ReservationDisputed(reservation, donation, "Couscous", donor, association, null)));
+
+        assertThat(saved().get(0).getMessage()).startsWith("Une association dit être venue");
+    }
+
+    @Test
+    void a_donor_confirmation_tells_only_the_association_and_mentions_the_refund() {
+        service.onDisputeResolved(event("reservation.dispute_resolved", new DisputeResolved(reservation, donation,
+                "Couscous", donor, association, "ACCEPTED", "DONOR", true)));
+
+        var list = saved();
+        assertThat(list).hasSize(1);
+        assertThat(list.get(0).getUserId()).isEqualTo(association);
+        assertThat(list.get(0).getType()).isEqualTo("reservation.dispute_resolved");
+        assertThat(list.get(0).getMessage()).contains("Le donateur").contains("collecte est enregistrée")
+                .contains("pénalité est annulée");
+    }
+
+    @Test
+    void an_acceptance_without_penalty_does_not_mention_a_refund() {
+        service.onDisputeResolved(event("reservation.dispute_resolved", new DisputeResolved(reservation, donation,
+                "Couscous", donor, association, "ACCEPTED", "DONOR", false)));
+
+        assertThat(saved().get(0).getMessage()).doesNotContain("pénalité");
+    }
+
+    @Test
+    void a_donor_refusal_tells_the_association_the_no_show_is_kept() {
+        service.onDisputeResolved(event("reservation.dispute_resolved", new DisputeResolved(reservation, donation,
+                "Couscous", donor, association, "REJECTED", "DONOR", false)));
+
+        var list = saved();
+        assertThat(list).hasSize(1);
+        assertThat(list.get(0).getUserId()).isEqualTo(association);
+        assertThat(list.get(0).getMessage()).contains("refusé").contains("non-collecte est maintenue");
+    }
+
+    @Test
+    void an_admin_decision_tells_both_the_association_and_the_donor() {
+        service.onDisputeResolved(event("reservation.dispute_resolved", new DisputeResolved(reservation, donation,
+                "Couscous", donor, association, "REJECTED", "ADMIN", false)));
+
+        var list = saved();
+        assertThat(list).extracting(Notification::getUserId).containsExactly(association, donor);
+        assertThat(list.get(0).getMessage()).startsWith("Un administrateur");
+        verify(pusher).pushToUser(eq(association), any(NotificationPush.class));
+        verify(pusher).pushToUser(eq(donor), any(NotificationPush.class));
     }
 }

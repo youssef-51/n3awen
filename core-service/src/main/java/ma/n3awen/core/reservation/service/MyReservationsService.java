@@ -31,6 +31,8 @@ public class MyReservationsService {
                 // Délai écoulé mais pas encore libérée par le job : l'association ne peut plus collecter, on l'affiche libérée.
                 .map(r -> r.status() == ReservationStatus.ACTIVE && !r.expiresAt().isAfter(clock.instant())
                         ? r.withStatus(ReservationStatus.RELEASED) : r)
+                .map(r -> r.withCanDispute(r.status() == ReservationStatus.RELEASED && r.disputeStatus() == null
+                        && !clock.instant().isAfter(r.expiresAt().plus(ReservationDisputeService.WINDOW))))
                 .toList();
         long total = repository.countByAssociation(associationId);
         return new PageResponse<>(content, page, size, total, (int) Math.ceil((double) total / size));

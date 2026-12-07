@@ -47,11 +47,12 @@ public class PointsRepository {
         }
     }
 
-    /** Date de la dernière pénalité (PENALTY) de l'utilisateur, vide s'il n'en a jamais eu. */
+    /** Date de la dernière pénalité (PENALTY) non annulée de l'utilisateur, vide s'il n'en a pas. */
     public Optional<Instant> lastPenaltyAt(UUID userId) {
         return jdbc.sql("""
                 SELECT created_at FROM point_history
-                WHERE user_id = :user AND reason = 'PENALTY'
+                WHERE user_id = :user AND reason = 'PENALTY' AND NOT EXISTS (
+                    SELECT 1 FROM point_history c WHERE c.cancels_id = point_history.id)
                 ORDER BY created_at DESC LIMIT 1
                 """)
                 .param("user", userId)
@@ -59,15 +60,68 @@ public class PointsRepository {
                 .optional();
     }
 
-    /** Nombre de pénalités de l'utilisateur depuis {@code since} (chaque pénalité accompagne un blocage). */
+    /** Nombre de pénalités non annulées depuis {@code since} (chaque pénalité accompagne un blocage). */
     public int countPenaltiesSince(UUID userId, Instant since) {
         return jdbc.sql("""
                 SELECT count(*) FROM point_history
-                WHERE user_id = :user AND reason = 'PENALTY' AND created_at >= :since
+                WHERE user_id = :user AND reason = 'PENALTY' AND created_at >= :since AND NOT EXISTS (
+                    SELECT 1 FROM point_history c WHERE c.cancels_id = point_history.id)
                 """)
                 .param("user", userId)
                 .param("since", OffsetDateTime.ofInstant(since, ZoneOffset.UTC))
                 .query((rs, i) -> rs.getInt(1))
                 .single();
+    }
+
+    /** Pénalité encore valable : sa ligne, ses points (négatifs), sa date, et si une plus récente existe après elle. */
+    public record Penalty(UUID id, int points, boolean latest) {
+    }
+
+    /**
+     * Première pénalité non annulée de l'utilisateur pour ce don depuis {@code since} (celle de la non-collecte
+     * qu'on conteste : elle date d'après l'échéance de la réservation).
+     */
+    public Optional<Penalty> findCancellablePenalty(UUID userId, UUID donationId, Instant since) {
+        return jdbc.sql("""
+                SELECT p.id, p.points,
+                       NOT EXISTS (SELECT 1 FROM point_history n
+                                   WHERE n.user_id = p.user_id AND n.reason = 'PENALTY' AND n.created_at > p.created_at
+                                     AND NOT EXISTS (SELECT 1 FROM point_history c WHERE c.cancels_id = n.id)) AS latest
+                FROM point_history p
+                WHERE p.user_id = :user AND p.donation_id = :donation AND p.reason = 'PENALTY'
+                  AND p.created_at >= :since
+                  AND NOT EXISTS (SELECT 1 FROM point_history c WHERE c.cancels_id = p.id)
+                ORDER BY p.created_at
+                LIMIT 1
+                """)
+                .param("user", userId)
+                .param("donation", donationId)
+                .param("since", OffsetDateTime.ofInstant(since, ZoneOffset.UTC))
+                .query((rs, i) -> new Penalty(rs.getObject("id", UUID.class), rs.getInt("points"),
+                        rs.getBoolean("latest")))
+                .optional();
+    }
+
+    /**
+     * Annule la pénalité : ligne PENALTY_CANCELLED de +points qui pointe vers elle, compteur mis à jour.
+     * La ligne d'origine n'est jamais supprimée ni modifiée.
+     */
+    public void cancelPenalty(UUID userId, Penalty penalty, UUID donationId, OffsetDateTime now) {
+        int restored = -penalty.points();
+        jdbc.sql("""
+                INSERT INTO point_history (id, user_id, points, reason, donation_id, created_at, cancels_id)
+                VALUES (:id, :user, :points, 'PENALTY_CANCELLED', :donation, :now, :cancels)
+                """)
+                .param("id", UUID.randomUUID())
+                .param("user", userId)
+                .param("points", restored)
+                .param("donation", donationId)
+                .param("now", now)
+                .param("cancels", penalty.id())
+                .update();
+        jdbc.sql("UPDATE users SET points = points + :points WHERE id = :user")
+                .param("points", restored)
+                .param("user", userId)
+                .update();
     }
 }

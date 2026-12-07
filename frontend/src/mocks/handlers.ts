@@ -58,6 +58,20 @@ const initialBlocked = () => [
 ];
 let blocked = initialBlocked();
 
+/**
+ * Réclamation « j'étais sur place » (N3W-51) sur la réservation libérée 2003 (don « Viennoiseries ») : une seule
+ * réclamation simulée, partagée entre l'association (dépôt), le donateur (réponse) et l'admin (décision).
+ */
+const DISPUTE_RESERVATION_ID = '00000000-0000-0000-0000-000000002003';
+const DISPUTE_DONATION_ID = '00000000-0000-0000-0000-000000001004';
+type MockDispute = { status: 'PENDING' | 'ACCEPTED' | 'REJECTED' | null; reason: string | null };
+const initialDispute = (): MockDispute => ({ status: null, reason: null });
+let dispute = initialDispute();
+/** Dernier corps reçu par POST /api/reservations/:id/dispute. */
+export let lastDisputeBody: Record<string, unknown> | null = null;
+/** Dernière décision reçue : donateur (/dispute/respond) ou admin (/resolve). */
+export let lastDisputeAnswer: { by: 'DONOR' | 'ADMIN'; value: boolean } | null = null;
+
 const inHours = (h: number) => new Date(Date.now() + h * 3600_000).toISOString();
 const inMinutes = (m: number) => new Date(Date.now() + m * 60_000).toISOString();
 
@@ -171,6 +185,9 @@ export let lastUpdateDonationBody: Record<string, unknown> | null = null;
 export function resetMockData() {
   toValidate = initialToValidate();
   blocked = initialBlocked();
+  dispute = initialDispute();
+  lastDisputeBody = null;
+  lastDisputeAnswer = null;
   reservations = initialReservations();
   collect = initialCollect();
   bread = initialBread();
@@ -516,6 +533,64 @@ export const handlers = [
     }),
   ),
 
+  http.post('/api/reservations/:id/dispute', async ({ params, request }) => {
+    if (params.id !== DISPUTE_RESERVATION_ID) {
+      return error(409, 'DISPUTE_NOT_ALLOWED', 'DISPUTE_NOT_ALLOWED', request.url);
+    }
+    if (dispute.status !== null) {
+      return error(409, 'DISPUTE_ALREADY_FILED', 'DISPUTE_ALREADY_FILED', request.url);
+    }
+    lastDisputeBody = (await request.json()) as Record<string, unknown>;
+    dispute = { status: 'PENDING', reason: (lastDisputeBody.reason as string | null) ?? null };
+    return new HttpResponse(null, { status: 204 });
+  }),
+
+  http.post('/api/reservations/:id/dispute/respond', async ({ request }) => {
+    if (dispute.status !== 'PENDING') {
+      return error(409, 'NO_PENDING_DISPUTE', 'NO_PENDING_DISPUTE', request.url);
+    }
+    const { confirm } = (await request.json()) as { confirm: boolean };
+    lastDisputeAnswer = { by: 'DONOR', value: confirm };
+    dispute = { ...dispute, status: confirm ? 'ACCEPTED' : 'REJECTED' };
+    return new HttpResponse(null, { status: 204 });
+  }),
+
+  http.get('/api/admin/disputes', () => {
+    const content =
+      dispute.status === 'PENDING'
+        ? [
+            {
+              reservationId: DISPUTE_RESERVATION_ID,
+              donationId: DISPUTE_DONATION_ID,
+              donationTitle: 'Viennoiseries',
+              donorName: 'Boulangerie Atlas',
+              associationId: '00000000-0000-0000-0000-000000000401',
+              associationName: 'Association Al Amal',
+              reason: dispute.reason,
+              disputedAt: inMinutes(-30),
+              expiresAt: inMinutes(-885),
+            },
+          ]
+        : [];
+    return HttpResponse.json({
+      content,
+      page: 0,
+      size: 20,
+      totalElements: content.length,
+      totalPages: content.length === 0 ? 0 : 1,
+    });
+  }),
+
+  http.post('/api/admin/disputes/:id/resolve', async ({ request }) => {
+    if (dispute.status !== 'PENDING') {
+      return error(409, 'NO_PENDING_DISPUTE', 'NO_PENDING_DISPUTE', request.url);
+    }
+    const { accept } = (await request.json()) as { accept: boolean };
+    lastDisputeAnswer = { by: 'ADMIN', value: accept };
+    dispute = { ...dispute, status: accept ? 'ACCEPTED' : 'REJECTED' };
+    return new HttpResponse(null, { status: 204 });
+  }),
+
   http.get('/api/me/donations', () => {
     const reservedId = '00000000-0000-0000-0000-000000002001';
     const reservation = reservations.find((r) => r.id === reservedId);
@@ -551,6 +626,26 @@ export const handlers = [
         allergens: bread.allergens,
       },
     ];
+    // Le don « Viennoiseries » n'apparaît chez le donateur qu'une fois la réclamation déposée.
+    if (dispute.status !== null) {
+      content.push({
+        id: DISPUTE_DONATION_ID,
+        title: 'Viennoiseries',
+        type: 'PAIN',
+        quantity: 12,
+        weightKg: 3,
+        expireAt: inHours(-14),
+        status: dispute.status === 'ACCEPTED' ? 'COLLECTED' : 'EXPIRED',
+        createdAt: new Date().toISOString(),
+        ...(dispute.status === 'PENDING'
+          ? {
+              disputeReservationId: DISPUTE_RESERVATION_ID,
+              disputeAssociationName: 'Association Al Amal',
+              disputeReason: dispute.reason ?? undefined,
+            }
+          : {}),
+      } as (typeof content)[number]);
+    }
     return HttpResponse.json({
       content,
       page: 0,
@@ -594,10 +689,12 @@ export const handlers = [
         donationTitle: 'Viennoiseries',
         donorName: 'Boulangerie Atlas',
         weightKg: 3,
-        status: 'RELEASED',
+        status: dispute.status === 'ACCEPTED' ? 'COLLECTED' : 'RELEASED',
         reservedAt: inMinutes(-900),
         expiresAt: inMinutes(-885),
-        collectedAt: null,
+        collectedAt: dispute.status === 'ACCEPTED' ? inMinutes(-1) : null,
+        disputeStatus: dispute.status,
+        canDispute: dispute.status === null,
       },
     ];
     return HttpResponse.json({

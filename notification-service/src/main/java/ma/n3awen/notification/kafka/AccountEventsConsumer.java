@@ -5,6 +5,8 @@ import lombok.extern.slf4j.Slf4j;
 import ma.n3awen.notification.event.AdminEvents.AdminAlert;
 import ma.n3awen.notification.event.AssociationEvents.AssociationBlocked;
 import ma.n3awen.notification.event.EventEnvelope;
+import ma.n3awen.notification.event.ReservationEvents.DisputeResolved;
+import ma.n3awen.notification.event.ReservationEvents.ReservationDisputed;
 import ma.n3awen.notification.event.Topics;
 import ma.n3awen.notification.service.AccountNotificationService;
 import org.springframework.kafka.annotation.KafkaListener;
@@ -13,7 +15,7 @@ import tools.jackson.databind.JavaType;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Lit les événements de compte (blocage d'une association, alerte admin) et les confie au service de notification.
+ * Lit les événements de compte (blocage d'une association, alerte admin, réclamation « j'étais sur place ») et les confie au service de notification.
  * Les erreurs suivent la politique de KafkaErrorConfig : 3 nouvelles tentatives puis topic .DLT.
  */
 @Component
@@ -39,6 +41,22 @@ public class AccountEventsConsumer {
         EventEnvelope<AdminAlert> event = read(payload, AdminAlert.class);
         if (supported(event)) {
             service.onAdminAlert(event);
+        }
+    }
+
+    @KafkaListener(topics = Topics.RESERVATION_DISPUTED)
+    public void onDisputed(String payload) {
+        EventEnvelope<ReservationDisputed> event = read(payload, ReservationDisputed.class);
+        if (supported(event)) {
+            service.onDisputed(event);
+        }
+    }
+
+    @KafkaListener(topics = Topics.RESERVATION_DISPUTE_RESOLVED)
+    public void onDisputeResolved(String payload) {
+        EventEnvelope<DisputeResolved> event = read(payload, DisputeResolved.class);
+        if (supported(event)) {
+            service.onDisputeResolved(event);
         }
     }
 

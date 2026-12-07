@@ -239,6 +239,60 @@ describe('temps réel des associations et des donateurs', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['profile'] });
   });
 
+  it('demande au donateur de confirmer la réclamation « j’étais sur place »', async () => {
+    signInAs('DONOR');
+    const { invalidate } = renderRealtime();
+    const client = await connectClient();
+
+    act(() =>
+      client.subscriptions.get('/user/queue/notifications')!(
+        push({
+          type: 'reservation.disputed',
+          donationId: null,
+          donationTitle: null,
+          distanceM: null,
+        }),
+      ),
+    );
+
+    expect(
+      await screen.findByText(
+        'Une association dit être venue chercher votre don : confirmez-vous ?',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Voir mes dons' })).toHaveAttribute(
+      'href',
+      '/me/donations',
+    );
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['my-donations'] });
+  });
+
+  it('prévient l’association que sa réclamation a été tranchée', async () => {
+    signInAs('ASSOCIATION');
+    const { invalidate } = renderRealtime();
+    const client = await connectClient();
+
+    act(() =>
+      client.subscriptions.get('/user/queue/notifications')!(
+        push({
+          type: 'reservation.dispute_resolved',
+          donationId: null,
+          donationTitle: null,
+          distanceM: null,
+        }),
+      ),
+    );
+
+    expect(
+      await screen.findByText("Une réclamation « j'étais sur place » a été tranchée."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Voir mes collectes' })).toHaveAttribute(
+      'href',
+      '/me/reservations',
+    );
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['my-reservations'] });
+  });
+
   it('prévient le donateur que l’association a annulé sa réservation', async () => {
     signInAs('DONOR');
     renderRealtime();
