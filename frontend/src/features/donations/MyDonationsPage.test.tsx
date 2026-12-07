@@ -402,6 +402,49 @@ describe('MyDonationsPage : annuler la réservation d’un don (US-20)', () => {
     );
   });
 
+  it('affiche la date de chaque don', async () => {
+    renderPage();
+
+    await screen.findByRole('heading', { name: 'Couscous du restaurant' });
+    expect(screen.getAllByText(/Posté le/)).toHaveLength(2);
+  });
+
+  it('pagine l’historique : la page suivante est demandée au serveur', async () => {
+    const user = userEvent.setup();
+    const requested: string[] = [];
+    server.use(
+      http.get('/api/me/donations', ({ request }) => {
+        const page = new URL(request.url).searchParams.get('page') ?? '0';
+        requested.push(page);
+        return HttpResponse.json({
+          content: [
+            {
+              id: `00000000-0000-0000-0000-00000000100${page}`,
+              title: `Don de la page ${Number(page) + 1}`,
+              type: 'PAIN',
+              quantity: 1,
+              weightKg: 1,
+              expireAt: new Date(Date.now() - 60_000).toISOString(),
+              status: 'EXPIRED',
+              createdAt: new Date(Date.now() - 86_400_000).toISOString(),
+            },
+          ],
+          page: Number(page),
+          size: 20,
+          totalElements: 2,
+          totalPages: 2,
+        });
+      }),
+    );
+    renderPage();
+
+    expect(await screen.findByText('Page 1 sur 2')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Suivant' }));
+
+    expect(await screen.findByRole('heading', { name: 'Don de la page 2' })).toBeInTheDocument();
+    expect(requested).toEqual(['0', '1']);
+  });
+
   describe('scan du QR code', () => {
     beforeEach(() => {
       cameraAvailable = true;

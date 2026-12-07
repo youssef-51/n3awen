@@ -367,5 +367,26 @@
     "sound": "Son",
     "seeDonation": "Voir le don",
     "more": "Voir plus"
+  },
+  "myReservations": {
+    "nav": "Mes collectes",
+    "title": "Mes collectes",
+    "loading": "Chargement…",
+    "retry": "Réessayer",
+    "empty": "Vous n'avez pas encore réservé de don.",
+    "donor": "Donateur : {{name}}",
+    "weight": "{{weight}} kg",
+    "reservedAt": "Réservé le {{date}}",
+    "collectedAt": "Collecté le {{date}}",
+    "open": "Ouvrir la réservation"
+  },
+  "pager": {
+    "label": "Pagination",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "page": "Page {{page}} sur {{total}}"
+  },
+  "myDonationsExtra": {
+    "createdAt": "Posté le {{date}}"
   }
 }

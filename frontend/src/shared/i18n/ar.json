@@ -390,5 +390,26 @@
     "sound": "الصوت",
     "seeDonation": "عرض التبرع",
     "more": "عرض المزيد"
+  },
+  "myReservations": {
+    "nav": "عمليات الاستلام",
+    "title": "عمليات الاستلام",
+    "loading": "جارٍ التحميل…",
+    "retry": "إعادة المحاولة",
+    "empty": "لم تحجزوا أي تبرع بعد.",
+    "donor": "المتبرع: {{name}}",
+    "weight": "{{weight}} كلغ",
+    "reservedAt": "تم الحجز في {{date}}",
+    "collectedAt": "تم الاستلام في {{date}}",
+    "open": "فتح الحجز"
+  },
+  "pager": {
+    "label": "التصفح بين الصفحات",
+    "previous": "السابق",
+    "next": "التالي",
+    "page": "الصفحة {{page}} من {{total}}"
+  },
+  "myDonationsExtra": {
+    "createdAt": "نُشر في {{date}}"
   }
 }

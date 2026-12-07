@@ -549,6 +549,55 @@ export const handlers = [
     });
   }),
 
+  /** « Mes collectes » de l'association (US-14) : une collecte confirmée, une réservation active, une libérée. */
+  http.get('/api/me/reservations', ({ request }) => {
+    const url = new URL(request.url);
+    const page = Number(url.searchParams.get('page') ?? 0);
+    const size = Number(url.searchParams.get('size') ?? 20);
+    const content = [
+      {
+        id: '00000000-0000-0000-0000-000000002001',
+        donationId: '00000000-0000-0000-0000-000000001001',
+        donationTitle: 'Couscous du restaurant',
+        donorName: 'Restaurant Al Baraka',
+        weightKg: 10,
+        status: 'ACTIVE',
+        reservedAt: inMinutes(-5),
+        expiresAt: inMinutes(10),
+        collectedAt: null,
+      },
+      {
+        id: '00000000-0000-0000-0000-000000002002',
+        donationId: '00000000-0000-0000-0000-000000001003',
+        donationTitle: 'Légumes du marché',
+        donorName: 'Marché Guéliz',
+        weightKg: 6,
+        status: 'COLLECTED',
+        reservedAt: inMinutes(-300),
+        expiresAt: inMinutes(-285),
+        collectedAt: inMinutes(-290),
+      },
+      {
+        id: '00000000-0000-0000-0000-000000002003',
+        donationId: '00000000-0000-0000-0000-000000001004',
+        donationTitle: 'Viennoiseries',
+        donorName: 'Boulangerie Atlas',
+        weightKg: 3,
+        status: 'RELEASED',
+        reservedAt: inMinutes(-900),
+        expiresAt: inMinutes(-885),
+        collectedAt: null,
+      },
+    ];
+    return HttpResponse.json({
+      content: content.slice(page * size, page * size + size),
+      page,
+      size,
+      totalElements: content.length,
+      totalPages: Math.ceil(content.length / size),
+    });
+  }),
+
   /** Modifier un don (US-12) : seul « Pain du jour » est disponible ; le don 1001 est réservé (409). */
   http.put('/api/donations/:id', async ({ params, request }) => {
     const path = new URL(request.url).pathname;

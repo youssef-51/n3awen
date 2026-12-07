@@ -13,6 +13,7 @@ import MyDonationsPage from '../features/donations/MyDonationsPage';
 import DonationMapPage from '../features/donations/DonationMapPage';
 import PostDonationPage from '../features/donations/PostDonationPage';
 import ReservationPage from '../features/reservations/ReservationPage';
+import MyReservationsPage from '../features/reservations/MyReservationsPage';
 import { NotificationBell } from '../features/notifications/NotificationBell';
 import NotificationsPage from '../features/notifications/NotificationsPage';
 import { RequireRole } from '../shared/auth/RequireRole';
@@ -56,6 +57,11 @@ export default function App() {
         {role === 'DONOR' && (
           <Link to="/me/donations" className="text-sm font-medium text-brand">
             {t('myDonations.title')}
+          </Link>
+        )}
+        {role === 'ASSOCIATION' && (
+          <Link to="/me/reservations" className="text-sm font-medium text-brand">
+            {t('myReservations.nav')}
           </Link>
         )}
         {role === 'ADMIN' && (
@@ -126,6 +132,14 @@ export default function App() {
             element={
               <RequireRole role="ASSOCIATION">
                 <DonationDetailPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/me/reservations"
+            element={
+              <RequireRole role="ASSOCIATION">
+                <MyReservationsPage />
               </RequireRole>
             }
           />
