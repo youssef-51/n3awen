@@ -65,7 +65,11 @@ class AccountNotificationServiceTest {
         assertThat(notification.getUserId()).isEqualTo(association);
         assertThat(notification.getType()).isEqualTo("association.blocked");
         assertThat(notification.getDonationId()).isNull();
-        assertThat(notification.getMessage()).contains("7 décembre à 11:00").contains("−20 points");
+        // L'heure dépend de la base de fuseaux de la JVM (le Maroc a changé plusieurs fois de règle) : on la calcule au
+        // lieu de la figer, pour que le test passe aussi bien sur un poste Windows que sur le runner CI.
+        String hour = until.atZone(java.time.ZoneId.of("Africa/Casablanca"))
+                .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"));
+        assertThat(notification.getMessage()).contains("7 décembre à " + hour).contains("−20 points");
         var push = ArgumentCaptor.forClass(NotificationPush.class);
         verify(pusher).pushToUser(eq(association), push.capture());
         assertThat(push.getValue().type()).isEqualTo("association.blocked");
