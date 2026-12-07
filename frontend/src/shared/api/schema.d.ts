@@ -1125,7 +1125,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Mes réservations (association) */
+        /**
+         * Mes réservations — « Mes collectes » (association, US-14)
+         * @description Rôle ASSOCIATION. De la plus récente à la plus ancienne, avec le don, son donateur, son poids et, pour une
+         *     collecte confirmée, la date de collecte. Le statut est celui d'après l'heure limite : une réservation ACTIVE dont
+         *     le délai est écoulé est déjà RELEASED. `size` entre 1 et 50, sinon 400 VALIDATION_ERROR.
+         */
         get: {
             parameters: {
                 query?: {
@@ -1144,10 +1149,12 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ReservationPage"];
+                        "application/json": components["schemas"]["MyReservationPage"];
                     };
                 };
+                400: components["responses"]["ValidationError"];
                 401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
             };
         };
         put?: never;
@@ -1338,7 +1345,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Marquer une notification comme lue */
+        /**
+         * Marquer une notification comme lue
+         * @description Sans effet si elle est déjà lue. 404 NOTIFICATION_NOT_FOUND si elle n'existe pas ou n'appartient pas à l'utilisateur connecté.
+         */
         patch: {
             parameters: {
                 query?: never;
@@ -2198,6 +2208,34 @@ export interface components {
         };
         MyDonationPage: {
             content?: components["schemas"]["MyDonation"][];
+            page?: number;
+            size?: number;
+            /** Format: int64 */
+            totalElements?: number;
+            totalPages?: number;
+        };
+        /** @description Réservation vue par son association (« Mes collectes ») */
+        MyReservation: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            donationId?: string;
+            donationTitle?: string;
+            donorName?: string;
+            weightKg?: number;
+            status?: components["schemas"]["ReservationStatus"];
+            /** Format: date-time */
+            reservedAt?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            /**
+             * Format: date-time
+             * @description Renseignée pour une collecte confirmée
+             */
+            collectedAt?: string | null;
+        };
+        MyReservationPage: {
+            content?: components["schemas"]["MyReservation"][];
             page?: number;
             size?: number;
             /** Format: int64 */

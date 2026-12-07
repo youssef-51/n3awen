@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -16,6 +16,7 @@ import { serverNow } from '../../shared/time/serverClock';
 import { CancelReservationButton } from '../reservations/CancelReservationButton';
 import { Countdown, formatRemaining } from '../reservations/Countdown';
 import { useNow } from '../reservations/useNow';
+import { Pager } from '../../shared/ui/Pager';
 import { DonationActions } from './DonationActions';
 import { QrScanner } from './QrScanner';
 
@@ -159,14 +160,17 @@ function CollectForm({
   );
 }
 
+const PAGE_SIZE = 20;
+
 /**
- * « Mes dons » du donateur (première version de US-14) : ses dons, et pour ceux qui sont réservés
- * le formulaire de saisie du code de collecte (US-18).
+ * « Mes dons » du donateur (US-14) : l'historique paginé de ses dons avec statut et date, et pour ceux qui sont
+ * réservés le compte à rebours et la confirmation de la collecte (code ou QR, US-18 et US-19).
  */
 export default function MyDonationsPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const now = useNow();
+  const [page, setPage] = useState(0);
   const [collected, setCollected] = useState<CollectResult | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -178,9 +182,10 @@ export default function MyDonationsPage() {
         Date.parse(d.reservationExpiresAt) <= at,
     ) ?? false;
 
-  const { data, error, isLoading, refetch } = useQuery({
-    queryKey: ['my-donations'],
-    queryFn: () => listMyDonations(),
+  const { data, error, isLoading, isFetching, refetch } = useQuery({
+    queryKey: ['my-donations', page],
+    queryFn: () => listMyDonations(page, PAGE_SIZE),
+    placeholderData: keepPreviousData,
     // Délai écoulé mais pas encore libérée par le serveur : on relit toutes les 5 s jusqu'au changement de statut.
     refetchInterval: (query) =>
       waitingForRelease(query.state.data?.content, serverNow()) ? 5000 : false,
@@ -232,6 +237,14 @@ export default function MyDonationsPage() {
                   {t(`detail.status.${donation.status}`)}
                 </span>
               </div>
+              <p className="text-sm text-gray-500">
+                {t('myDonationsExtra.createdAt', {
+                  date: new Intl.DateTimeFormat(i18n.language, {
+                    dateStyle: 'medium',
+                    timeStyle: 'short',
+                  }).format(new Date(donation.createdAt!)),
+                })}
+              </p>
               {reservationOpen ? (
                 <>
                   <div className="mt-3">
@@ -277,6 +290,13 @@ export default function MyDonationsPage() {
           );
         })}
       </ul>
+
+      <Pager
+        page={page}
+        totalPages={data?.totalPages ?? 0}
+        onChange={setPage}
+        disabled={isFetching}
+      />
 
       <Link to="/donations/new" className="block text-center text-brand underline">
         {t('myDonations.post')}
