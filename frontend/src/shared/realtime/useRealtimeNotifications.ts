@@ -3,6 +3,7 @@ import { Client } from '@stomp/stompjs';
 import { useQueryClient } from '@tanstack/react-query';
 import { listNotifications } from '../api/notifications';
 import { useSession } from '../auth/session';
+import { playNotificationSound } from './sound';
 import { useToasts, type LifecycleType } from './toastStore';
 
 /** Message poussé par notification-service sur /user/queue/notifications. */
@@ -146,6 +147,7 @@ export function useRealtimeNotifications() {
             });
             writeLastSeen(key, Date.now()); // seuls les nouveaux dons comptent comme « déjà vus »
           }
+          playNotificationSound();
           for (const name of REFRESHED_QUERIES) {
             void queryClient.invalidateQueries({ queryKey: [name] });
           }

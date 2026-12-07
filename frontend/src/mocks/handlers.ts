@@ -137,6 +137,29 @@ const initialProfile = () => ({
 });
 let profile = initialProfile();
 
+/** Deux dons proches arrivés il y a 5 minutes, non lus (association connectée). */
+const initialNotifications = () => [
+  {
+    id: '00000000-0000-0000-0000-000000003002',
+    type: 'donation.created',
+    title: 'Nouveau don',
+    message: 'Nouveau don à 3,3 km : Pain du jour',
+    donationId: '00000000-0000-0000-0000-000000001002',
+    read: false,
+    createdAt: inMinutes(-5),
+  },
+  {
+    id: '00000000-0000-0000-0000-000000003001',
+    type: 'donation.created',
+    title: 'Nouveau don',
+    message: 'Nouveau don à 800 m : Couscous du restaurant',
+    donationId: '00000000-0000-0000-0000-000000001001',
+    read: false,
+    createdAt: inMinutes(-6),
+  },
+];
+let notifications = initialNotifications();
+
 /** Remet les données simulées à l'état initial (utilisé entre deux tests). */
 export function resetMockData() {
   toValidate = initialToValidate();
@@ -145,6 +168,7 @@ export function resetMockData() {
   collect = initialCollect();
   bread = initialBread();
   profile = initialProfile();
+  notifications = initialNotifications();
 }
 
 /** Dons proches simulés (carte des dons). */
@@ -622,29 +646,42 @@ export const handlers = [
     });
   }),
 
-  /** Notifications de l'association connectée : deux dons proches arrivés il y a 5 minutes, non lus. */
-  http.get('/api/notifications', () => {
-    const content = [
-      {
-        id: '00000000-0000-0000-0000-000000003002',
-        type: 'donation.created',
-        title: 'Nouveau don',
-        message: 'Nouveau don à 3,3 km : Pain du jour',
-        donationId: '00000000-0000-0000-0000-000000001002',
-        read: false,
-        createdAt: inMinutes(-5),
-      },
-      {
-        id: '00000000-0000-0000-0000-000000003001',
-        type: 'donation.created',
-        title: 'Nouveau don',
-        message: 'Nouveau don à 800 m : Couscous du restaurant',
-        donationId: '00000000-0000-0000-0000-000000001001',
-        read: false,
-        createdAt: inMinutes(-6),
-      },
-    ];
-    return HttpResponse.json({ content, page: 0, size: 20, totalElements: 2, totalPages: 1 });
+  /** Notifications de l'utilisateur connecté (US-23), plus récentes d'abord ; l'état lu/non lu est conservé. */
+  http.get('/api/notifications', ({ request }) => {
+    const url = new URL(request.url);
+    const page = Number(url.searchParams.get('page') ?? 0);
+    const size = Number(url.searchParams.get('size') ?? 20);
+    const content = notifications.slice(page * size, page * size + size);
+    return HttpResponse.json({
+      content,
+      page,
+      size,
+      totalElements: notifications.length,
+      totalPages: Math.ceil(notifications.length / size),
+    });
+  }),
+
+  http.get('/api/notifications/unread-count', () =>
+    HttpResponse.json({ count: notifications.filter((n) => !n.read).length }),
+  ),
+
+  http.patch('/api/notifications/read-all', () => {
+    notifications.forEach((n) => (n.read = true));
+    return new HttpResponse(null, { status: 204 });
+  }),
+
+  http.patch('/api/notifications/:id/read', ({ params, request }) => {
+    const found = notifications.find((n) => n.id === params.id);
+    if (!found) {
+      return error(
+        404,
+        'NOTIFICATION_NOT_FOUND',
+        'NOTIFICATION_NOT_FOUND',
+        new URL(request.url).pathname,
+      );
+    }
+    found.read = true;
+    return new HttpResponse(null, { status: 204 });
   }),
 
   /** Photo d'un don (US-08) : le vrai serveur réencode ; ici on valide juste le type annoncé. */
