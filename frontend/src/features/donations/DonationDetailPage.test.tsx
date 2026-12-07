@@ -44,7 +44,7 @@ describe('DonationDetailPage', () => {
     expect(screen.getByText('Disponible')).toBeInTheDocument();
     expect(screen.getByText('à 2.8 km')).toBeInTheDocument();
     expect(screen.getByText('Boulangerie Guéliz')).toBeInTheDocument();
-    expect(screen.getByText('GLUTEN')).toBeInTheDocument();
+    expect(screen.getByText('Gluten')).toBeInTheDocument();
     expect(screen.getByText('Au chaud')).toBeInTheDocument();
     expect(screen.getByText(/visible après la réservation/)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /\+212/ })).not.toBeInTheDocument();
@@ -110,6 +110,36 @@ describe('DonationDetailPage', () => {
     expect(await screen.findByText("Ce don n'est plus disponible.")).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Réserver' })).not.toBeInTheDocument();
     expect(screen.getByText('Aucun allergène déclaré')).toBeInTheDocument();
+  });
+
+  it('affiche la conservation et les allergènes traduits, et garde un code inconnu tel quel', async () => {
+    server.use(
+      http.get('/api/donations/:id', () =>
+        HttpResponse.json({
+          id: AVAILABLE_ID,
+          title: 'Couscous',
+          type: 'PLAT',
+          quantity: 10,
+          weightKg: 8,
+          expireAt: new Date(Date.now() + 3600_000).toISOString(),
+          status: 'AVAILABLE',
+          createdAt: new Date().toISOString(),
+          storage: 'FROID',
+          latitude: 31.63,
+          longitude: -8,
+          distanceKm: 2.8,
+          donorName: 'Boulangerie Guéliz',
+          allergens: ['GLUTEN', 'FRUITS_A_COQUE', 'KIWI'],
+          reservedByMe: false,
+        }),
+      ),
+    );
+    renderPage(AVAILABLE_ID);
+
+    expect(await screen.findByText('Au frais')).toBeInTheDocument();
+    expect(screen.getByText('Gluten')).toBeInTheDocument();
+    expect(screen.getByText('Fruits à coque')).toBeInTheDocument();
+    expect(screen.getByText('KIWI')).toBeInTheDocument();
   });
 
   it('affiche « introuvable » quand l’API répond 404', async () => {

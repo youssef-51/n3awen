@@ -1,12 +1,16 @@
 package ma.n3awen.core.donation.repository;
 
+import java.sql.Array;
+import java.sql.SQLException;
 import java.time.OffsetDateTime;
+import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import ma.n3awen.core.donation.dto.MyDonationResponse;
 import ma.n3awen.core.donation.model.DonationStatus;
 import ma.n3awen.core.donation.model.DonationType;
+import ma.n3awen.core.donation.model.StorageType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -20,7 +24,7 @@ public class MyDonationsRepository {
     /** Du plus récent au plus ancien. Un don a au plus une réservation ACTIVE (index unique partiel). */
     public List<MyDonationResponse> findByDonor(UUID donorId, int size, int offset) {
         return jdbc.sql("""
-                SELECT d.id, d.title, d.type, d.quantity, d.weight_kg, d.expire_at, d.status, d.created_at,
+                SELECT d.id, d.title, d.type, d.quantity, d.weight_kg, d.expire_at, d.status, d.created_at, d.storage, d.allergens,
                        r.id AS reservation_id, r.expires_at AS reservation_expires_at, a.name AS association_name
                 FROM donations d
                 LEFT JOIN reservations r ON r.donation_id = d.id AND r.status = 'ACTIVE'
@@ -43,6 +47,8 @@ public class MyDonationsRepository {
                             rs.getObject("expire_at", OffsetDateTime.class).toInstant(),
                             DonationStatus.valueOf(rs.getString("status")),
                             rs.getObject("created_at", OffsetDateTime.class).toInstant(),
+                            rs.getString("storage") == null ? null : StorageType.valueOf(rs.getString("storage")),
+                            toList(rs.getArray("allergens")),
                             rs.getObject("reservation_id", UUID.class),
                             reservationExpiresAt == null ? null : reservationExpiresAt.toInstant(),
                             rs.getString("association_name"));
@@ -55,5 +61,12 @@ public class MyDonationsRepository {
                 .param("donor", donorId)
                 .query((rs, rowNum) -> rs.getLong(1))
                 .single();
+    }
+
+    private static List<String> toList(Array array) throws SQLException {
+        if (array == null) {
+            return List.of();
+        }
+        return Arrays.stream((Object[]) array.getArray()).map(String::valueOf).toList();
     }
 }

@@ -123,6 +123,29 @@ class DonationEditRepositoryTest {
         assertThat(description).isEqualTo("Halal");                         // inchangé
     }
 
+    private static String allergensOf(UUID id) {
+        return JdbcClient.create(dataSource)
+                .sql("SELECT coalesce(array_to_string(allergens, ','), '<null>') FROM donations WHERE id = :id")
+                .param("id", id).query(String.class).single();
+    }
+
+    @Test
+    void an_empty_array_clears_the_allergens_and_null_keeps_them() throws Exception {
+        UUID id = insertDonation("AVAILABLE", inHours(3)); // allergènes d'origine : GLUTEN
+
+        repository.update(id, DONOR, "Couscous", 20, inHours(3), null, null, null, null, null, null, NOW)
+                .orElseThrow();
+        assertThat(allergensOf(id)).isEqualTo("GLUTEN");
+
+        repository.update(id, DONOR, "Couscous", 20, inHours(3), null, null, null, null, "{LAIT,SOJA}", null, NOW)
+                .orElseThrow();
+        assertThat(allergensOf(id)).isEqualTo("LAIT,SOJA");
+
+        repository.update(id, DONOR, "Couscous", 20, inHours(3), null, null, null, "FROID", "{}", null, NOW)
+                .orElseThrow();
+        assertThat(allergensOf(id)).isEmpty();
+    }
+
     @Test
     void provided_optional_fields_replace_the_old_values() throws Exception {
         UUID id = insertDonation("AVAILABLE", inHours(3));

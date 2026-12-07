@@ -32,7 +32,7 @@ class MyDonationsServiceTest {
 
     private MyDonationResponse donation(DonationStatus status, Instant expireAt, UUID reservationId) {
         return new MyDonationResponse(UUID.randomUUID(), "Couscous", DonationType.PLAT, 10, new BigDecimal("5.00"),
-                expireAt, status, NOW.minusSeconds(3600), reservationId, reservationId == null ? null : NOW.plusSeconds(300),
+                expireAt, status, NOW.minusSeconds(3600), null, List.of(), reservationId, reservationId == null ? null : NOW.plusSeconds(300),
                 reservationId == null ? null : "Association Al Amal");
     }
 

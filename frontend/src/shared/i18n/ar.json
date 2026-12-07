@@ -28,7 +28,13 @@
     "photo": "صورة التبرع (اختياري)",
     "photoHint": "صوّروا الطعام فقط، دون أشخاص.",
     "photoRemove": "إزالة الصورة",
-    "photoPreview": "معاينة صورة التبرع"
+    "photoPreview": "معاينة صورة التبرع",
+    "showOptions": "إضافة طريقة الحفظ ومسببات الحساسية (اختياري)",
+    "hideOptions": "إخفاء الخيارات",
+    "storage": "طريقة الحفظ",
+    "storageClear": "عدم التحديد",
+    "allergens": "مسببات الحساسية",
+    "allergensHint": "حدّدوا ما يحتويه الطبق. دون إجابة، لا يُعلَن شيء للجمعيات."
   },
   "errors": {
     "required": "هذا الحقل إلزامي.",
@@ -411,5 +417,21 @@
   },
   "myDonationsExtra": {
     "createdAt": "نُشر في {{date}}"
+  },
+  "allergens": {
+    "GLUTEN": "الغلوتين",
+    "CRUSTACES": "القشريات",
+    "OEUFS": "البيض",
+    "POISSON": "السمك",
+    "ARACHIDES": "الفول السوداني",
+    "SOJA": "الصويا",
+    "LAIT": "الحليب",
+    "FRUITS_A_COQUE": "المكسرات",
+    "CELERI": "الكرفس",
+    "MOUTARDE": "الخردل",
+    "SESAME": "السمسم",
+    "SULFITES": "الكبريتيت",
+    "LUPIN": "الترمس",
+    "MOLLUSQUES": "الرخويات"
   }
 }

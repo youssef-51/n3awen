@@ -28,7 +28,13 @@
     "photo": "Photo du don (facultatif)",
     "photoHint": "Photographiez uniquement la nourriture, sans personnes.",
     "photoRemove": "Retirer la photo",
-    "photoPreview": "Aperçu de la photo du don"
+    "photoPreview": "Aperçu de la photo du don",
+    "showOptions": "Ajouter la conservation et les allergènes (facultatif)",
+    "hideOptions": "Masquer les options",
+    "storage": "Conservation",
+    "storageClear": "Ne pas préciser",
+    "allergens": "Allergènes",
+    "allergensHint": "Cochez ceux que le plat contient. Sans réponse, rien n'est annoncé aux associations."
   },
   "errors": {
     "required": "Ce champ est obligatoire.",
@@ -388,5 +394,21 @@
   },
   "myDonationsExtra": {
     "createdAt": "Posté le {{date}}"
+  },
+  "allergens": {
+    "GLUTEN": "Gluten",
+    "CRUSTACES": "Crustacés",
+    "OEUFS": "Œufs",
+    "POISSON": "Poisson",
+    "ARACHIDES": "Arachides",
+    "SOJA": "Soja",
+    "LAIT": "Lait",
+    "FRUITS_A_COQUE": "Fruits à coque",
+    "CELERI": "Céleri",
+    "MOUTARDE": "Moutarde",
+    "SESAME": "Sésame",
+    "SULFITES": "Sulfites",
+    "LUPIN": "Lupin",
+    "MOLLUSQUES": "Mollusques"
   }
 }

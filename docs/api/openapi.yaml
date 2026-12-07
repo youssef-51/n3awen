@@ -1094,6 +1094,11 @@ components:
         storage: { $ref: '#/components/schemas/StorageType' }
         allergens:
           type: array
+          maxItems: 20
+          description: |
+            Facultatif. Codes en majuscules, sans doublon (le serveur normalise « gluten » en GLUTEN). L'écran « Poster un don »
+            propose les 14 allergènes réglementaires : GLUTEN, CRUSTACES, OEUFS, POISSON, ARACHIDES, SOJA, LAIT,
+            FRUITS_A_COQUE, CELERI, MOUTARDE, SESAME, SULFITES, LUPIN, MOLLUSQUES.
           items: { type: string, pattern: '^[A-Za-z0-9_]{1,50}$', example: GLUTEN }
         photoKey: { type: string, maxLength: 255, description: Clé renvoyée par POST /donations/photo (refusée si elle vient d'un autre donateur) }
     UpdateDonationRequest:
@@ -1106,9 +1111,14 @@ components:
         type: { $ref: '#/components/schemas/DonationType' }
         weightKg: { type: number, minimum: 0.01, maximum: 9999.99, description: 'Absent : poids inchangé' }
         description: { type: string, maxLength: 2000 }
-        storage: { $ref: '#/components/schemas/StorageType' }
+        storage: { $ref: '#/components/schemas/StorageType' }  # absent : inchangée ; elle peut être changée mais pas effacée
         allergens:
           type: array
+          maxItems: 20
+          description: |
+            Facultatif. Absent : allergènes inchangés ; liste vide : tous retirés. Codes en majuscules, sans doublon (le serveur normalise « gluten » en GLUTEN). L'écran « Poster un don »
+            propose les 14 allergènes réglementaires : GLUTEN, CRUSTACES, OEUFS, POISSON, ARACHIDES, SOJA, LAIT,
+            FRUITS_A_COQUE, CELERI, MOUTARDE, SESAME, SULFITES, LUPIN, MOLLUSQUES.
           items: { type: string, pattern: '^[A-Za-z0-9_]{1,50}$', example: GLUTEN }
         photoKey: { type: string, maxLength: 255, description: Clé renvoyée par POST /donations/photo (refusée si elle vient d'un autre donateur) }
     PhotoUploadResponse:
@@ -1165,6 +1175,8 @@ components:
         expireAt: { type: string, format: date-time }
         status: { $ref: '#/components/schemas/DonationStatus' }
         createdAt: { type: string, format: date-time }
+        storage: { $ref: '#/components/schemas/StorageType' }
+        allergens: { type: array, items: { type: string }, description: Liste vide si aucun allergène déclaré }
         reservationId: { type: string, format: uuid, nullable: true }
         reservationExpiresAt: { type: string, format: date-time, nullable: true }
         associationName: { type: string, nullable: true }

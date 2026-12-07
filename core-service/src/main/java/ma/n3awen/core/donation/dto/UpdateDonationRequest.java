@@ -19,6 +19,7 @@ import ma.n3awen.core.donation.model.StorageType;
  * US-12 : modification d'un don disponible. Titre, quantité et heure limite sont toujours renvoyés ; les autres
  * champs sont facultatifs et un champ absent reste inchangé (le frontend n'édite pas tout). La position du don
  * (celle du donateur à la création) et la certification d'hygiène ne changent pas.
+ * Allergènes : absents = inchangés, liste vide = tous retirés. La conservation peut être changée mais pas effacée.
  */
 public record UpdateDonationRequest(
         @NotBlank @Size(max = 150) String title,
@@ -28,6 +29,6 @@ public record UpdateDonationRequest(
         @DecimalMin("0.01") @DecimalMax("9999.99") BigDecimal weightKg,
         @Size(max = 2000) String description,
         StorageType storage,
-        List<@Pattern(regexp = "[A-Za-z0-9_]{1,50}") String> allergens,
+        @Size(max = 20) List<@Pattern(regexp = "[A-Za-z0-9_]{1,50}") String> allergens,
         @Size(max = 255) String photoKey) {
 }

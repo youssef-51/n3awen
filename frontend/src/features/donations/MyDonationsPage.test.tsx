@@ -7,7 +7,7 @@ import '../../shared/i18n/i18n';
 import MyDonationsPage from './MyDonationsPage';
 import { toLocalInput } from './DonationActions';
 import { server } from '../../mocks/server';
-import { mockQrToken } from '../../mocks/handlers';
+import { lastUpdateDonationBody, mockQrToken } from '../../mocks/handlers';
 
 // La caméra n'existe pas dans jsdom : le scanner est remplacé par un bouton qui « lit » un QR choisi par le test.
 let scannedText = '';
@@ -269,6 +269,90 @@ describe('MyDonationsPage : modifier ou annuler un don (US-12)', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Don modifié.');
     expect(await screen.findByRole('heading', { name: 'Pain complet' })).toBeInTheDocument();
     expect(screen.queryByLabelText('Titre')).not.toBeInTheDocument();
+  });
+
+  describe('conservation et allergènes (US-09)', () => {
+    async function openEditor() {
+      renderPage();
+      const user = userEvent.setup();
+      await screen.findByRole('heading', { name: 'Pain du jour' });
+      await user.click(screen.getByRole('button', { name: 'Modifier' }));
+      return user;
+    }
+
+    it('affiche les options déjà remplies, dont un allergène hors de la liste proposée', async () => {
+      await openEditor();
+
+      expect(screen.getByRole('radio', { name: 'Température ambiante' })).toBeChecked();
+      expect(screen.getByRole('radio', { name: 'Au chaud' })).not.toBeChecked();
+      expect(screen.getByRole('checkbox', { name: 'Gluten' })).toBeChecked();
+      expect(screen.getByRole('checkbox', { name: 'KIWI' })).toBeChecked();
+      expect(screen.getByRole('checkbox', { name: 'Lait' })).not.toBeChecked();
+      expect(screen.queryByRole('button', { name: 'Ne pas préciser' })).not.toBeInTheDocument();
+    });
+
+    it('envoie la nouvelle conservation et la liste d’allergènes modifiée', async () => {
+      const user = await openEditor();
+
+      await user.click(screen.getByRole('radio', { name: 'Au frais' }));
+      await user.click(screen.getByRole('checkbox', { name: 'Lait' }));
+      await user.click(screen.getByRole('checkbox', { name: 'KIWI' }));
+      await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+
+      expect(await screen.findByRole('status')).toHaveTextContent('Don modifié.');
+      expect(lastUpdateDonationBody).toMatchObject({
+        storage: 'FROID',
+        allergens: ['GLUTEN', 'LAIT'],
+      });
+    });
+
+    it('envoie une liste vide quand tous les allergènes sont retirés', async () => {
+      const user = await openEditor();
+
+      await user.click(screen.getByRole('checkbox', { name: 'Gluten' }));
+      await user.click(screen.getByRole('checkbox', { name: 'KIWI' }));
+      await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+
+      expect(await screen.findByRole('status')).toHaveTextContent('Don modifié.');
+      expect(lastUpdateDonationBody).toMatchObject({ allergens: [] });
+      // Rouvert : la conservation est toujours renseignée, mais plus aucun allergène n'est coché.
+      await user.click(await screen.findByRole('button', { name: 'Modifier' }));
+      expect(screen.getByRole('checkbox', { name: 'Gluten' })).not.toBeChecked();
+      expect(screen.queryByRole('checkbox', { name: 'KIWI' })).not.toBeInTheDocument();
+    });
+
+    it('garde les options repliées quand le don n’en déclare aucune', async () => {
+      server.use(
+        http.get('/api/me/donations', () =>
+          HttpResponse.json({
+            content: [
+              {
+                id: '00000000-0000-0000-0000-000000001002',
+                title: 'Pain du jour',
+                type: 'PAIN',
+                quantity: 40,
+                weightKg: 8,
+                expireAt: new Date(Date.now() + 3 * 3600_000).toISOString(),
+                status: 'AVAILABLE',
+                createdAt: new Date().toISOString(),
+                allergens: [],
+              },
+            ],
+            page: 0,
+            size: 20,
+            totalElements: 1,
+            totalPages: 1,
+          }),
+        ),
+      );
+      const user = await openEditor();
+
+      expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+      await user.click(
+        screen.getByRole('button', { name: /Ajouter la conservation et les allergènes/ }),
+      );
+      expect(screen.getByRole('radio', { name: 'Au chaud' })).not.toBeChecked();
+    });
   });
 
   it('refuse une heure limite passée sans appeler le serveur', async () => {

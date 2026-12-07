@@ -111,6 +111,8 @@ const initialBread = () => ({
   quantity: 40,
   expireAt: inHours(3),
   cancelled: false,
+  storage: 'AMBIANT' as string | undefined,
+  allergens: ['GLUTEN', 'KIWI'] as string[],
 });
 let bread = initialBread();
 
@@ -160,6 +162,11 @@ const initialNotifications = () => [
 ];
 let notifications = initialNotifications();
 
+/** Dernier corps reçu par POST /api/donations : les tests y lisent ce que le formulaire a vraiment envoyé. */
+export let lastCreateDonationBody: Record<string, unknown> | null = null;
+/** Idem pour PUT /api/donations/:id (modification d'un don). */
+export let lastUpdateDonationBody: Record<string, unknown> | null = null;
+
 /** Remet les données simulées à l'état initial (utilisé entre deux tests). */
 export function resetMockData() {
   toValidate = initialToValidate();
@@ -169,6 +176,8 @@ export function resetMockData() {
   bread = initialBread();
   profile = initialProfile();
   notifications = initialNotifications();
+  lastCreateDonationBody = null;
+  lastUpdateDonationBody = null;
 }
 
 /** Dons proches simulés (carte des dons). */
@@ -538,6 +547,8 @@ export const handlers = [
         expireAt: bread.expireAt,
         status: bread.cancelled ? 'CANCELLED' : 'AVAILABLE',
         createdAt: new Date().toISOString(),
+        storage: bread.storage,
+        allergens: bread.allergens,
       },
     ];
     return HttpResponse.json({
@@ -612,12 +623,22 @@ export const handlers = [
     if (bread.cancelled) {
       return error(409, 'DONATION_NOT_EDITABLE', 'Don non modifiable (statut CANCELLED)', path);
     }
-    const body = (await request.json()) as { title: string; quantity: number; expireAt: string };
+    const body = (await request.json()) as {
+      title: string;
+      quantity: number;
+      expireAt: string;
+      storage?: string;
+      allergens?: string[];
+    };
+    lastUpdateDonationBody = body;
+    // Même règle que le serveur : champ absent = inchangé, liste d'allergènes vide = tous retirés.
     bread = {
       ...bread,
       title: body.title.trim(),
       quantity: body.quantity,
       expireAt: body.expireAt,
+      storage: body.storage ?? bread.storage,
+      allergens: body.allergens ?? bread.allergens,
     };
     return HttpResponse.json({
       id: BREAD_ID,
@@ -750,6 +771,7 @@ export const handlers = [
 
   http.post('/api/donations', async ({ request }) => {
     const body = (await request.json()) as { title: string; quantity: number; expireAt: string };
+    lastCreateDonationBody = body;
     return HttpResponse.json(
       {
         id: crypto.randomUUID(),

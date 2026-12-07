@@ -10,6 +10,8 @@ import { apiErrorCode } from '../../shared/api/errors';
 import type { MyDonation } from '../../shared/api/myDonations';
 import { Button } from '../../shared/ui/Button';
 import { Field } from '../../shared/ui/Field';
+import type { Storage } from './allergens';
+import { DonationOptionsFields } from './DonationOptionsFields';
 
 /** Même contrôle que « Poster un don » : titre, quantité et heure limite dans le futur. */
 const schema = z.object({
@@ -36,8 +38,8 @@ function errorMessage(error: unknown, t: TFunction) {
 }
 
 /**
- * Actions du donateur sur un don disponible (US-12) : modifier titre, quantité et heure limite, ou annuler
- * le don après confirmation. onDone relit « Mes dons » ; onNotice affiche le résultat en haut de la page.
+ * Actions du donateur sur un don disponible (US-12, US-09) : modifier titre, quantité, heure limite, conservation
+ * et allergènes, ou annuler le don après confirmation. onDone relit « Mes dons » ; onNotice affiche le résultat en haut de la page.
  */
 export function DonationActions({
   donation,
@@ -51,6 +53,12 @@ export function DonationActions({
   const { t } = useTranslation();
   const [mode, setMode] = useState<'idle' | 'editing' | 'confirming-cancel'>('idle');
   const [serverError, setServerError] = useState<string | null>(null);
+  // Conservation et allergènes : repliés, sauf si le don en déclare déjà.
+  const [storage, setStorage] = useState<Storage | ''>(donation.storage ?? '');
+  const [allergens, setAllergens] = useState<string[]>(donation.allergens ?? []);
+  const [showOptions, setShowOptions] = useState(
+    Boolean(donation.storage) || (donation.allergens?.length ?? 0) > 0,
+  );
 
   const {
     register,
@@ -71,6 +79,9 @@ export function DonationActions({
         title: values.title,
         quantity: values.quantity,
         expireAt: new Date(values.expireAt).toISOString(),
+        ...(storage && { storage }),
+        // Toujours envoyée : une liste vide veut dire « tous retirés », une liste absente laisserait l'ancienne.
+        allergens,
       }),
     onSuccess: () => {
       onNotice(t('myDonations.saved'));
@@ -125,6 +136,24 @@ export function DonationActions({
           error={errors.expireAt && t(errors.expireAt.message ?? '')}
           {...register('expireAt')}
         />
+        <button
+          type="button"
+          aria-expanded={showOptions}
+          className="text-base font-medium text-brand underline"
+          onClick={() => setShowOptions((open) => !open)}
+        >
+          {showOptions ? t('donation.hideOptions') : t('donation.showOptions')}
+        </button>
+        {showOptions && (
+          <DonationOptionsFields
+            idPrefix={`edit-${donation.id}`}
+            storage={storage}
+            allergens={allergens}
+            onStorageChange={setStorage}
+            onAllergensChange={setAllergens}
+            allowClearStorage={false}
+          />
+        )}
         {serverError && (
           <p role="alert" className="text-base text-red-600">
             {serverError}

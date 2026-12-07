@@ -8,6 +8,8 @@ import { createDonation, uploadDonationPhoto } from '../../shared/api/donations'
 import { apiErrorCode } from '../../shared/api/errors';
 import { Button } from '../../shared/ui/Button';
 import { Field } from '../../shared/ui/Field';
+import type { Storage } from './allergens';
+import { DonationOptionsFields } from './DonationOptionsFields';
 
 /** « Poster un don » : 3 champs obligatoires + certification d'hygiène (US-07, CDC 14.4). */
 const schema = z.object({
@@ -32,6 +34,10 @@ export default function PostDonationPage() {
   const [photo, setPhoto] = useState<File | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
+  // Options facultatives repliées par défaut : l'écran garde ses 3 champs obligatoires (US-07).
+  const [showOptions, setShowOptions] = useState(false);
+  const [storage, setStorage] = useState<Storage | ''>('');
+  const [allergens, setAllergens] = useState<string[]>([]);
 
   // Aperçu local de la photo choisie ; libéré quand elle change.
   useEffect(() => {
@@ -77,9 +83,14 @@ export default function PostDonationPage() {
         expireAt: new Date(values.expireAt).toISOString(),
         hygieneCertified: true,
         ...(photoKey && { photoKey }),
+        ...(storage && { storage }),
+        ...(allergens.length > 0 && { allergens }),
       });
       reset();
       setPhoto(null);
+      setStorage('');
+      setAllergens([]);
+      setShowOptions(false);
       setPublished(true);
     } catch (error) {
       const code = apiErrorCode(error);
@@ -155,6 +166,29 @@ export default function PostDonationPage() {
             >
               {t('donation.photoRemove')}
             </button>
+          </div>
+        )}
+      </div>
+      <div className="space-y-3">
+        <button
+          type="button"
+          aria-expanded={showOptions}
+          aria-controls="donation-options"
+          className="text-base font-medium text-brand underline"
+          onClick={() => setShowOptions((open) => !open)}
+        >
+          {showOptions ? t('donation.hideOptions') : t('donation.showOptions')}
+        </button>
+        {showOptions && (
+          <div id="donation-options">
+            <DonationOptionsFields
+              idPrefix="post"
+              storage={storage}
+              allergens={allergens}
+              onStorageChange={setStorage}
+              onAllergensChange={setAllergens}
+              allowClearStorage
+            />
           </div>
         )}
       </div>

@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import ma.n3awen.core.donation.model.Allergens;
 import ma.n3awen.core.donation.dto.DonationResponse;
 import ma.n3awen.core.donation.dto.UpdateDonationRequest;
 import ma.n3awen.core.donation.model.DonationStatus;
@@ -37,7 +38,7 @@ public class DonationEditService {
         PhotoKeys.requireOwned(donorId, req.photoKey());
         return donations.update(donationId, donorId, req.title().trim(), req.quantity(), req.expireAt(),
                         req.type() == null ? null : req.type().name(), req.weightKg(), req.description(),
-                        req.storage() == null ? null : req.storage().name(), toPgArray(req.allergens()),
+                        req.storage() == null ? null : req.storage().name(), toPgArrayForUpdate(Allergens.normalize(req.allergens())),
                         req.photoKey(), now)
                 .orElseThrow(() -> notEditable(donorId, donationId));
     }
@@ -69,8 +70,11 @@ public class DonationEditService {
         return new BusinessException(ErrorCode.DONATION_NOT_EDITABLE, "Don non modifiable (statut " + status + ")");
     }
 
-    /** Littéral de tableau Postgres ; valeurs limitées à [A-Za-z0-9_] par la validation du DTO. */
-    private static String toPgArray(List<String> values) {
-        return values == null || values.isEmpty() ? null : "{" + String.join(",", values) + "}";
+    /**
+     * Littéral de tableau Postgres ; valeurs limitées à [A-Za-z0-9_] par la validation du DTO.
+     * Liste absente : null, le don garde ses allergènes. Liste vide : « {} », le donateur les a tous retirés.
+     */
+    private static String toPgArrayForUpdate(List<String> values) {
+        return values == null ? null : "{" + String.join(",", values) + "}";
     }
 }

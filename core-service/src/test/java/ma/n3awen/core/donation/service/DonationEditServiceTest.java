@@ -54,6 +54,46 @@ class DonationEditServiceTest {
                 any(), any())).thenReturn(result);
     }
 
+    private String allergensSent() {
+        var captor = ArgumentCaptor.forClass(String.class);
+        verify(donations).update(eq(donationId), eq(donor), any(), anyInt(), any(), any(), any(), any(), any(),
+                captor.capture(), any(), any());
+        return captor.getValue();
+    }
+
+    @Test
+    void update_normalizes_the_allergens() {
+        stubUpdate(Optional.of(new DonationResponse(donationId, "x", "PLAT", 1, BigDecimal.ONE, expireAt,
+                "AVAILABLE", clock.instant())));
+
+        service.update(donor, donationId, new UpdateDonationRequest("Couscous", 30, expireAt, null, null, null,
+                null, List.of("lait", "Gluten", "LAIT"), null));
+
+        assertThat(allergensSent()).isEqualTo("{LAIT,GLUTEN}");
+    }
+
+    @Test
+    void an_empty_allergen_list_clears_the_allergens_while_an_absent_one_keeps_them() {
+        stubUpdate(Optional.of(new DonationResponse(donationId, "x", "PLAT", 1, BigDecimal.ONE, expireAt,
+                "AVAILABLE", clock.instant())));
+
+        service.update(donor, donationId, new UpdateDonationRequest("Couscous", 30, expireAt, null, null, null,
+                null, List.of(), null));
+
+        assertThat(allergensSent()).isEqualTo("{}");
+    }
+
+    @Test
+    void absent_allergens_are_sent_as_null_so_the_donation_keeps_its_own() {
+        stubUpdate(Optional.of(new DonationResponse(donationId, "x", "PLAT", 1, BigDecimal.ONE, expireAt,
+                "AVAILABLE", clock.instant())));
+
+        service.update(donor, donationId, new UpdateDonationRequest("Couscous", 30, expireAt, null, null, null,
+                null, null, null));
+
+        assertThat(allergensSent()).isNull();
+    }
+
     @Test
     void update_trims_the_title_and_sends_optional_fields_only_when_given() {
         var updated = new DonationResponse(donationId, "Couscous royal", "PLAT", 30, new BigDecimal("10"), expireAt,

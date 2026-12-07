@@ -136,7 +136,7 @@ export default function DonationDetailPage() {
           <ul className="mt-1 flex flex-wrap gap-2">
             {allergens.map((a) => (
               <li key={a} className="rounded bg-urgent px-2 py-1 text-sm font-semibold text-black">
-                {a}
+                {t(`allergens.${a}`, { defaultValue: a })}
               </li>
             ))}
           </ul>
