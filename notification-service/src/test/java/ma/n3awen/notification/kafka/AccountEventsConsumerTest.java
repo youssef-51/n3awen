@@ -106,8 +106,17 @@ class AccountEventsConsumerTest {
 
     @Test
     void a_dispute_in_an_unsupported_version_is_ignored() {
-        consumer.onDisputed(envelope(2, "reservation.disputed", "{}"));
-        consumer.onDisputeResolved(envelope(2, "reservation.dispute_resolved", "{}"));
+        consumer.onDisputed(envelope(2, "reservation.disputed", """
+                {"reservationId":"00000000-0000-0000-0000-000000000301",
+                 "donationId":"00000000-0000-0000-0000-000000001001","donationTitle":"Couscous",
+                 "donorId":"00000000-0000-0000-0000-000000000102",
+                 "associationId":"00000000-0000-0000-0000-000000000201","associationName":"Al Amal"}"""));
+        consumer.onDisputeResolved(envelope(2, "reservation.dispute_resolved", """
+                {"reservationId":"00000000-0000-0000-0000-000000000301",
+                 "donationId":"00000000-0000-0000-0000-000000001001","donationTitle":"Couscous",
+                 "donorId":"00000000-0000-0000-0000-000000000102",
+                 "associationId":"00000000-0000-0000-0000-000000000201",
+                 "outcome":"ACCEPTED","decidedBy":"DONOR","penaltyCancelled":false}"""));
 
         verify(service, never()).onDisputed(any());
         verify(service, never()).onDisputeResolved(any());
