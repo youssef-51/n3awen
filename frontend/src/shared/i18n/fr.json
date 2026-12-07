@@ -352,5 +352,20 @@
     "saving": "Enregistrement…",
     "saved": "Profil enregistré."
   },
-  "noShowWarning": "Attention : {{count}} non-collectes sur {{limit}}. La prochaine bloquerait vos réservations et vous ferait perdre des points."
+  "noShowWarning": "Attention : {{count}} non-collectes sur {{limit}}. La prochaine bloquerait vos réservations et vous ferait perdre des points.",
+  "notificationCenter": {
+    "nav": "Notifications",
+    "navLabel_zero": "Notifications",
+    "navLabel_one": "Notifications, {{count}} non lue",
+    "navLabel_other": "Notifications, {{count}} non lues",
+    "title": "Notifications",
+    "loading": "Chargement…",
+    "loadError": "Impossible de charger vos notifications.",
+    "retry": "Réessayer",
+    "empty": "Aucune notification pour le moment.",
+    "markAll": "Tout marquer comme lu",
+    "sound": "Son",
+    "seeDonation": "Voir le don",
+    "more": "Voir plus"
+  }
 }

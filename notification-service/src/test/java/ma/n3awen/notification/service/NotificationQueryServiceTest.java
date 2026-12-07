@@ -1,9 +1,11 @@
 package ma.n3awen.notification.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -17,6 +19,8 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 class NotificationQueryServiceTest {
 
@@ -71,5 +75,50 @@ class NotificationQueryServiceTest {
         assertThat(page.totalElements()).isEqualTo(1);
         assertThat(page.content().get(0).message()).isEqualTo("Nouveau don à 800 m : Pain");
         assertThat(page.content().get(0).read()).isFalse();
+    }
+
+    @Test
+    void the_unread_count_is_the_one_of_the_connected_user() {
+        when(repository.countByUserIdAndReadFalse(userId)).thenReturn(7L);
+
+        assertThat(service.unreadCount(userId)).isEqualTo(7);
+    }
+
+    @Test
+    void marking_a_notification_as_read_only_touches_the_users_own_notification() {
+        UUID id = UUID.randomUUID();
+        when(repository.markRead(id, userId)).thenReturn(1);
+
+        service.markRead(userId, id);
+
+        verify(repository).markRead(id, userId);
+        verify(repository, never()).existsByIdAndUserId(any(), any());
+    }
+
+    @Test
+    void marking_an_already_read_notification_is_not_an_error() {
+        UUID id = UUID.randomUUID();
+        when(repository.markRead(id, userId)).thenReturn(0);
+        when(repository.existsByIdAndUserId(id, userId)).thenReturn(true);
+
+        service.markRead(userId, id); // ne lève rien : appeler deux fois donne le même résultat
+    }
+
+    @Test
+    void an_unknown_notification_or_one_of_another_user_is_404() {
+        UUID id = UUID.randomUUID();
+        when(repository.markRead(id, userId)).thenReturn(0);
+        when(repository.existsByIdAndUserId(id, userId)).thenReturn(false);
+
+        assertThatThrownBy(() -> service.markRead(userId, id))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
+    }
+
+    @Test
+    void read_all_marks_every_unread_notification_of_the_user() {
+        service.markAllRead(userId);
+
+        verify(repository).markAllRead(userId);
     }
 }

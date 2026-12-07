@@ -1,4 +1,4 @@
-import { Link, Route, Routes } from 'react-router-dom';
+import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { setLanguage } from '../shared/i18n/i18n';
 import LoginPage from '../features/auth/LoginPage';
@@ -13,6 +13,8 @@ import MyDonationsPage from '../features/donations/MyDonationsPage';
 import DonationMapPage from '../features/donations/DonationMapPage';
 import PostDonationPage from '../features/donations/PostDonationPage';
 import ReservationPage from '../features/reservations/ReservationPage';
+import { NotificationBell } from '../features/notifications/NotificationBell';
+import NotificationsPage from '../features/notifications/NotificationsPage';
 import { RequireRole } from '../shared/auth/RequireRole';
 import { useSession } from '../shared/auth/session';
 import RealtimeNotifications from '../shared/realtime/RealtimeNotifications';
@@ -66,6 +68,7 @@ export default function App() {
             </Link>
           </>
         )}
+        {role && <NotificationBell />}
         {role && (
           <Link to="/dashboard" className="text-sm font-medium text-brand">
             {t('dashboard.nav')}
@@ -133,6 +136,10 @@ export default function App() {
                 <ReservationPage />
               </RequireRole>
             }
+          />
+          <Route
+            path="/notifications"
+            element={role ? <NotificationsPage /> : <Navigate to="/login" replace />}
           />
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/profile" element={<ProfilePage />} />

@@ -621,7 +621,7 @@ paths:
     get:
       tags: [notifications]
       summary: Liste paginée, plus récentes d'abord (US-23) — notification-service
-      x-status: 'implemented (N3W-30, liste ; compteur et marquage « lu » avec N3W-32)'
+      x-status: 'implemented (N3W-30, N3W-32)'
       description: Les associations hors ligne y retrouvent les dons arrivés pendant leur absence (US-21). Les alertes en direct passent par WebSocket (STOMP), voir docs/events/README.md.
       parameters:
         - { $ref: '#/components/parameters/Page' }
@@ -637,7 +637,7 @@ paths:
     get:
       tags: [notifications]
       summary: Nombre de notifications non lues (badge)
-      x-status: 'planned (N3W-32)'
+      x-status: 'implemented (N3W-32)'
       responses:
         '200':
           description: Compteur
@@ -653,7 +653,8 @@ paths:
     patch:
       tags: [notifications]
       summary: Marquer une notification comme lue
-      x-status: 'planned (N3W-32)'
+      x-status: 'implemented (N3W-32)'
+      description: Sans effet si elle est déjà lue. 404 NOTIFICATION_NOT_FOUND si elle n'existe pas ou n'appartient pas à l'utilisateur connecté.
       parameters:
         - { $ref: '#/components/parameters/Id' }
       responses:
@@ -663,7 +664,7 @@ paths:
     patch:
       tags: [notifications]
       summary: Tout marquer comme lu
-      x-status: 'planned (N3W-32)'
+      x-status: 'implemented (N3W-32)'
       responses:
         '204': { description: Toutes marquées comme lues }
 
