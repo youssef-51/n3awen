@@ -1,18 +1,21 @@
 import { useState } from 'react';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { listMyReservations } from '../../shared/api/myReservations';
 import { Pager } from '../../shared/ui/Pager';
+import { DisputeButton } from './DisputeButton';
 
 const PAGE_SIZE = 20;
 
 /**
  * « Mes collectes » de l'association (US-14) : l'historique de ses réservations, de la plus récente à la plus
  * ancienne, avec le statut et la date. Une réservation encore active renvoie vers « Ma réservation » (code, QR).
+ * Une réservation libérée peut être contestée sous 24 h (« j'étais sur place », N3W-51).
  */
 export default function MyReservationsPage() {
   const { t, i18n } = useTranslation();
+  const queryClient = useQueryClient();
   const [page, setPage] = useState(0);
   const { data, error, isLoading, isFetching, refetch } = useQuery({
     queryKey: ['my-reservations', page],
@@ -65,6 +68,19 @@ export default function MyReservationsPage() {
                       date: formatDate.format(new Date(r.reservedAt!)),
                     })}
               </p>
+              {r.disputeStatus && (
+                <p className="mt-1 text-sm font-medium text-gray-700">
+                  {t(`reservationDispute.status.${r.disputeStatus}`)}
+                </p>
+              )}
+              {r.canDispute && (
+                <DisputeButton
+                  reservationId={r.id!}
+                  onDone={() =>
+                    void queryClient.invalidateQueries({ queryKey: ['my-reservations'] })
+                  }
+                />
+              )}
               {active && (
                 <Link
                   to={`/reservations/${r.id}`}

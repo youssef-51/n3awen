@@ -13,6 +13,8 @@ public final class Topics {
     public static final String ASSOCIATION_VERIFIED = "association.verified";
     public static final String ASSOCIATION_BLOCKED = "association.blocked";
     public static final String ADMIN_ALERT = "admin.alert";
+    public static final String RESERVATION_DISPUTED = "reservation.disputed";
+    public static final String RESERVATION_DISPUTE_RESOLVED = "reservation.dispute_resolved";
 
     private Topics() {
     }

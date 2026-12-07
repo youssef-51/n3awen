@@ -1040,7 +1040,63 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Contester une non-collecte (règle 6.8) */
+        /**
+         * Contester une non-collecte, « j'étais sur place » (règle 6.8)
+         * @description Association seulement. La réservation doit être RELEASED, contestée au plus 24 h après son heure limite, et
+         *     pas déjà contestée. Le donateur reçoit une demande de confirmation (`reservation.disputed`).
+         *     Erreurs 409 : `DISPUTE_NOT_ALLOWED` (réservation pas libérée), `DISPUTE_WINDOW_CLOSED` (plus de 24 h),
+         *     `DISPUTE_ALREADY_FILED`. 404 si la réservation n'est pas celle de l'association.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["DisputeRequest"];
+                };
+            };
+            responses: {
+                /** @description Contestation enregistrée, le donateur est prévenu */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["ValidationError"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reservations/{id}/dispute/respond": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirmer ou refuser la réclamation d'une association (donateur, N3W-51)
+         * @description Donateur du don seulement. `confirm: true` : la réservation passe de RELEASED à COLLECTED ; si une
+         *     pénalité avait été appliquée pour cette non-collecte, une ligne PENALTY_CANCELLED (+20) la compense (la ligne
+         *     d'origine reste) et le blocage est levé. `confirm: false` : la non-collecte est maintenue.
+         *     Erreurs 409 : `NO_PENDING_DISPUTE`, `DISPUTE_DONATION_TAKEN` (le don a été repris par quelqu'un d'autre).
+         */
         post: {
             parameters: {
                 query?: never;
@@ -1052,17 +1108,18 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["DisputeRequest"];
+                    "application/json": components["schemas"]["DisputeAnswerRequest"];
                 };
             };
             responses: {
-                /** @description Contestation enregistrée, examinée par un admin */
+                /** @description Réponse enregistrée */
                 204: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content?: never;
                 };
+                400: components["responses"]["ValidationError"];
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
                 409: components["responses"]["Conflict"];
@@ -1616,6 +1673,98 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/disputes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Réclamations « j'étais sur place » en attente (N3W-51)
+         * @description Les plus anciennes d'abord, paginées.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    page?: number;
+                    size?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Réclamations en attente */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PendingDisputePage"];
+                    };
+                };
+                400: components["responses"]["ValidationError"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/disputes/{reservationId}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Trancher une réclamation (N3W-51)
+         * @description `accept: true` donne raison à l'association (mêmes effets que la confirmation du donateur), `accept: false`
+         *     maintient la non-collecte. L'action est inscrite au journal d'administration.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    reservationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DisputeDecisionRequest"];
+                };
+            };
+            responses: {
+                /** @description Décision enregistrée */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["ValidationError"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -2218,6 +2367,13 @@ export interface components {
             /** Format: date-time */
             reservationExpiresAt?: string | null;
             associationName?: string | null;
+            /**
+             * Format: uuid
+             * @description Une association dit être venue chercher ce don et attend la réponse du donateur
+             */
+            disputeReservationId?: string | null;
+            disputeAssociationName?: string | null;
+            disputeReason?: string | null;
         };
         MyDonationPage: {
             content?: components["schemas"]["MyDonation"][];
@@ -2246,6 +2402,13 @@ export interface components {
              * @description Renseignée pour une collecte confirmée
              */
             collectedAt?: string | null;
+            /**
+             * @description Réclamation « j'étais sur place » (N3W-51)
+             * @enum {string|null}
+             */
+            disputeStatus?: "PENDING" | "ACCEPTED" | "REJECTED" | null;
+            /** @description Le serveur autorise le bouton « j'étais sur place » (libérée */
+            canDispute?: boolean;
         };
         MyReservationPage: {
             content?: components["schemas"]["MyReservation"][];
@@ -2292,7 +2455,43 @@ export interface components {
             pointsAssociation?: number;
         };
         DisputeRequest: {
-            reason: string;
+            /** @description Facultatif */
+            reason?: string | null;
+        };
+        DisputeAnswerRequest: {
+            /** @description true : oui, l'association est bien venue ; false : non */
+            confirm: boolean;
+        };
+        DisputeDecisionRequest: {
+            /** @description true : donner raison à l'association ; false : maintenir la non-collecte */
+            accept: boolean;
+        };
+        PendingDispute: {
+            /** Format: uuid */
+            reservationId?: string;
+            /** Format: uuid */
+            donationId?: string;
+            donationTitle?: string;
+            donorName?: string;
+            /** Format: uuid */
+            associationId?: string;
+            associationName?: string;
+            reason?: string | null;
+            /** Format: date-time */
+            disputedAt?: string;
+            /**
+             * Format: date-time
+             * @description Heure limite de la réservation contestée
+             */
+            expiresAt?: string;
+        };
+        PendingDisputePage: {
+            content?: components["schemas"]["PendingDispute"][];
+            page?: number;
+            size?: number;
+            /** Format: int64 */
+            totalElements?: number;
+            totalPages?: number;
         };
         ReportRequest: {
             /** @example PRODUIT_PERIME */

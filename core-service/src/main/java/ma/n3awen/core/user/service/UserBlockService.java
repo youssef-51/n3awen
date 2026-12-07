@@ -31,6 +31,15 @@ public class UserBlockService {
     }
 
     /**
+     * Remet blocked_until à vide si un blocage est en cours (pénalité annulée, N3W-51). Sans effet sinon.
+     * Dans la transaction de l'appelant : le blocage et la pénalité tombent ensemble.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void liftBlockIfAny(UUID associationId, Instant now) {
+        repository.unblock(associationId, now);
+    }
+
+    /**
      * Lève le blocage avant terme (admin).
      *
      * @throws BusinessException ASSOCIATION_NOT_FOUND (404) si ce n'est pas une association,

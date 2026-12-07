@@ -71,7 +71,12 @@
     "DONATION_NOT_EDITABLE": "Ce don ne peut plus être modifié : il est peut-être déjà réservé. Annulez d'abord la réservation.",
     "INVALID_IMAGE": "Cette photo n'est pas lisible. Utilisez une image JPG, PNG ou WebP de 5 Mo maximum.",
     "ASSOCIATION_NOT_BLOCKED": "Cette association n'est pas (ou plus) bloquée.",
-    "INVALID_QR_TOKEN": "QR code invalide. Scannez celui de l'association qui a réservé ce don."
+    "INVALID_QR_TOKEN": "QR code invalide. Scannez celui de l'association qui a réservé ce don.",
+    "DISPUTE_NOT_ALLOWED": "Seule une réservation non collectée peut être contestée.",
+    "DISPUTE_WINDOW_CLOSED": "Le délai de 24 h pour contester est écoulé.",
+    "DISPUTE_ALREADY_FILED": "Une réclamation a déjà été déposée pour cette réservation.",
+    "NO_PENDING_DISPUTE": "Aucune réclamation n'est en attente pour cette réservation.",
+    "DISPUTE_DONATION_TAKEN": "Le don a été réservé ou collecté par quelqu'un d'autre : la réclamation ne peut plus être acceptée."
   },
   "verification": {
     "title": "Vérification de votre association",
@@ -112,6 +117,18 @@
       "repeat": "Récidive : plus de blocage automatique, décidez d'une éventuelle suspension.",
       "lift": "Lever le blocage",
       "help": "Le blocage se lève seul à la date indiquée. Lever avant terme est tracé dans le journal d'administration."
+    },
+    "navDisputes": "Réclamations",
+    "disputes": {
+      "title": "Réclamations « j'étais sur place »",
+      "help": "Le donateur n'a pas encore répondu. Donner raison à l'association enregistre la collecte, annule la pénalité éventuelle et lève le blocage. La décision est tracée dans le journal d'administration.",
+      "empty": "Aucune réclamation en attente.",
+      "who": "{{association}} · don de {{donor}}",
+      "filedAt": "Déposée le {{date}}",
+      "deadline": "Heure limite de la réservation : {{date}}",
+      "noReason": "Aucun motif indiqué.",
+      "accept": "Donner raison à l'association",
+      "reject": "Maintenir la non-collecte"
     }
   },
   "map": {
@@ -283,7 +300,12 @@
       "points_other": "+{{count}} points"
     },
     "viewMyDonations": "Voir mes dons",
-    "blocked": "Vos réservations sont bloquées jusqu'au {{date}} après 3 non-collectes."
+    "blocked": "Vos réservations sont bloquées jusqu'au {{date}} après 3 non-collectes.",
+    "dispute": {
+      "disputed": "Une association dit être venue chercher votre don : confirmez-vous ?",
+      "resolved": "Une réclamation « j'étais sur place » a été tranchée."
+    },
+    "viewMyCollections": "Voir mes collectes"
   },
   "dashboard": {
     "nav": "Tableau de bord",
@@ -410,5 +432,28 @@
     "SULFITES": "Sulfites",
     "LUPIN": "Lupin",
     "MOLLUSQUES": "Mollusques"
+  },
+  "reservationDispute": {
+    "button": "J'étais sur place",
+    "title": "Contester la non-collecte",
+    "help": "Vous étiez présent à l'heure prévue ? Le donateur sera invité à confirmer. Vous avez 24 h après l'heure limite.",
+    "reasonLabel": "Motif (facultatif)",
+    "submit": "Envoyer la réclamation",
+    "sending": "Envoi…",
+    "cancel": "Annuler",
+    "status": {
+      "PENDING": "Réclamation envoyée : en attente de la réponse du donateur",
+      "ACCEPTED": "Réclamation acceptée",
+      "REJECTED": "Réclamation refusée : la non-collecte est maintenue"
+    }
+  },
+  "donorDispute": {
+    "question": "L'association « {{name}} » dit être venue chercher ce don à l'heure prévue. Confirmez-vous ?",
+    "reason": "Son message : {{reason}}",
+    "yes": "Oui, elle est venue",
+    "no": "Non, elle n'est pas venue",
+    "sending": "Envoi…",
+    "acceptedNotice": "Merci : la collecte est enregistrée.",
+    "rejectedNotice": "Merci : la non-collecte est maintenue."
   }
 }

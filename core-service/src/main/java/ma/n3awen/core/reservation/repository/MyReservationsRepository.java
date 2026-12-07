@@ -20,7 +20,7 @@ public class MyReservationsRepository {
     public List<MyReservationResponse> findByAssociation(UUID associationId, int size, int offset) {
         return jdbc.sql("""
                 SELECT r.id, r.donation_id, d.title, u.name AS donor_name, d.weight_kg, r.status,
-                       r.reserved_at, r.expires_at, r.collected_at
+                       r.reserved_at, r.expires_at, r.collected_at, r.dispute_status
                 FROM reservations r
                 JOIN donations d ON d.id = r.donation_id
                 JOIN users u ON u.id = d.donor_id
@@ -42,7 +42,9 @@ public class MyReservationsRepository {
                             ReservationStatus.valueOf(rs.getString("status")),
                             rs.getObject("reserved_at", OffsetDateTime.class).toInstant(),
                             rs.getObject("expires_at", OffsetDateTime.class).toInstant(),
-                            collectedAt == null ? null : collectedAt.toInstant());
+                            collectedAt == null ? null : collectedAt.toInstant(),
+                            rs.getString("dispute_status"),
+                            false);
                 })
                 .list();
     }

@@ -47,6 +47,23 @@ public class PointsService {
                 now.atOffset(ZoneOffset.UTC));
     }
 
+    /** Résultat d'une annulation de pénalité : points rendus, et si c'était la plus récente (donc celle du blocage en cours). */
+    public record PenaltyCancellation(int pointsRestored, boolean wasLatest) {
+    }
+
+    /**
+     * Annule la pénalité infligée à l'occasion de la non-collecte de ce don (réclamation acceptée, CDC 6.8) :
+     * ligne PENALTY_CANCELLED de +20, la ligne d'origine reste. Vide si aucune pénalité n'avait été appliquée,
+     * ou si elle était déjà annulée. {@code since} : échéance de la réservation contestée.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<PenaltyCancellation> cancelPenalty(UUID userId, UUID donationId, Instant since, Instant now) {
+        return repository.findCancellablePenalty(userId, donationId, since).map(penalty -> {
+            repository.cancelPenalty(userId, penalty, donationId, now.atOffset(ZoneOffset.UTC));
+            return new PenaltyCancellation(-penalty.points(), penalty.latest());
+        });
+    }
+
     /** Date de la dernière pénalité : le compteur de non-collectes repart de zéro à ce moment-là. */
     @Transactional(readOnly = true)
     public Optional<Instant> lastPenaltyAt(UUID userId) {

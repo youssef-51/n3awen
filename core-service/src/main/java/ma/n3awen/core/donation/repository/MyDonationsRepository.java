@@ -25,10 +25,15 @@ public class MyDonationsRepository {
     public List<MyDonationResponse> findByDonor(UUID donorId, int size, int offset) {
         return jdbc.sql("""
                 SELECT d.id, d.title, d.type, d.quantity, d.weight_kg, d.expire_at, d.status, d.created_at, d.storage, d.allergens,
-                       r.id AS reservation_id, r.expires_at AS reservation_expires_at, a.name AS association_name
+                       r.id AS reservation_id, r.expires_at AS reservation_expires_at, a.name AS association_name,
+                       dr.id AS dispute_reservation_id, da.name AS dispute_association_name, dr.dispute_reason
                 FROM donations d
                 LEFT JOIN reservations r ON r.donation_id = d.id AND r.status = 'ACTIVE'
                 LEFT JOIN users a ON a.id = r.association_id
+                LEFT JOIN LATERAL (SELECT id, association_id, dispute_reason FROM reservations
+                                   WHERE donation_id = d.id AND dispute_status = 'PENDING'
+                                   ORDER BY disputed_at LIMIT 1) dr ON true
+                LEFT JOIN users da ON da.id = dr.association_id
                 WHERE d.donor_id = :donor
                 ORDER BY d.created_at DESC, d.id
                 LIMIT :size OFFSET :offset
@@ -51,7 +56,10 @@ public class MyDonationsRepository {
                             toList(rs.getArray("allergens")),
                             rs.getObject("reservation_id", UUID.class),
                             reservationExpiresAt == null ? null : reservationExpiresAt.toInstant(),
-                            rs.getString("association_name"));
+                            rs.getString("association_name"),
+                            rs.getObject("dispute_reservation_id", UUID.class),
+                            rs.getString("dispute_association_name"),
+                            rs.getString("dispute_reason"));
                 })
                 .list();
     }

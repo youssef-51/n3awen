@@ -32,7 +32,7 @@ class MyReservationsServiceTest {
     private MyReservationResponse reservation(ReservationStatus status, Instant expiresAt) {
         return new MyReservationResponse(UUID.randomUUID(), UUID.randomUUID(), "Couscous", "Restaurant Al Baraka",
                 new BigDecimal("12.50"), status, NOW.minusSeconds(900), expiresAt,
-                status == ReservationStatus.COLLECTED ? NOW.minusSeconds(60) : null);
+                status == ReservationStatus.COLLECTED ? NOW.minusSeconds(60) : null, null, false);
     }
 
     @Test
@@ -69,7 +69,7 @@ class MyReservationsServiceTest {
         when(repository.findByAssociation(associationId, 20, 0)).thenReturn(List.of(cancelled, released));
         when(repository.countByAssociation(associationId)).thenReturn(2L);
 
-        assertThat(service.list(associationId, 0, 20).content()).containsExactly(cancelled, released);
+        assertThat(service.list(associationId, 0, 20).content()).containsExactly(cancelled, released.withCanDispute(true));
     }
 
     @Test
@@ -81,5 +81,25 @@ class MyReservationsServiceTest {
         }
         verify(repository, never()).findByAssociation(org.mockito.ArgumentMatchers.any(),
                 org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.anyInt());
+    }
+
+    @Test
+    void only_a_released_reservation_within_24h_of_its_deadline_can_be_disputed() {
+        var recent = reservation(ReservationStatus.RELEASED, NOW.minusSeconds(3600));
+        var lastMinute = reservation(ReservationStatus.RELEASED, NOW.minusSeconds(24 * 3600));
+        var tooLate = reservation(ReservationStatus.RELEASED, NOW.minusSeconds(24 * 3600 + 1));
+        var collected = reservation(ReservationStatus.COLLECTED, NOW.minusSeconds(3600));
+        var active = reservation(ReservationStatus.ACTIVE, NOW.plusSeconds(600));
+        var alreadyDisputed = new MyReservationResponse(UUID.randomUUID(), UUID.randomUUID(), "Pain", "Boulangerie",
+                new BigDecimal("2"), ReservationStatus.RELEASED, NOW.minusSeconds(900), NOW.minusSeconds(60), null,
+                "PENDING", false);
+        when(repository.findByAssociation(associationId, 20, 0))
+                .thenReturn(List.of(recent, lastMinute, tooLate, collected, active, alreadyDisputed));
+        when(repository.countByAssociation(associationId)).thenReturn(6L);
+
+        var content = service.list(associationId, 0, 20).content();
+
+        assertThat(content).extracting(MyReservationResponse::canDispute)
+                .containsExactly(true, true, false, false, false, false);
     }
 }

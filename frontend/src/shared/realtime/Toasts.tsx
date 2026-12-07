@@ -30,6 +30,13 @@ function ToastItem({ toast }: { toast: Toast }) {
         : t('notifications.blocked', { date: new Date(toast.until).toLocaleString(i18n.language) });
     href = '/donations';
     linkLabel = t('notifications.viewMap');
+  } else if (toast.kind === 'dispute') {
+    text = t(`notifications.dispute.${toast.event}`);
+    href = toast.audience === 'donor' ? '/me/donations' : '/me/reservations';
+    linkLabel =
+      toast.audience === 'donor'
+        ? t('notifications.viewMyDonations')
+        : t('notifications.viewMyCollections');
   } else if (toast.kind === 'lifecycle') {
     const locale = i18n.language === 'ar' ? 'ar-MA' : 'fr-FR';
     const weight =

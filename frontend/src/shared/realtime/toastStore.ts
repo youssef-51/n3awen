@@ -7,13 +7,20 @@ export type LifecycleType =
 /**
  * Alerte en direct : un don proche, un résumé des dons arrivés pendant l'absence de l'association,
  * un changement de statut d'un don (réservé, libéré, collecté, expiré, annulé),
- * ou le blocage des réservations de l'association (until : fin du blocage).
+ * le blocage des réservations de l'association (until : fin du blocage),
+ * ou une réclamation « j'étais sur place » déposée (pour le donateur) ou tranchée (N3W-51).
  * title est vide pour un don antérieur au service : on affiche alors le texte français du serveur (message).
  */
 export type Toast =
   | { id: string; kind: 'donation'; donationId: string; title: string; distanceM: number | null }
   | { id: string; kind: 'missed'; count: number }
   | { id: string; kind: 'blocked'; until: string | null; message: string }
+  | {
+      id: string;
+      kind: 'dispute';
+      event: 'disputed' | 'resolved';
+      audience: 'donor' | 'association';
+    }
   | {
       id: string;
       kind: 'lifecycle';
