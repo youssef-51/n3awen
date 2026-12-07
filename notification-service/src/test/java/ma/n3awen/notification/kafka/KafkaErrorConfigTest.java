@@ -48,7 +48,8 @@ class KafkaErrorConfigTest {
 
         assertThat(topics).extracting(org.apache.kafka.clients.admin.NewTopic::name).containsExactlyInAnyOrder(
                 "donation.created.DLT", "donation.reserved.DLT", "donation.released.DLT",
-                "donation.collected.DLT", "donation.expired.DLT", "donation.cancelled.DLT");
+                "donation.collected.DLT", "donation.expired.DLT", "donation.cancelled.DLT",
+                "association.blocked.DLT", "admin.alert.DLT");
         assertThat(topics).allSatisfy(topic -> assertThat(topic.numPartitions()).isEqualTo(3));
     }
 }

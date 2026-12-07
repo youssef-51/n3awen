@@ -5,6 +5,7 @@ import LoginPage from '../features/auth/LoginPage';
 import RegisterPage from '../features/auth/RegisterPage';
 import VerificationPage from '../features/association/VerificationPage';
 import AssociationsToValidatePage from '../features/admin/AssociationsToValidatePage';
+import BlockedAssociationsPage from '../features/admin/BlockedAssociationsPage';
 import DashboardPage from '../features/dashboard/DashboardPage';
 import ProfilePage from '../features/profile/ProfilePage';
 import DonationDetailPage from '../features/donations/DonationDetailPage';
@@ -54,6 +55,16 @@ export default function App() {
           <Link to="/me/donations" className="text-sm font-medium text-brand">
             {t('myDonations.title')}
           </Link>
+        )}
+        {role === 'ADMIN' && (
+          <>
+            <Link to="/admin/associations" className="text-sm font-medium text-brand">
+              {t('admin.navToValidate')}
+            </Link>
+            <Link to="/admin/blocks" className="text-sm font-medium text-brand">
+              {t('admin.navBlocked')}
+            </Link>
+          </>
         )}
         {role && (
           <Link to="/dashboard" className="text-sm font-medium text-brand">
@@ -130,6 +141,14 @@ export default function App() {
             element={
               <RequireRole role="ADMIN">
                 <AssociationsToValidatePage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/admin/blocks"
+            element={
+              <RequireRole role="ADMIN">
+                <BlockedAssociationsPage />
               </RequireRole>
             }
           />

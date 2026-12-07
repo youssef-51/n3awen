@@ -9,6 +9,7 @@ import java.util.UUID;
  * le frontend affiche plutôt un texte traduit construit avec distanceM, donationTitle et type.
  * Pour un événement de cycle de vie (réservé, libéré, collecté...) distanceM, lat, lng et expireAt sont vides ;
  * weightKg et points servent à la collecte, noShowCount à la libération.
+ * Pour association.blocked, expireAt est la fin du blocage ; admin.alert n'a ni don ni date.
  * donationCreatedAt sert à mesurer le délai de bout en bout (publication du don -> réception WebSocket).
  */
 public record NotificationPush(

@@ -14,15 +14,21 @@ import java.time.Instant;
 import java.util.UUID;
 import ma.n3awen.core.donation.repository.DonationStateRepository;
 import ma.n3awen.core.donation.service.DonationStateService;
+import ma.n3awen.core.gamification.repository.PointsRepository;
+import ma.n3awen.core.gamification.service.PointsService;
 import ma.n3awen.core.reservation.repository.ReservationReleaseRepository;
 import ma.n3awen.core.reservation.repository.ReservationRepository;
 import ma.n3awen.core.shared.config.N3awenProperties;
+import ma.n3awen.core.shared.event.AdminEvents.AdminAlert;
+import ma.n3awen.core.shared.event.AssociationEvents.AssociationBlocked;
 import ma.n3awen.core.shared.event.DonationEvents.DonationReleased;
 import ma.n3awen.core.shared.event.Topics;
 import ma.n3awen.core.shared.exception.BusinessException;
 import ma.n3awen.core.shared.exception.ErrorCode;
 import ma.n3awen.core.shared.outbox.OutboxService;
 import ma.n3awen.core.support.MutableClock;
+import ma.n3awen.core.user.repository.UserBlockRepository;
+import ma.n3awen.core.user.service.UserBlockService;
 import ma.n3awen.core.user.service.UserService;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.AfterAll;
@@ -58,6 +64,8 @@ class ReservationReleaseIntegrationTest {
     private static ReservationReleaseRepository releaseRepository;
     private static ReservationService reservationService;
     private static ReservationReleaseService releaseService;
+    private static NoShowService noShowService;
+    private static UserBlockService userBlocks;
 
     @BeforeAll
     static void start() {
@@ -80,12 +88,15 @@ class ReservationReleaseIntegrationTest {
         var donationState = new DonationStateService(new DonationStateRepository(jdbc));
         // TTL de 1 minute : celui du profil demo
         var properties = new N3awenProperties(null, null, new N3awenProperties.Reservation(Duration.ofMinutes(1), 3),
-                null, null, null, new N3awenProperties.Penalty(3, Duration.ofDays(30), 20, Duration.ofHours(24)));
+                null, null, null, new N3awenProperties.Penalty(3, Duration.ofDays(30), 20, Duration.ofHours(24), 3, Duration.ofDays(90)));
         reservationRepository = new ReservationRepository(jdbc);
         releaseRepository = new ReservationReleaseRepository(jdbc);
         reservationService = new ReservationService(mock(UserService.class), donationState, reservationRepository,
                 outbox, new BCryptPasswordEncoder(4), properties, clock);
-        releaseService = new ReservationReleaseService(releaseRepository, donationState, outbox, properties, clock);
+        userBlocks = new UserBlockService(new UserBlockRepository(jdbc));
+        noShowService = new NoShowService(releaseRepository, new PointsService(new PointsRepository(jdbc)), userBlocks,
+                outbox, properties);
+        releaseService = new ReservationReleaseService(releaseRepository, donationState, outbox, noShowService, clock);
     }
 
     @AfterAll
@@ -159,6 +170,34 @@ class ReservationReleaseIntegrationTest {
                 .query((rs, i) -> rs.getString(1)).single();
     }
 
+
+    private static Instant blockedUntilOf(UUID user) {
+        var value = jdbc.sql("SELECT blocked_until FROM users WHERE id = ?").param(user)
+                .query((rs, i) -> rs.getObject(1, java.time.OffsetDateTime.class)).single();
+        return value == null ? null : value.toInstant();
+    }
+
+    private static int pointsOf(UUID user) {
+        return jdbc.sql("SELECT points FROM users WHERE id = ?").param(user).query((rs, i) -> rs.getInt(1)).single();
+    }
+
+    private static int penaltyLines(UUID user) {
+        return jdbc.sql("SELECT count(*) FROM point_history WHERE user_id = ? AND reason = 'PENALTY' AND points = -20")
+                .param(user).query((rs, i) -> rs.getInt(1)).single();
+    }
+
+    /** Une réservation ACTIVE déjà échue depuis {@code secondsAgo} secondes à l'horloge simulée. */
+    private static void overdueReservation(UUID donor, UUID association, long secondsAgo) throws Exception {
+        insertReservation(insertDonation(donor, "RESERVED"), association, "ACTIVE",
+                clock.instant().minusSeconds(secondsAgo));
+    }
+
+    private static void insertPenaltyLine(UUID user, Instant at) {
+        jdbc.sql("INSERT INTO point_history (id, user_id, points, reason, created_at) VALUES (?, ?, -20, 'PENALTY', ?)")
+                .param(UUID.randomUUID()).param(user).param(java.time.OffsetDateTime.ofInstant(at, java.time.ZoneOffset.UTC))
+                .update();
+    }
+
     @Test
     @Order(1)
     void releases_only_active_reservations_past_their_deadline() throws Exception {
@@ -211,5 +250,90 @@ class ReservationReleaseIntegrationTest {
         assertThat(reservationService.reserve(other, donation, UUID.randomUUID()).created()).isTrue();
         assertThat(donationStatus(donation)).isEqualTo("RESERVED");
         verify(outbox, org.mockito.Mockito.atLeastOnce()).publish(eq(Topics.DONATION_RESERVED), eq(donation), any());
+    }
+
+    @Test
+    @Order(3)
+    void the_third_no_show_penalizes_blocks_and_restarts_the_counter_and_an_admin_can_lift_the_block() throws Exception {
+        UUID donor = insertUser("DONOR");
+        UUID association = insertUser("ASSOCIATION");
+        overdueReservation(donor, association, 30);
+        overdueReservation(donor, association, 20);
+
+        releaseService.releaseExpiredReservations();
+        assertThat(blockedUntilOf(association)).as("2 non-collectes : pas encore de pénalité").isNull();
+        assertThat(noShowService.currentCount(association, clock.instant())).isEqualTo(2);
+
+        Instant penaltyTime = clock.instant();
+        overdueReservation(donor, association, 10);
+        releaseService.releaseExpiredReservations();
+
+        Instant until = penaltyTime.plus(Duration.ofHours(24));
+        assertThat(penaltyLines(association)).isEqualTo(1);
+        assertThat(pointsOf(association)).isEqualTo(-20);
+        assertThat(blockedUntilOf(association)).isCloseTo(until, org.assertj.core.api.Assertions.within(1, java.time.temporal.ChronoUnit.MILLIS));
+        verify(outbox).publish(eq(Topics.ASSOCIATION_BLOCKED), eq(association),
+                eq(new AssociationBlocked(association, until, 20)));
+        assertThat(noShowService.currentCount(association, clock.instant())).as("compteur remis à zéro").isZero();
+
+        // Le 4e défaut recommence à 1/3, sans nouvelle pénalité
+        clock.advance(Duration.ofSeconds(5));
+        overdueReservation(donor, association, 1);
+        releaseService.releaseExpiredReservations();
+        assertThat(noShowService.currentCount(association, clock.instant())).isEqualTo(1);
+        assertThat(penaltyLines(association)).isEqualTo(1);
+
+        // Levée anticipée par l'admin, puis une seconde levée est refusée
+        userBlocks.unblock(association, clock.instant());
+        assertThat(blockedUntilOf(association)).isNull();
+        assertThatThrownBy(() -> userBlocks.unblock(association, clock.instant()))
+                .isInstanceOfSatisfying(BusinessException.class,
+                        e -> assertThat(e.code()).isEqualTo(ErrorCode.ASSOCIATION_NOT_BLOCKED));
+        assertThatThrownBy(() -> userBlocks.unblock(donor, clock.instant()))
+                .isInstanceOfSatisfying(BusinessException.class,
+                        e -> assertThat(e.code()).isEqualTo(ErrorCode.ASSOCIATION_NOT_FOUND));
+    }
+
+    @Test
+    @Order(4)
+    void a_block_ends_by_itself_without_any_scheduled_task() throws Exception {
+        UUID donor = insertUser("DONOR");
+        UUID association = insertUser("ASSOCIATION");
+        for (int i = 0; i < 3; i++) {
+            overdueReservation(donor, association, 10 + i);
+        }
+        releaseService.releaseExpiredReservations();
+        assertThat(userBlocks.listBlocked(clock.instant())).extracting(b -> b.id()).contains(association);
+
+        clock.advance(Duration.ofHours(24).plusSeconds(1)); // aucune tâche : seule l'horloge avance
+
+        assertThat(userBlocks.listBlocked(clock.instant())).extracting(b -> b.id()).doesNotContain(association);
+        assertThatThrownBy(() -> userBlocks.unblock(association, clock.instant())).isInstanceOfSatisfying(
+                BusinessException.class, e -> assertThat(e.code()).isEqualTo(ErrorCode.ASSOCIATION_NOT_BLOCKED));
+    }
+
+    @Test
+    @Order(5)
+    void the_third_block_in_90_days_alerts_the_admin_and_does_not_block() throws Exception {
+        UUID donor = insertUser("DONOR");
+        UUID admin = insertUser("ADMIN");
+        UUID association = insertUser("ASSOCIATION");
+        insertPenaltyLine(association, clock.instant().minus(Duration.ofDays(60)));
+        insertPenaltyLine(association, clock.instant().minus(Duration.ofDays(10)));
+        for (int i = 0; i < 3; i++) {
+            overdueReservation(donor, association, 10 + i);
+        }
+
+        releaseService.releaseExpiredReservations();
+
+        assertThat(blockedUntilOf(association)).isNull();
+        assertThat(penaltyLines(association)).isEqualTo(3);
+        ArgumentCaptor<Object> data = ArgumentCaptor.forClass(Object.class);
+        verify(outbox).publish(eq(Topics.ADMIN_ALERT), eq(association), data.capture());
+        var alert = (AdminAlert) data.getValue();
+        assertThat(alert.kind()).isEqualTo(NoShowService.REPEATED_BLOCKS);
+        assertThat(alert.blocks()).isEqualTo(3);
+        assertThat(alert.windowDays()).isEqualTo(90);
+        assertThat(alert.recipientIds()).contains(admin);
     }
 }

@@ -27,7 +27,8 @@ public class KafkaTopicsConfig {
                 topic(Topics.DONATION_CANCELLED),
                 topic(Topics.DONATION_WIDENED),
                 topic(Topics.ASSOCIATION_VERIFIED),
-                topic(Topics.ASSOCIATION_BLOCKED));
+                topic(Topics.ASSOCIATION_BLOCKED),
+                topic(Topics.ADMIN_ALERT));
     }
 
     private static NewTopic topic(String name) {

@@ -33,6 +33,11 @@ public record N3awenProperties(
     public record Points(int donorPerKg, int associationPerKg) {
     }
 
-    public record Penalty(int noShowThreshold, Duration window, int points, Duration blockDuration) {
+    /**
+     * Pénalité de non-collecte (CDC 6.8). {@code repeatBlockCount} blocages sur {@code repeatWindow} :
+     * plus de blocage automatique, une alerte à l'administrateur à la place.
+     */
+    public record Penalty(int noShowThreshold, Duration window, int points, Duration blockDuration,
+            int repeatBlockCount, Duration repeatWindow) {
     }
 }

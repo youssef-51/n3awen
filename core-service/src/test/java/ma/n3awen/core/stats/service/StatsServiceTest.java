@@ -34,7 +34,7 @@ class StatsServiceTest {
     private final Clock clock = Clock.fixed(Instant.parse("2026-12-15T10:00:00Z"), ZoneOffset.UTC);
     private final N3awenProperties props = new N3awenProperties(null, null, null, null,
             new N3awenProperties.Impact(new BigDecimal("2"), new BigDecimal("2.5")), null,
-            new N3awenProperties.Penalty(3, Duration.ofDays(30), 20, Duration.ofHours(24)));
+            new N3awenProperties.Penalty(3, Duration.ofDays(30), 20, Duration.ofHours(24), 3, Duration.ofDays(90)));
     private final StatsService service = new StatsService(repository, new ImpactCalculator(props), props, clock);
 
     private final UUID user = UUID.randomUUID();

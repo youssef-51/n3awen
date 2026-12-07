@@ -63,7 +63,8 @@
     "RESERVATION_EXPIRED": "Le délai de réservation est écoulé.",
     "RESERVATION_NOT_ACTIVE": "Cette réservation n'est plus active (déjà collectée ou libérée).",
     "DONATION_NOT_EDITABLE": "Ce don ne peut plus être modifié : il est peut-être déjà réservé. Annulez d'abord la réservation.",
-    "INVALID_IMAGE": "Cette photo n'est pas lisible. Utilisez une image JPG, PNG ou WebP de 5 Mo maximum."
+    "INVALID_IMAGE": "Cette photo n'est pas lisible. Utilisez une image JPG, PNG ou WebP de 5 Mo maximum.",
+    "ASSOCIATION_NOT_BLOCKED": "Cette association n'est pas (ou plus) bloquée."
   },
   "verification": {
     "title": "Vérification de votre association",
@@ -92,7 +93,19 @@
     "reject": "Refuser",
     "reasonLabel": "Motif (envoyé à l'association)",
     "confirm": "Confirmer",
-    "cancel": "Annuler"
+    "cancel": "Annuler",
+    "navToValidate": "Associations à valider",
+    "navBlocked": "Blocages",
+    "blocked": {
+      "title": "Associations bloquées",
+      "empty": "Aucune association n'est bloquée en ce moment.",
+      "until": "Bloquée jusqu'au {{date}}",
+      "recent_one": "{{count}} blocage sur 90 jours",
+      "recent_other": "{{count}} blocages sur 90 jours",
+      "repeat": "Récidive : plus de blocage automatique, décidez d'une éventuelle suspension.",
+      "lift": "Lever le blocage",
+      "help": "Le blocage se lève seul à la date indiquée. Lever avant terme est tracé dans le journal d'administration."
+    }
   },
   "map": {
     "title": "Dons près de vous",
@@ -120,7 +133,8 @@
     },
     "seeDetail": "Voir le détail",
     "locateConsentNeeded": "Pour utiliser votre position, autorisez la géolocalisation dans votre profil.",
-    "goProfile": "Ouvrir mon profil"
+    "goProfile": "Ouvrir mon profil",
+    "blockedBanner": "Vos réservations sont bloquées jusqu'au {{date}} après 3 non-collectes. Vous pouvez toujours consulter la carte."
   },
   "detail": {
     "back": "Retour à la carte",
@@ -248,7 +262,8 @@
       "points_one": "+{{count}} point",
       "points_other": "+{{count}} points"
     },
-    "viewMyDonations": "Voir mes dons"
+    "viewMyDonations": "Voir mes dons",
+    "blocked": "Vos réservations sont bloquées jusqu'au {{date}} après 3 non-collectes."
   },
   "dashboard": {
     "nav": "Tableau de bord",

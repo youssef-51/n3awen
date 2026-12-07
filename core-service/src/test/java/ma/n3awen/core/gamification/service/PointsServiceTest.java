@@ -59,4 +59,19 @@ class PointsServiceTest {
 
         assertThat(method.getAnnotation(Transactional.class).propagation()).isEqualTo(Propagation.MANDATORY);
     }
+
+    @Test
+    void a_penalty_removes_the_points_and_adds_no_kilos() {
+        service.penalize(association, donation, 20, NOW);
+
+        org.mockito.Mockito.verify(repository).credit(association, -20, PointReason.PENALTY, donation,
+                BigDecimal.ZERO, NOW.atOffset(ZoneOffset.UTC));
+    }
+
+    @Test
+    void a_penalty_requires_the_transaction_of_the_release() throws Exception {
+        var method = PointsService.class.getMethod("penalize", UUID.class, UUID.class, int.class, Instant.class);
+
+        assertThat(method.getAnnotation(Transactional.class).propagation()).isEqualTo(Propagation.MANDATORY);
+    }
 }

@@ -38,6 +38,55 @@ describe('DonationMapPage', () => {
     expect(within(list).getByText(/à 1.2 km/)).toBeInTheDocument();
   });
 
+  it('affiche une bannière tant que les réservations de l’association sont bloquées', async () => {
+    server.use(
+      http.get('/api/users/me', () =>
+        HttpResponse.json({
+          id: '00000000-0000-0000-0000-000000000201',
+          type: 'ASSOCIATION',
+          status: 'ACTIVE',
+          name: 'Association Al Amal',
+          email: 'amal@demo.ma',
+          points: 0,
+          blockedUntil: new Date(Date.now() + 3600_000).toISOString(),
+          geolocationConsent: false,
+          badges: [],
+        }),
+      ),
+    );
+    renderPage();
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      "Vos réservations sont bloquées jusqu'au",
+    );
+    // La carte reste consultable
+    const list = await screen.findByRole('list', { name: 'Dons près de vous' });
+    expect(await within(list).findByText('Couscous du restaurant')).toBeInTheDocument();
+  });
+
+  it('n’affiche pas de bannière quand le blocage est terminé', async () => {
+    server.use(
+      http.get('/api/users/me', () =>
+        HttpResponse.json({
+          id: '00000000-0000-0000-0000-000000000201',
+          type: 'ASSOCIATION',
+          status: 'ACTIVE',
+          name: 'Association Al Amal',
+          email: 'amal@demo.ma',
+          points: 0,
+          blockedUntil: new Date(Date.now() - 60_000).toISOString(),
+          geolocationConsent: false,
+          badges: [],
+        }),
+      ),
+    );
+    renderPage();
+    const list = await screen.findByRole('list', { name: 'Dons près de vous' });
+    await within(list).findByText('Couscous du restaurant');
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
   it('marque urgent un don qui expire dans moins d’une heure et filtre par urgence', async () => {
     renderPage();
     const list = await screen.findByRole('list', { name: 'Dons près de vous' });
