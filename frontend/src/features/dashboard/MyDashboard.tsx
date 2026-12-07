@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { getMyStats } from '../../shared/api/stats';
 import { useSession } from '../../shared/auth/session';
+import { NoShowWarning } from '../../shared/ui/NoShowWarning';
 import { KgChart } from './KgChart';
 import { StatTile } from './StatTile';
 import { formatMonth, formatNumber } from './format';
@@ -44,11 +45,13 @@ export default function MyDashboard() {
         {isAssociation && (
           <StatTile
             label={t('dashboard.noShows')}
-            value={n(data.noShowCount, 0)}
+            value={`${n(data.noShowCount, 0)}/${n(data.noShowLimit, 0)}`}
             hint={t('dashboard.noShowsHint')}
           />
         )}
       </div>
+
+      {isAssociation && <NoShowWarning count={data.noShowCount} limit={data.noShowLimit} />}
 
       <div>
         <h2 className="text-lg font-semibold">{t('dashboard.badges')}</h2>

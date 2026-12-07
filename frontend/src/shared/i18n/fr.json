@@ -276,8 +276,8 @@
     "donations": "dons collectés",
     "collections": "collectes effectuées",
     "points": "points",
-    "noShows": "non-collectes",
-    "noShowsHint": "sur les 30 derniers jours",
+    "noShows": "non-collectes ce mois",
+    "noShowsHint": "avant pénalité ; remis à 0 après une pénalité",
     "badges": "Mes badges",
     "noBadges": "Pas encore de badge : le premier est à 100 kg.",
     "badge": {
@@ -337,5 +337,6 @@
     "save": "Enregistrer",
     "saving": "Enregistrement…",
     "saved": "Profil enregistré."
-  }
+  },
+  "noShowWarning": "Attention : {{count}} non-collectes sur {{limit}}. La prochaine bloquerait vos réservations et vous ferait perdre des points."
 }

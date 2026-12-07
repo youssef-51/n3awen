@@ -6,6 +6,9 @@ import { useTranslation } from 'react-i18next';
 import { getDonation } from '../../shared/api/donations';
 import { apiErrorCode, apiErrorDetails } from '../../shared/api/errors';
 import { reserveDonation } from '../../shared/api/reservations';
+import { getMyStats } from '../../shared/api/stats';
+import { useSession } from '../../shared/auth/session';
+import { NoShowWarning } from '../../shared/ui/NoShowWarning';
 import { Button } from '../../shared/ui/Button';
 import { useTimeLeft } from './useTimeLeft';
 
@@ -22,6 +25,15 @@ export default function DonationDetailPage() {
   const { data: donation, error } = useQuery({
     queryKey: ['donation', id],
     queryFn: () => getDonation(id),
+    retry: false,
+  });
+
+  // Compteur de non-collectes : à seuil − 1, on avertit avant chaque réservation (N3W-27)
+  const role = useSession((s) => s.role);
+  const { data: stats } = useQuery({
+    queryKey: ['my-stats'],
+    queryFn: getMyStats,
+    enabled: role === 'ASSOCIATION',
     retry: false,
   });
 
@@ -150,7 +162,8 @@ export default function DonationDetailPage() {
       )}
 
       {available ? (
-        <div>
+        <div className="space-y-2">
+          <NoShowWarning count={stats?.noShowCount} limit={stats?.noShowLimit} />
           <Button onClick={() => reserve.mutate()} disabled={reserve.isPending}>
             {reserve.isPending ? t('detail.reserving') : t('detail.reserve')}
           </Button>

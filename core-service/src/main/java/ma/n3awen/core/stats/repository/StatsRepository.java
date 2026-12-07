@@ -72,14 +72,6 @@ public class StatsRepository {
                 .param("user", userId).query(String.class).list();
     }
 
-    /** Non-collectes d'une association depuis {@code since} (même définition que la règle de pénalité 6.8). */
-    public int noShows(UUID associationId, Instant since) {
-        return jdbc.sql("""
-                SELECT count(*) FROM reservations
-                WHERE association_id = :user AND status = 'RELEASED' AND expires_at > :since
-                """).param("user", associationId).param("since", utc(since)).query(Integer.class).single();
-    }
-
     // ---------------------------------------------------------------- plateforme
 
     public Totals collectedBetween(Instant from, Instant to) {

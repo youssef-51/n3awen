@@ -580,7 +580,7 @@ paths:
         Rôles DONOR et ASSOCIATION (403 pour un admin). Les kilos viennent des réservations **collectées** (côté don pour
         un donateur, côté réservation pour une association) ; repas et CO2 sont calculés avec `n3awen.impact.*`
         (1 kg = 2 repas = 2,5 kg de CO2). `monthlyKg` : les 6 derniers mois, mois vides à 0. `points` et `badges`
-        viennent du compte (alimentés par N3W-34) ; `noShowCount` : non-collectes de l'association sur la fenêtre de pénalité.
+        viennent du compte (alimentés par N3W-34) ; `noShowCount` : non-collectes de l'association depuis sa dernière pénalité (30 jours au plus, calcul unique partagé avec la pénalité), `noShowLimit` : seuil de pénalité pour afficher « 2/3 ».
       responses:
         '200':
           description: Statistiques personnelles
@@ -1235,7 +1235,8 @@ components:
         donationsCount: { type: integer, description: 'Dons collectés (donateur) ou collectes effectuées (association)' }
         mealsEstimate: { type: integer }
         co2SavedKg: { type: number }
-        noShowCount: { type: integer, description: 'Non-collectes sur la fenêtre de pénalité (association ; 0 pour un donateur)' }
+        noShowCount: { type: integer, description: 'Non-collectes depuis la dernière pénalité, 30 jours au plus (association ; 0 pour un donateur)' }
+        noShowLimit: { type: integer, description: "Seuil de pénalité (3) : on avertit dès noShowLimit - 1", example: 3 }
         badges:
           type: array
           items: { type: string }

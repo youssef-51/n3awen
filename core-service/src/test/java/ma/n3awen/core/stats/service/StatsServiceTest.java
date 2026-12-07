@@ -18,6 +18,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import ma.n3awen.core.reservation.service.NoShowService;
 import ma.n3awen.core.shared.config.N3awenProperties;
 import ma.n3awen.core.shared.exception.BusinessException;
 import ma.n3awen.core.shared.exception.ErrorCode;
@@ -35,7 +36,9 @@ class StatsServiceTest {
     private final N3awenProperties props = new N3awenProperties(null, null, null, null,
             new N3awenProperties.Impact(new BigDecimal("2"), new BigDecimal("2.5")), null,
             new N3awenProperties.Penalty(3, Duration.ofDays(30), 20, Duration.ofHours(24), 3, Duration.ofDays(90)));
-    private final StatsService service = new StatsService(repository, new ImpactCalculator(props), props, clock);
+    private final NoShowService noShows = mock(NoShowService.class);
+    private final StatsService service = new StatsService(repository, new ImpactCalculator(props), props, noShows,
+            clock);
 
     private final UUID user = UUID.randomUUID();
 
@@ -60,7 +63,8 @@ class StatsServiceTest {
         assertThat(stats.monthlyKg().get(0).kg()).isEqualByComparingTo("0");
         assertThat(stats.monthlyKg().get(4).kg()).isEqualByComparingTo("2");
         assertThat(stats.monthlyKg().get(5).kg()).isEqualByComparingTo("3");
-        verify(repository, never()).noShows(any(), any());
+        verify(noShows, never()).currentCount(any(), any());
+        assertThat(stats.noShowCount()).isZero();
     }
 
     @Test
@@ -74,16 +78,17 @@ class StatsServiceTest {
     }
 
     @Test
-    void an_association_is_counted_on_the_collecting_side_with_its_no_shows_over_the_penalty_window() {
+    void an_association_is_counted_on_the_collecting_side_with_its_no_shows_since_the_last_penalty() {
         when(repository.collectedTotals(user, false)).thenReturn(new Totals(new BigDecimal("12.50"), 3));
         when(repository.monthlyKg(any(), any(Boolean.class), any())).thenReturn(Map.of());
-        when(repository.noShows(user, Instant.parse("2026-11-15T10:00:00Z"))).thenReturn(2);
+        when(noShows.currentCount(user, Instant.parse("2026-12-15T10:00:00Z"))).thenReturn(2);
 
         var stats = service.mine(user, UserType.ASSOCIATION);
 
         assertThat(stats.donationsCount()).isEqualTo(3);
         assertThat(stats.mealsEstimate()).isEqualTo(25);
         assertThat(stats.noShowCount()).isEqualTo(2);
+        assertThat(stats.noShowLimit()).as("seuil de pénalité, pour afficher « 2/3 »").isEqualTo(3);
     }
 
     @Test

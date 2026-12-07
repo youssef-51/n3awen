@@ -430,6 +430,7 @@ export const handlers = [
       mealsEstimate: kg * 2,
       co2SavedKg: kg * 2.5,
       noShowCount: 1,
+      noShowLimit: 3,
       badges: [],
       monthlyKg,
     });

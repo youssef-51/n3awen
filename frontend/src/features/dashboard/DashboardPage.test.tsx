@@ -36,7 +36,7 @@ describe('DashboardPage : donateur', () => {
     expect(screen.getByText('kg de CO2 évités').previousSibling).toHaveTextContent('30');
     expect(screen.getByText('dons collectés').previousSibling).toHaveTextContent('2');
     expect(screen.getByText('points').previousSibling).toHaveTextContent('120');
-    expect(screen.queryByText('non-collectes')).not.toBeInTheDocument();
+    expect(screen.queryByText('non-collectes ce mois')).not.toBeInTheDocument();
   });
 
   it('donne les kilos des 6 derniers mois dans un tableau lisible par un lecteur d’écran', async () => {
@@ -117,9 +117,34 @@ describe('DashboardPage : association', () => {
     renderPage();
 
     expect(await screen.findByText('collectes effectuées')).toBeInTheDocument();
-    expect(screen.getByText('non-collectes').previousSibling).toHaveTextContent('1');
-    expect(screen.getByText('sur les 30 derniers jours')).toBeInTheDocument();
+    expect(screen.getByText('non-collectes ce mois').previousSibling).toHaveTextContent('1/3');
+    expect(screen.queryByRole('note')).not.toBeInTheDocument(); // 1/3 : pas d'avertissement
     expect(screen.queryByText('dons collectés')).not.toBeInTheDocument();
+  });
+
+  it('avertit à 2/3 que la prochaine non-collecte déclenchera la pénalité', async () => {
+    signInAs('ASSOCIATION');
+    server.use(
+      http.get('/api/me/stats', () =>
+        HttpResponse.json({
+          points: 120,
+          totalKg: 12,
+          donationsCount: 2,
+          mealsEstimate: 24,
+          co2SavedKg: 30,
+          noShowCount: 2,
+          noShowLimit: 3,
+          badges: [],
+          monthlyKg: [],
+        }),
+      ),
+    );
+    renderPage();
+
+    expect((await screen.findByText('non-collectes ce mois')).previousSibling).toHaveTextContent(
+      '2/3',
+    );
+    expect(screen.getByRole('note')).toHaveTextContent('2 non-collectes sur 3');
   });
 });
 

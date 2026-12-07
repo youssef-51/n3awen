@@ -7,6 +7,7 @@ import '../../shared/i18n/i18n';
 import DonationDetailPage from './DonationDetailPage';
 import ReservationPage from '../reservations/ReservationPage';
 import { server } from '../../mocks/server';
+import { useSession } from '../../shared/auth/session';
 
 const AVAILABLE_ID = '00000000-0000-0000-0000-000000001002';
 const RESERVED_BY_ME_ID = '00000000-0000-0000-0000-000000001001';
@@ -25,7 +26,17 @@ function renderPage(id: string) {
   );
 }
 
+function noShowsAre(noShowCount: number) {
+  server.use(
+    http.get('/api/me/stats', () =>
+      HttpResponse.json({ points: 0, totalKg: 0, donationsCount: 0, noShowCount, noShowLimit: 3 }),
+    ),
+  );
+}
+
 describe('DonationDetailPage', () => {
+  afterEach(() => useSession.getState().signOut());
+
   it('affiche le détail d’un don disponible, sans téléphone, avec un bouton Réserver', async () => {
     renderPage(AVAILABLE_ID);
 
@@ -38,6 +49,28 @@ describe('DonationDetailPage', () => {
     expect(screen.getByText(/visible après la réservation/)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /\+212/ })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Réserver' })).toBeInTheDocument();
+  });
+
+  it('avertit avant la réservation quand la prochaine non-collecte déclencherait la pénalité (2/3)', async () => {
+    useSession
+      .getState()
+      .signIn({ accessToken: 't', refreshToken: 'r', role: 'ASSOCIATION' } as never);
+    noShowsAre(2);
+    renderPage(AVAILABLE_ID);
+
+    expect(await screen.findByRole('note')).toHaveTextContent('2 non-collectes sur 3');
+    expect(screen.getByRole('button', { name: 'Réserver' })).toBeEnabled(); // averti, pas empêché
+  });
+
+  it('n’avertit pas en dessous de 2/3', async () => {
+    useSession
+      .getState()
+      .signIn({ accessToken: 't', refreshToken: 'r', role: 'ASSOCIATION' } as never);
+    noShowsAre(1);
+    renderPage(AVAILABLE_ID);
+
+    await screen.findByRole('button', { name: 'Réserver' });
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
   });
 
   it('montre le téléphone du donateur seulement à l’association qui a réservé', async () => {
