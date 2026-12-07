@@ -12,7 +12,9 @@ public final class StatsDtos {
 
     /**
      * Impact personnel d'un donateur ou d'une association.
-     * points et badges viennent du compte (N3W-34 les alimentera) ; noShowCount ne concerne que les associations.
+     * points et badges viennent du compte (N3W-34 les alimentera). noShowCount ne concerne que les associations :
+     * non-collectes depuis la dernière pénalité (30 jours au plus), noShowLimit est le seuil de pénalité (3).
+     * À noShowLimit − 1, l'application avertit avant chaque réservation.
      */
     public record MyStats(
             int points,
@@ -22,6 +24,7 @@ public final class StatsDtos {
             BigDecimal co2SavedKg,
             List<String> badges,
             int noShowCount,
+            int noShowLimit,
             List<MonthlyKg> monthlyKg) {
     }
 

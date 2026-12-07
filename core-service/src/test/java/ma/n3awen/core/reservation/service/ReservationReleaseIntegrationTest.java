@@ -337,4 +337,50 @@ class ReservationReleaseIntegrationTest {
         assertThat(alert.windowDays()).isEqualTo(90);
         assertThat(alert.recipientIds()).contains(admin);
     }
+
+    /** Exemple du CDC 6.8, rejoué sur la vraie base : seuls les RELEASED comptent, la pénalité remet le compteur à 0. */
+    @Test
+    @Order(6)
+    void the_cdc_example_counts_only_no_shows_and_restarts_after_the_penalty() throws Exception {
+        UUID donor = insertUser("DONOR");
+        UUID association = insertUser("ASSOCIATION");
+        Instant past = clock.instant().minusSeconds(30);
+
+        // 1. non-collecte : 1/3
+        overdueReservation(donor, association, 40);
+        releaseService.releaseExpiredReservations();
+        assertThat(noShowService.currentCount(association, clock.instant())).isEqualTo(1);
+
+        // 2. collecte réussie : reste 1/3 (échéance dépassée mais statut COLLECTED : ne compte pas)
+        insertReservation(insertDonation(donor, "COLLECTED"), association, "COLLECTED", past);
+        releaseService.releaseExpiredReservations();
+        assertThat(noShowService.currentCount(association, clock.instant())).isEqualTo(1);
+
+        // 3. annulation volontaire : reste 1/3
+        insertReservation(insertDonation(donor, "AVAILABLE"), association, "CANCELLED", past);
+        releaseService.releaseExpiredReservations();
+        assertThat(noShowService.currentCount(association, clock.instant())).isEqualTo(1);
+
+        // 4. non-collecte : 2/3, pas encore de pénalité
+        overdueReservation(donor, association, 20);
+        releaseService.releaseExpiredReservations();
+        assertThat(noShowService.currentCount(association, clock.instant())).isEqualTo(2);
+        assertThat(penaltyLines(association)).isZero();
+        assertThat(blockedUntilOf(association)).isNull();
+
+        // 5. non-collecte : 3/3, pénalité et compteur remis à 0
+        overdueReservation(donor, association, 10);
+        releaseService.releaseExpiredReservations();
+        assertThat(penaltyLines(association)).isEqualTo(1);
+        assertThat(pointsOf(association)).isEqualTo(-20);
+        assertThat(blockedUntilOf(association)).isNotNull();
+        assertThat(noShowService.currentCount(association, clock.instant())).isZero();
+
+        // 6. non-collecte suivante : 1/3, sans nouvelle pénalité
+        clock.advance(Duration.ofSeconds(5));
+        overdueReservation(donor, association, 1);
+        releaseService.releaseExpiredReservations();
+        assertThat(noShowService.currentCount(association, clock.instant())).isEqualTo(1);
+        assertThat(penaltyLines(association)).isEqualTo(1);
+    }
 }

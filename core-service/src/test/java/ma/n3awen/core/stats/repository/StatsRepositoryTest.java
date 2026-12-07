@@ -247,10 +247,4 @@ class StatsRepositoryTest {
         assertThat(repository.badges(BOB)).isEmpty();
     }
 
-    @Test
-    void no_shows_are_the_released_reservations_since_the_given_date() {
-        assertThat(repository.noShows(ASSO_1, NOV)).isEqualTo(1);
-        assertThat(repository.noShows(ASSO_1, DEC)).isZero();
-        assertThat(repository.noShows(ASSO_2, NOV)).isZero();
-    }
 }

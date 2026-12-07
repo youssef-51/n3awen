@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import ma.n3awen.core.reservation.service.NoShowService;
 import ma.n3awen.core.shared.config.N3awenProperties;
 import ma.n3awen.core.shared.exception.BusinessException;
 import ma.n3awen.core.shared.exception.ErrorCode;
@@ -39,6 +40,7 @@ public class StatsService {
     private final StatsRepository stats;
     private final ImpactCalculator impact;
     private final N3awenProperties properties;
+    private final NoShowService noShowService;
     private final Clock clock;
 
     /** Un DONOR est compté du côté don, une ASSOCIATION du côté réservation collectée. */
@@ -57,9 +59,11 @@ public class StatsService {
             months.add(new MonthlyKg(m.toString(), perMonth.getOrDefault(m.toString(), BigDecimal.ZERO)));
         }
 
-        int noShows = donorSide ? 0 : stats.noShows(userId, now.minus(properties.penalty().window()));
+        // Même compteur que la pénalité (N3W-28) : remis à zéro à chaque pénalité, pas seulement une fenêtre de 30 jours
+        int noShows = donorSide ? 0 : noShowService.currentCount(userId, now);
         return new MyStats(stats.points(userId), totals.kg(), totals.count(), impact.meals(totals.kg()),
-                impact.co2Kg(totals.kg()), stats.badges(userId), noShows, months);
+                impact.co2Kg(totals.kg()), stats.badges(userId), noShows, properties.penalty().noShowThreshold(),
+                months);
     }
 
     /** from et to inclus ; par défaut les 30 derniers jours (aujourd'hui compris). */
