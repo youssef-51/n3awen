@@ -8,8 +8,11 @@ import ma.n3awen.core.reservation.dto.CollectResponse;
 import ma.n3awen.core.reservation.dto.ReservationResponse;
 import ma.n3awen.core.reservation.service.ReservationCancelService;
 import ma.n3awen.core.reservation.service.ReservationCollectService;
+import ma.n3awen.core.reservation.service.ReservationQrService;
 import ma.n3awen.core.reservation.service.ReservationService;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -32,6 +35,7 @@ public class ReservationController {
     private final ReservationService service;
     private final ReservationCollectService collectService;
     private final ReservationCancelService cancelService;
+    private final ReservationQrService qrService;
 
     /**
      * Réserver un don (US-15). Idempotency-Key obligatoire : la même clé renvoie la même réservation (200, sans le
@@ -55,8 +59,23 @@ public class ReservationController {
     }
 
     /**
+     * QR code de collecte (US-19) en PNG, pour l'association qui a fait la réservation. 409 si la réservation
+     * n'est plus active ou si son délai est écoulé. Jamais mis en cache : le jeton ne doit pas traîner sur un disque.
+     */
+    @GetMapping("/reservations/{id}/qr")
+    @PreAuthorize("hasRole('ASSOCIATION')")
+    public ResponseEntity<byte[]> qr(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        return ResponseEntity.ok()
+                .contentType(MediaType.IMAGE_PNG)
+                .cacheControl(CacheControl.noStore())
+                .body(qrService.png(UUID.fromString(jwt.getSubject()), id));
+    }
+
+    /**
      * Confirmer la collecte (US-18), par le donateur du don : il saisit le code que l'association lui dicte.
-     * Code faux : 422 INVALID_PICKUP_CODE ; 5 codes faux de suite : 429 PICKUP_CODE_LOCKED pendant 5 minutes.
+     * Corps : {@code code} (6 chiffres) ou {@code qrToken} (lu dans le QR de l'association, N3W-25), pas les deux.
+     * Code faux : 422 INVALID_PICKUP_CODE ; QR falsifié : 422 INVALID_QR_TOKEN ; 5 essais faux de suite (codes et QR
+     * confondus) : 429 PICKUP_CODE_LOCKED pendant 5 minutes ; réservation déjà collectée : 409.
      */
     @PostMapping("/reservations/{id}/collect")
     @PreAuthorize("hasRole('DONOR')")
@@ -64,7 +83,7 @@ public class ReservationController {
             @AuthenticationPrincipal Jwt jwt,
             @PathVariable UUID id,
             @Valid @RequestBody CollectRequest request) {
-        return collectService.collect(UUID.fromString(jwt.getSubject()), id, request.code());
+        return collectService.collect(UUID.fromString(jwt.getSubject()), id, request.code(), request.qrToken());
     }
 
     /**

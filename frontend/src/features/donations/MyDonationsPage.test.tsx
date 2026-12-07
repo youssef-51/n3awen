@@ -7,6 +7,35 @@ import '../../shared/i18n/i18n';
 import MyDonationsPage from './MyDonationsPage';
 import { toLocalInput } from './DonationActions';
 import { server } from '../../mocks/server';
+import { mockQrToken } from '../../mocks/handlers';
+
+// La caméra n'existe pas dans jsdom : le scanner est remplacé par un bouton qui « lit » un QR choisi par le test.
+let scannedText = '';
+let cameraAvailable = true;
+vi.mock('./QrScanner', () => ({
+  QrScanner: ({
+    onScan,
+    onUnavailable,
+  }: {
+    onScan: (text: string) => void;
+    onUnavailable: () => void;
+  }) => (
+    <button type="button" onClick={() => (cameraAvailable ? onScan(scannedText) : onUnavailable())}>
+      caméra
+    </button>
+  ),
+}));
+
+const RESERVATION_ID = '00000000-0000-0000-0000-000000002001';
+
+async function scan(text: string) {
+  scannedText = text;
+  const user = userEvent.setup();
+  await user.click(
+    await screen.findByRole('button', { name: "Scanner le QR code de l'association" }),
+  );
+  await user.click(screen.getByRole('button', { name: 'caméra' }));
+}
 
 function renderPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -371,5 +400,71 @@ describe('MyDonationsPage : annuler la réservation d’un don (US-20)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       "Cette réservation n'est plus active",
     );
+  });
+
+  describe('scan du QR code', () => {
+    beforeEach(() => {
+      cameraAvailable = true;
+    });
+
+    it('confirme la collecte avec le QR de l’association', async () => {
+      renderPage();
+
+      await scan(mockQrToken(RESERVATION_ID));
+
+      expect(await screen.findByRole('status')).toHaveTextContent('Collecte confirmée : 10 kg');
+    });
+
+    it('refuse un QR falsifié et dit combien d’essais restent', async () => {
+      renderPage();
+
+      await scan(`${RESERVATION_ID}.signature-falsifiee`);
+
+      expect(
+        await screen.findByText('QR code invalide. Il vous reste 4 essais.'),
+      ).toBeInTheDocument();
+    });
+
+    it('écarte le QR d’une autre réservation sans appeler le serveur', async () => {
+      let called = false;
+      server.use(
+        http.post('/api/reservations/:id/collect', () => {
+          called = true;
+          return new HttpResponse(null, { status: 500 });
+        }),
+      );
+      renderPage();
+
+      await scan(mockQrToken('00000000-0000-0000-0000-00000000beef'));
+
+      expect(await screen.findByText(/ne correspond pas à ce don/)).toBeInTheDocument();
+      expect(called).toBe(false);
+    });
+
+    it('bloque la validation après 5 QR faux, le bon QR aussi', async () => {
+      renderPage();
+
+      for (let i = 0; i < 5; i += 1) {
+        await scan(`${RESERVATION_ID}.faux-${i}`);
+        await screen.findByText(/QR code invalide|Trop de codes faux/);
+      }
+
+      expect(
+        await screen.findByText(/Trop de codes faux. Réessayez dans 5:0\d\./),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: "Scanner le QR code de l'association" }),
+      ).toBeDisabled();
+    });
+
+    it('propose la saisie du code quand la caméra est indisponible', async () => {
+      cameraAvailable = false;
+      renderPage();
+
+      await scan('');
+
+      expect(await screen.findByText(/Caméra indisponible/)).toBeInTheDocument();
+      expect(screen.getByLabelText('Code de collecte (6 chiffres)')).toBeEnabled();
+    });
   });
 });

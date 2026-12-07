@@ -481,27 +481,36 @@ paths:
   /reservations/{id}/qr:
     get:
       tags: [reservations]
-      summary: QR code de la réservation (US-19, P1) — association concernée
-      x-status: 'planned (N3W-25)'
+      summary: QR code de collecte (US-19) — association concernée
+      x-status: 'implemented (N3W-25)'
+      description: |
+        Image PNG du QR code à présenter au donateur. Il contient un jeton signé (HMAC) lié à cette réservation et à son
+        code : valable uniquement tant que la réservation est ACTIVE et non expirée, à usage unique (une fois la collecte
+        validée, la réservation n'est plus ACTIVE). Le même QR est renvoyé à chaque appel ; réponse jamais mise en cache.
+        404 RESERVATION_NOT_FOUND pour une réservation d'une autre association, 409 RESERVATION_NOT_ACTIVE ou
+        RESERVATION_EXPIRED sinon.
       parameters:
         - { $ref: '#/components/parameters/Id' }
       responses:
         '200':
-          description: Image PNG
+          description: QR code en PNG
           content:
             image/png:
               schema: { type: string, format: binary }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /reservations/{id}/collect:
     post:
       tags: [reservations]
       summary: Valider la collecte (US-18, US-19) — donateur concerné
-      x-status: 'implemented (N3W-26, code à 6 chiffres ; qrToken avec N3W-25)'
+      x-status: 'implemented (N3W-26 code à 6 chiffres, N3W-25 qrToken)'
       description: |
-        Code à 6 chiffres (le `qrToken` arrive avec N3W-25). Un code ne sert qu'une fois : 409 RESERVATION_NOT_ACTIVE ensuite.
-        Code faux : 422 INVALID_PICKUP_CODE avec `details.attemptsLeft`. 5 codes faux consécutifs bloquent la validation
-        5 minutes : 429 PICKUP_CODE_LOCKED avec `details.lockedUntil`, même pour le bon code.
+        Soit le code à 6 chiffres, soit le `qrToken` lu dans le QR code de l'association (un seul des deux, sinon 400).
+        Un code ou un QR ne sert qu'une fois : 409 RESERVATION_NOT_ACTIVE ensuite.
+        Code faux : 422 INVALID_PICKUP_CODE ; QR falsifié ou d'une autre réservation : 422 INVALID_QR_TOKEN, les deux avec
+        `details.attemptsLeft`. 5 essais faux consécutifs (codes et QR confondus) bloquent la validation 5 minutes :
+        429 PICKUP_CODE_LOCKED avec `details.lockedUntil`, même pour le bon code ou le bon QR.
         Les points crédités (donateur : poids × 10, association : poids × 5) sont dans la réponse.
       parameters:
         - { $ref: '#/components/parameters/Id' }
@@ -932,7 +941,7 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/ErrorResponse' }
     InvalidCode:
-      description: Code de collecte faux (INVALID_PICKUP_CODE)
+      description: Code de collecte faux (INVALID_PICKUP_CODE) ou QR code invalide (INVALID_QR_TOKEN)
       content:
         application/json:
           schema: { $ref: '#/components/schemas/ErrorResponse' }
@@ -1187,7 +1196,7 @@ components:
       description: Code à 6 chiffres ou, avec N3W-25, `qrToken` (un seul des deux)
       properties:
         code: { type: string, pattern: '^\d{6}$' }
-        qrToken: { type: string, description: 'planned (N3W-25), ignoré pour l instant' }
+        qrToken: { type: string, maxLength: 200, description: "Jeton lu dans le QR code de l'association (N3W-25)" }
     CollectResponse:
       type: object
       properties:

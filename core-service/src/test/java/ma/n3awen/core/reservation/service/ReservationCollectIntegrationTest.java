@@ -51,6 +51,7 @@ class ReservationCollectIntegrationTest {
     private static DriverManagerDataSource dataSource;
     private static JdbcClient jdbc;
 
+    private static final QrTokenService QR = new QrTokenService("0123456789abcdef0123456789abcdef");
     private static final MutableClock clock = new MutableClock(Instant.now());
     private static OutboxService outbox;
     private static ReservationService reservationService;
@@ -83,7 +84,7 @@ class ReservationCollectIntegrationTest {
         reservationService = new ReservationService(mock(UserService.class), donationState,
                 new ReservationRepository(jdbc), outbox, encoder, properties, clock);
         collectService = new ReservationCollectService(new ReservationCollectRepository(jdbc), donationState,
-                new PointsService(new PointsRepository(jdbc)), encoder, outbox, clock);
+                new PointsService(new PointsRepository(jdbc)), encoder, QR, outbox, clock);
         myDonations = new MyDonationsRepository(jdbc);
     }
 
@@ -167,6 +168,17 @@ class ReservationCollectIntegrationTest {
     private static int failedAttempts(UUID reservation) {
         return jdbc.sql("SELECT failed_attempts FROM reservations WHERE id = ?").param(reservation)
                 .query((rs, i) -> rs.getInt(1)).single();
+    }
+
+    /** Le jeton du QR, recalculé comme le fait ReservationQrService à partir des valeurs de la base. */
+    private static String qrTokenOf(UUID reservation) {
+        var target = new ReservationCollectRepository(jdbc).findForQr(reservation).orElseThrow();
+        return QR.issue(target.id(), target.expiresAt(), target.pickupCodeHash());
+    }
+
+    private static void assertQrRefused(UUID donor, UUID reservation, String token, ErrorCode expected) {
+        assertThatThrownBy(() -> collectService.collect(donor, reservation, null, token))
+                .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.code()).isEqualTo(expected));
     }
 
     private static String wrongCodeFor(String code) {
@@ -281,5 +293,63 @@ class ReservationCollectIntegrationTest {
         var available = list.stream().filter(d -> d.id().equals(untouched)).findFirst().orElseThrow();
         assertThat(available.reservationId()).isNull();
         assertThat(available.associationName()).isNull();
+    }
+
+    @Test
+    void the_qr_token_collects_the_reservation_then_cannot_be_reused() throws Exception {
+        var s = reserve();
+        String token = qrTokenOf(s.reservation());
+
+        var response = collectService.collect(s.donor(), s.reservation(), null, token);
+
+        assertThat(response.weightKg()).isEqualByComparingTo("12.50");
+        assertThat(reservationStatus(s.reservation())).isEqualTo("COLLECTED");
+        assertThat(donationStatus(s.donation())).isEqualTo("COLLECTED");
+        assertQrRefused(s.donor(), s.reservation(), token, ErrorCode.RESERVATION_NOT_ACTIVE); // usage unique
+    }
+
+    @Test
+    void a_forged_token_or_the_token_of_another_reservation_is_refused_and_nothing_is_collected() throws Exception {
+        var s = reserve();
+        var other = reserve();
+
+        assertQrRefused(s.donor(), s.reservation(), s.reservation() + ".forgedsignature", ErrorCode.INVALID_QR_TOKEN);
+        assertQrRefused(s.donor(), s.reservation(), qrTokenOf(other.reservation()), ErrorCode.INVALID_QR_TOKEN);
+
+        assertThat(reservationStatus(s.reservation())).isEqualTo("ACTIVE");
+        assertThat(donationStatus(s.donation())).isEqualTo("RESERVED");
+        assertThat(failedAttempts(s.reservation())).isEqualTo(2);
+    }
+
+    @Test
+    void five_bad_tokens_lock_the_confirmation_and_the_real_qr_is_refused_while_locked() throws Exception {
+        var s = reserve();
+        for (int i = 0; i < 4; i++) {
+            assertQrRefused(s.donor(), s.reservation(), "faux-" + i, ErrorCode.INVALID_QR_TOKEN);
+        }
+        assertQrRefused(s.donor(), s.reservation(), "faux-4", ErrorCode.INVALID_QR_TOKEN); // 5e : verrou de 5 min
+
+        assertQrRefused(s.donor(), s.reservation(), qrTokenOf(s.reservation()), ErrorCode.PICKUP_CODE_LOCKED);
+        assertRefused(s.donor(), s.reservation(), s.code(), ErrorCode.PICKUP_CODE_LOCKED); // le code aussi : même verrou
+        assertThat(reservationStatus(s.reservation())).isEqualTo("ACTIVE");
+    }
+
+    @Test
+    void the_qr_image_is_a_png_for_the_reserving_association_only_while_the_reservation_is_active() throws Exception {
+        var s = reserve();
+        var qr = new ReservationQrService(new ReservationCollectRepository(jdbc), QR, clock);
+
+        byte[] png = qr.png(s.association(), s.reservation());
+
+        assertThat(png).startsWith((byte) 0x89, (byte) 'P', (byte) 'N', (byte) 'G');
+        assertThat(qr.png(s.association(), s.reservation())).isEqualTo(png); // même QR à chaque affichage
+        assertThatThrownBy(() -> qr.png(UUID.randomUUID(), s.reservation()))
+                .isInstanceOfSatisfying(BusinessException.class,
+                        e -> assertThat(e.code()).isEqualTo(ErrorCode.RESERVATION_NOT_FOUND));
+
+        collectService.collect(s.donor(), s.reservation(), s.code());
+        assertThatThrownBy(() -> qr.png(s.association(), s.reservation()))
+                .isInstanceOfSatisfying(BusinessException.class,
+                        e -> assertThat(e.code()).isEqualTo(ErrorCode.RESERVATION_NOT_ACTIVE));
     }
 }

@@ -60,6 +60,9 @@ n3awen:
   reservation:
     ttl: 15m
     max-active-per-association: 3
+    # Clé HMAC des QR codes de collecte (N3W-25), 32 caractères au moins. Changer la valeur en production :
+    # un QR émis avec une autre clé est refusé.
+    qr-secret: ${QR_SECRET:dev-only-qr-secret-change-me-in-production}
   matching:
     default-radius-km: 5
     widened-radius-km: 10

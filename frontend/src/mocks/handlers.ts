@@ -96,6 +96,11 @@ const publicReservation = (r: MockReservation) => ({
 
 /** Collecte simulée (côté donateur) : code juste 482915, 5 codes faux de suite bloquent 5 minutes. */
 const MAX_FAILED_CODES = 5;
+/** Jeton du QR simulé : l'identifiant de la réservation, comme le vrai, suivi d'une signature fixe. */
+export const mockQrToken = (reservationId: string) => `${reservationId}.mock-signature`;
+const PIXEL_PNG =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
 const initialCollect = () => ({ failed: 0, lockedUntil: null as number | null, collected: false });
 let collect = initialCollect();
 
@@ -563,9 +568,25 @@ export const handlers = [
     return new HttpResponse(null, { status: 204 });
   }),
 
+  /** QR de la réservation (US-19) : un PNG de 1×1 pixel suffit aux tests, c'est le jeton qui compte. */
+  http.get('/api/reservations/:id/qr', ({ params, request }) => {
+    const path = new URL(request.url).pathname;
+    const found = reservations.find((r) => r.id === params.id);
+    if (!found) return error(404, 'RESERVATION_NOT_FOUND', 'RESERVATION_NOT_FOUND', path);
+    if (!isActive(found) || collect.collected) {
+      return error(409, 'RESERVATION_NOT_ACTIVE', "Cette réservation n'est plus active", path);
+    }
+    return new HttpResponse(
+      Uint8Array.from(atob(PIXEL_PNG), (c) => c.charCodeAt(0)),
+      {
+        headers: { 'Content-Type': 'image/png' },
+      },
+    );
+  }),
+
   http.post('/api/reservations/:id/collect', async ({ params, request }) => {
     const path = new URL(request.url).pathname;
-    const body = (await request.json()) as { code?: string };
+    const body = (await request.json()) as { code?: string; qrToken?: string };
     const found = reservations.find((r) => r.id === params.id);
     if (!found) return error(404, 'RESERVATION_NOT_FOUND', 'RESERVATION_NOT_FOUND', path);
     if (collect.collected) {
@@ -576,17 +597,19 @@ export const handlers = [
         lockedUntil: new Date(collect.lockedUntil).toISOString(),
       });
     }
-    if (body.code !== '482915') {
+    const byQr = body.qrToken !== undefined;
+    if (byQr ? body.qrToken !== mockQrToken(found.id) : body.code !== '482915') {
+      const code = byQr ? 'INVALID_QR_TOKEN' : 'INVALID_PICKUP_CODE';
       collect.failed += 1;
       if (collect.failed >= MAX_FAILED_CODES) {
         collect.failed = 0;
         collect.lockedUntil = Date.now() + 5 * 60_000;
-        return error(422, 'INVALID_PICKUP_CODE', 'Code incorrect', path, {
+        return error(422, code, 'Essai incorrect', path, {
           attemptsLeft: 0,
           lockedUntil: new Date(collect.lockedUntil).toISOString(),
         });
       }
-      return error(422, 'INVALID_PICKUP_CODE', 'Code incorrect', path, {
+      return error(422, code, 'Essai incorrect', path, {
         attemptsLeft: MAX_FAILED_CODES - collect.failed,
       });
     }

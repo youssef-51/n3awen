@@ -64,7 +64,8 @@
     "RESERVATION_NOT_ACTIVE": "Cette réservation n'est plus active (déjà collectée ou libérée).",
     "DONATION_NOT_EDITABLE": "Ce don ne peut plus être modifié : il est peut-être déjà réservé. Annulez d'abord la réservation.",
     "INVALID_IMAGE": "Cette photo n'est pas lisible. Utilisez une image JPG, PNG ou WebP de 5 Mo maximum.",
-    "ASSOCIATION_NOT_BLOCKED": "Cette association n'est pas (ou plus) bloquée."
+    "ASSOCIATION_NOT_BLOCKED": "Cette association n'est pas (ou plus) bloquée.",
+    "INVALID_QR_TOKEN": "QR code invalide. Scannez celui de l'association qui a réservé ce don."
   },
   "verification": {
     "title": "Vérification de votre association",
@@ -195,7 +196,11 @@
     "cancelNo": "Non, la garder",
     "cancelling": "Annulation…",
     "cancelledNotice": "Réservation annulée : le don est de nouveau disponible.",
-    "back": "Voir les dons proches"
+    "back": "Voir les dons proches",
+    "qrTitle": "QR code de collecte",
+    "qrAlt": "QR code de collecte à faire scanner par le donateur",
+    "qrHelp": "Montrez ce QR code au donateur : il le scanne avec la caméra de son téléphone. Il n'est valable que pour cette réservation, une seule fois.",
+    "qrError": "QR code indisponible. Rechargez la page ou utilisez le code à 6 chiffres."
   },
   "myDonations": {
     "title": "Mes dons",
@@ -223,7 +228,16 @@
     "cancelConfirm": "Annuler ce don ? Les associations ne le verront plus.",
     "cancelYes": "Oui, annuler le don",
     "cancelNo": "Non, le garder",
-    "cancelling": "Annulation…"
+    "cancelling": "Annulation…",
+    "scanQr": "Scanner le QR code de l'association",
+    "scanQrHelp": "Autorisez la caméra, puis cadrez le QR code affiché par l'association. Sans caméra, saisissez le code à 6 chiffres.",
+    "scanClose": "Fermer la caméra",
+    "scanStarting": "Ouverture de la caméra…",
+    "scanCameraDenied": "Caméra indisponible (accès refusé ou connexion non sécurisée). Saisissez le code à 6 chiffres.",
+    "scanWrongReservation": "Ce QR code ne correspond pas à ce don. Scannez celui de l'association qui l'a réservé.",
+    "invalidQr": "QR code invalide.",
+    "invalidQrLeft_one": "QR code invalide. Il vous reste {{count}} essai.",
+    "invalidQrLeft_other": "QR code invalide. Il vous reste {{count}} essais."
   },
   "notifications": {
     "region": "Notifications",
