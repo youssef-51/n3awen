@@ -80,6 +80,21 @@ class DonationServiceTest {
     }
 
     @Test
+    void create_stores_the_storage_and_the_allergens_normalized_and_without_duplicates() {
+        var position = new GeoPoint(31.63, -8.0);
+        when(userService.requireActiveDonorLocation(donorId)).thenReturn(position);
+        when(matching.findRecipients(position, 5)).thenReturn(List.of());
+        var req = new CreateDonationRequest("Couscous", 20, clock.instant().plus(Duration.ofHours(3)), true,
+                null, null, null, ma.n3awen.core.donation.model.StorageType.CHAUD,
+                List.of("gluten", "Lait", "GLUTEN"), null);
+
+        var res = service.create(donorId, req);
+
+        verify(donations).insert(eq(res.id()), eq(donorId), eq("Couscous"), any(), any(), eq(20), any(),
+                eq("CHAUD"), eq("{GLUTEN,LAIT}"), any(), anyDouble(), anyDouble(), any(), anyInt(), any());
+    }
+
+    @Test
     void create_inserts_donation_and_outbox_event_with_defaults() {
         var position = new GeoPoint(31.63, -8.0);
         var near = UUID.randomUUID();

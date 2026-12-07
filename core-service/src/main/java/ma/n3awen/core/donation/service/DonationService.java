@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import ma.n3awen.core.donation.model.Allergens;
 import ma.n3awen.core.donation.dto.CreateDonationRequest;
 import ma.n3awen.core.donation.dto.DonationResponse;
 import ma.n3awen.core.donation.model.DonationStatus;
@@ -62,7 +63,7 @@ public class DonationService {
         int radiusKm = props.matching().defaultRadiusKm();
 
         donations.insert(id, donorId, req.title().trim(), req.description(), type.name(), req.quantity(),
-                weight, req.storage() == null ? null : req.storage().name(), toPgArray(req.allergens()),
+                weight, req.storage() == null ? null : req.storage().name(), toPgArray(Allergens.normalize(req.allergens())),
                 req.photoKey(), position.lat(), position.lng(), req.expireAt(), radiusKm, now);
 
         // Associations ACTIVE à moins de radiusKm, de la plus proche à la plus éloignée (module matching).

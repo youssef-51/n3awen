@@ -5,6 +5,7 @@ import { AxiosError, type AxiosResponse } from 'axios';
 import { http, HttpResponse } from 'msw';
 import PostDonationPage from './PostDonationPage';
 import { server } from '../../mocks/server';
+import { lastCreateDonationBody } from '../../mocks/handlers';
 import * as donationsApi from '../../shared/api/donations';
 
 // jsdom + XHR ne savent pas envoyer un FormData à travers msw : l'envoi du fichier est simulé ici,
@@ -49,6 +50,76 @@ describe('PostDonationPage', () => {
     await userEvent.type(screen.getByLabelText('À récupérer avant'), future());
     await userEvent.click(screen.getByRole('checkbox'));
   }
+
+  describe('conservation et allergènes (US-09)', () => {
+    it('garde les options repliées : 3 champs obligatoires et rien d’autre à l’ouverture', () => {
+      render(<PostDonationPage />);
+
+      expect(
+        screen.getByRole('button', { name: /Ajouter la conservation et les allergènes/ }),
+      ).toHaveAttribute('aria-expanded', 'false');
+      expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+      expect(screen.queryByText('Gluten')).not.toBeInTheDocument();
+    });
+
+    it('envoie la conservation et les allergènes cochés', async () => {
+      render(<PostDonationPage />);
+      await fillValidForm();
+      await userEvent.click(
+        screen.getByRole('button', { name: /Ajouter la conservation et les allergènes/ }),
+      );
+      await userEvent.click(screen.getByRole('radio', { name: 'Au chaud' }));
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Gluten' }));
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Lait' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Publier le don' }));
+
+      expect(await screen.findByRole('status')).toHaveTextContent('Don publié');
+      expect(lastCreateDonationBody).toMatchObject({
+        storage: 'CHAUD',
+        allergens: ['GLUTEN', 'LAIT'],
+      });
+    });
+
+    it('n’envoie ni conservation ni allergènes quand rien n’est choisi', async () => {
+      render(<PostDonationPage />);
+      await fillValidForm();
+      await userEvent.click(screen.getByRole('button', { name: 'Publier le don' }));
+
+      expect(await screen.findByRole('status')).toHaveTextContent('Don publié');
+      expect(lastCreateDonationBody).not.toHaveProperty('storage');
+      expect(lastCreateDonationBody).not.toHaveProperty('allergens');
+    });
+
+    it('permet de décocher un allergène et de renoncer à la conservation', async () => {
+      render(<PostDonationPage />);
+      await fillValidForm();
+      await userEvent.click(
+        screen.getByRole('button', { name: /Ajouter la conservation et les allergènes/ }),
+      );
+      await userEvent.click(screen.getByRole('radio', { name: 'Au frais' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Ne pas préciser' }));
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Soja' }));
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Soja' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Publier le don' }));
+
+      expect(await screen.findByRole('status')).toHaveTextContent('Don publié');
+      expect(lastCreateDonationBody).not.toHaveProperty('storage');
+      expect(lastCreateDonationBody).not.toHaveProperty('allergens');
+    });
+
+    it('referme les options et vide les choix après la publication', async () => {
+      render(<PostDonationPage />);
+      await fillValidForm();
+      await userEvent.click(
+        screen.getByRole('button', { name: /Ajouter la conservation et les allergènes/ }),
+      );
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Gluten' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Publier le don' }));
+      await screen.findByRole('status');
+
+      expect(screen.queryByRole('checkbox', { name: 'Gluten' })).not.toBeInTheDocument();
+    });
+  });
 
   describe('photo (US-08)', () => {
     beforeEach(() => {

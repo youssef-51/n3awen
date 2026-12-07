@@ -2119,6 +2119,11 @@ export interface components {
             weightKg?: number;
             description?: string;
             storage?: components["schemas"]["StorageType"];
+            /**
+             * @description Facultatif. Codes en majuscules, sans doublon (le serveur normalise « gluten » en GLUTEN). L'écran « Poster un don »
+             *     propose les 14 allergènes réglementaires : GLUTEN, CRUSTACES, OEUFS, POISSON, ARACHIDES, SOJA, LAIT,
+             *     FRUITS_A_COQUE, CELERI, MOUTARDE, SESAME, SULFITES, LUPIN, MOLLUSQUES.
+             */
             allergens?: string[];
             /** @description Clé renvoyée par POST /donations/photo (refusée si elle vient d'un autre donateur) */
             photoKey?: string;
@@ -2136,6 +2141,11 @@ export interface components {
             weightKg?: number;
             description?: string;
             storage?: components["schemas"]["StorageType"];
+            /**
+             * @description Facultatif. Absent : allergènes inchangés ; liste vide : tous retirés. Codes en majuscules, sans doublon (le serveur normalise « gluten » en GLUTEN). L'écran « Poster un don »
+             *     propose les 14 allergènes réglementaires : GLUTEN, CRUSTACES, OEUFS, POISSON, ARACHIDES, SOJA, LAIT,
+             *     FRUITS_A_COQUE, CELERI, MOUTARDE, SESAME, SULFITES, LUPIN, MOLLUSQUES.
+             */
             allergens?: string[];
             /** @description Clé renvoyée par POST /donations/photo (refusée si elle vient d'un autre donateur) */
             photoKey?: string;
@@ -2200,6 +2210,9 @@ export interface components {
             status?: components["schemas"]["DonationStatus"];
             /** Format: date-time */
             createdAt?: string;
+            storage?: components["schemas"]["StorageType"];
+            /** @description Liste vide si aucun allergène déclaré */
+            allergens?: string[];
             /** Format: uuid */
             reservationId?: string | null;
             /** Format: date-time */

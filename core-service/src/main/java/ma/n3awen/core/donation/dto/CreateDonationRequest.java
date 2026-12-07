@@ -29,6 +29,6 @@ public record CreateDonationRequest(
         @DecimalMin("0.01") @DecimalMax("9999.99") BigDecimal weightKg,
         @Size(max = 2000) String description,
         StorageType storage,
-        List<@Pattern(regexp = "[A-Za-z0-9_]{1,50}") String> allergens,
+        @Size(max = 20) List<@Pattern(regexp = "[A-Za-z0-9_]{1,50}") String> allergens,
         @Size(max = 255) String photoKey) {
 }
