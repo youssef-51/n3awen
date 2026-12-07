@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   collectReservation,
+  collectReservationByQr,
   listMyDonations,
   type CollectResult,
   type MyDonation,
@@ -16,13 +17,19 @@ import { CancelReservationButton } from '../reservations/CancelReservationButton
 import { Countdown, formatRemaining } from '../reservations/Countdown';
 import { useNow } from '../reservations/useNow';
 import { DonationActions } from './DonationActions';
+import { QrScanner } from './QrScanner';
 
 type CollectError =
-  | { kind: 'invalid'; attemptsLeft: number | null }
+  | { kind: 'invalid'; attemptsLeft: number | null; source: 'code' | 'qr' }
+  | { kind: 'wrongReservation' }
+  | { kind: 'cameraUnavailable' }
   | { kind: 'locked' }
   | { kind: 'other'; code: string | null };
 
-/** Saisie du code à 6 chiffres dicté par l'association (US-18). */
+/**
+ * Confirmation de la collecte : saisie du code à 6 chiffres dicté par l'association (US-18) ou scan de son QR code
+ * (US-19). Les deux comptent sur le même compteur d'essais côté serveur.
+ */
 function CollectForm({
   donation,
   onCollected,
@@ -36,8 +43,13 @@ function CollectForm({
   const [error, setError] = useState<CollectError | null>(null);
   const [lockedUntil, setLockedUntil] = useState<number | null>(null);
 
+  const [scanning, setScanning] = useState(false);
+
   const collect = useMutation({
-    mutationFn: () => collectReservation(donation.reservationId!, code),
+    mutationFn: (qrToken?: string) =>
+      qrToken
+        ? collectReservationByQr(donation.reservationId!, qrToken)
+        : collectReservation(donation.reservationId!, code),
     onSuccess: onCollected,
     onError: (e) => {
       const errorCode = apiErrorCode(e);
@@ -45,10 +57,11 @@ function CollectForm({
       const until = typeof details.lockedUntil === 'string' ? Date.parse(details.lockedUntil) : NaN;
       if (!Number.isNaN(until)) setLockedUntil(until);
       setCode('');
-      if (errorCode === 'INVALID_PICKUP_CODE') {
+      if (errorCode === 'INVALID_PICKUP_CODE' || errorCode === 'INVALID_QR_TOKEN') {
         setError({
           kind: 'invalid',
           attemptsLeft: typeof details.attemptsLeft === 'number' ? details.attemptsLeft : null,
+          source: errorCode === 'INVALID_QR_TOKEN' ? 'qr' : 'code',
         });
       } else if (errorCode === 'PICKUP_CODE_LOCKED') {
         setError({ kind: 'locked' });
@@ -62,14 +75,30 @@ function CollectForm({
   const locked = lockedMs > 0;
   const canSubmit = /^\d{6}$/.test(code) && !collect.isPending && !locked;
 
+  const onScan = (text: string) => {
+    setScanning(false);
+    // Le jeton commence par l'identifiant de la réservation : un QR d'une autre réservation est écarté ici, sans
+    // consommer un des 5 essais (le donateur qui a plusieurs dons peut se tromper de QR).
+    if (text.split('.')[0] !== donation.reservationId) {
+      setError({ kind: 'wrongReservation' });
+      return;
+    }
+    collect.mutate(text);
+  };
+
   let message: string | null = null;
   if (locked) {
     message = t('myDonations.locked', { time: formatRemaining(lockedMs) });
+  } else if (error?.kind === 'wrongReservation') {
+    message = t('myDonations.scanWrongReservation');
+  } else if (error?.kind === 'cameraUnavailable') {
+    message = t('myDonations.scanCameraDenied');
   } else if (error?.kind === 'invalid') {
+    const prefix = error.source === 'qr' ? 'invalidQr' : 'invalidCode';
     message =
       error.attemptsLeft === null
-        ? t('myDonations.invalidCode')
-        : t('myDonations.invalidCodeLeft', { count: error.attemptsLeft });
+        ? t(`myDonations.${prefix}`)
+        : t(`myDonations.${prefix}Left`, { count: error.attemptsLeft });
   } else if (error?.kind === 'other') {
     message = t(`apiErrors.${error.code ?? 'UNKNOWN'}`, { defaultValue: t('apiErrors.UNKNOWN') });
   }
@@ -79,7 +108,7 @@ function CollectForm({
       className="mt-3 space-y-3 rounded-lg bg-gray-50 p-3"
       onSubmit={(e) => {
         e.preventDefault();
-        if (canSubmit) collect.mutate();
+        if (canSubmit) collect.mutate(undefined);
       }}
     >
       <p className="text-sm text-gray-700">
@@ -99,6 +128,33 @@ function CollectForm({
       <Button type="submit" disabled={!canSubmit}>
         {collect.isPending ? t('myDonations.confirming') : t('myDonations.confirm')}
       </Button>
+      {scanning ? (
+        <div className="space-y-2">
+          <p className="text-sm text-gray-600">{t('myDonations.scanQrHelp')}</p>
+          <QrScanner
+            onScan={onScan}
+            onUnavailable={() => {
+              setScanning(false);
+              setError({ kind: 'cameraUnavailable' });
+            }}
+          />
+          <Button type="button" variant="outline" onClick={() => setScanning(false)}>
+            {t('myDonations.scanClose')}
+          </Button>
+        </div>
+      ) : (
+        <Button
+          type="button"
+          variant="outline"
+          disabled={collect.isPending || locked}
+          onClick={() => {
+            setError(null);
+            setScanning(true);
+          }}
+        >
+          {t('myDonations.scanQr')}
+        </Button>
+      )}
     </form>
   );
 }

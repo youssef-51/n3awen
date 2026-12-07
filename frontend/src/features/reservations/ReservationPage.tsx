@@ -8,6 +8,7 @@ import { serverNow } from '../../shared/time/serverClock';
 import { useNow } from './useNow';
 import { Countdown } from './Countdown';
 import { CancelReservationButton } from './CancelReservationButton';
+import { ReservationQr } from './ReservationQr';
 
 /**
  * « Ma réservation » (US-15) : compte à rebours, code de collecte et coordonnées du donateur.
@@ -95,6 +96,8 @@ export default function ReservationPage() {
         ) : (
           <p className="text-sm text-gray-600">{t('reservation.noCode')}</p>
         ))}
+
+      {active && remainingMs > 0 && <ReservationQr reservationId={reservation.id!} />}
 
       {cancelled && (
         <p role="status" className="rounded-lg bg-green-50 p-3 font-semibold text-green-800">

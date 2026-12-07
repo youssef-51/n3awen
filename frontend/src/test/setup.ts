@@ -17,3 +17,7 @@ class ResizeObserverStub {
   disconnect() {}
 }
 globalThis.ResizeObserver ??= ResizeObserverStub;
+
+// jsdom ne sait pas fabriquer d'URL locale pour un blob : le QR code de la réservation en a besoin.
+URL.createObjectURL ??= () => 'blob:test-qr';
+URL.revokeObjectURL ??= () => undefined;

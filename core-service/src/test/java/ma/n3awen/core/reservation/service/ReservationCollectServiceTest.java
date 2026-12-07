@@ -42,10 +42,11 @@ class ReservationCollectServiceTest {
     private final DonationStateService donationState = mock(DonationStateService.class);
     private final PointsService points = mock(PointsService.class);
     private final PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
+    private final QrTokenService qrTokens = new QrTokenService("0123456789abcdef0123456789abcdef");
     private final OutboxService outbox = mock(OutboxService.class);
     private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
     private final ReservationCollectService service =
-            new ReservationCollectService(repository, donationState, points, passwordEncoder, outbox, clock);
+            new ReservationCollectService(repository, donationState, points, passwordEncoder, qrTokens, outbox, clock);
 
     private final UUID donorId = UUID.randomUUID();
     private final UUID reservationId = UUID.randomUUID();
@@ -164,6 +165,84 @@ class ReservationCollectServiceTest {
         assertThatThrownBy(() -> service.collect(donorId, reservationId, "482915"))
                 .satisfies(e -> assertCode(e, ErrorCode.RESERVATION_EXPIRED));
         verifyNoInteractions(passwordEncoder, donationState, outbox, points);
+    }
+
+    private String validToken() {
+        return qrTokens.issue(reservationId, NOW.plusSeconds(600), "hash");
+    }
+
+    @Test
+    void the_right_qr_token_collects_like_the_right_code_without_checking_a_code() {
+        givenReservation(activeTarget());
+        when(donationState.collect(donationId, NOW))
+                .thenReturn(Optional.of(new DonationCollection(donorId, new BigDecimal("12.50"))));
+        when(repository.markCollected(reservationId, NOW)).thenReturn(true);
+        givenPointsCredited(125, 63);
+
+        var response = service.collect(donorId, reservationId, null, validToken());
+
+        assertThat(response.reservationId()).isEqualTo(reservationId);
+        verify(outbox).publish(eq(Topics.DONATION_COLLECTED), eq(donationId), any());
+        verifyNoInteractions(passwordEncoder);
+    }
+
+    @Test
+    void a_forged_qr_token_counts_one_attempt_and_says_how_many_are_left() {
+        givenReservation(target(ReservationStatus.ACTIVE, NOW.plusSeconds(600), 1, null));
+
+        assertThatThrownBy(() -> service.collect(donorId, reservationId, null, reservationId + ".forged"))
+                .isInstanceOfSatisfying(BusinessException.class, e -> {
+                    assertThat(e.code()).isEqualTo(ErrorCode.INVALID_QR_TOKEN);
+                    assertThat(e.code().status().value()).isEqualTo(422);
+                    assertThat(e.details()).containsEntry("attemptsLeft", 3);
+                });
+        verify(repository).recordFailedAttempt(reservationId, 2, null);
+        verifyNoInteractions(donationState, outbox, points);
+    }
+
+    @Test
+    void a_token_issued_for_another_reservation_is_refused() {
+        givenReservation(activeTarget());
+        String other = qrTokens.issue(UUID.randomUUID(), NOW.plusSeconds(600), "hash");
+
+        assertThatThrownBy(() -> service.collect(donorId, reservationId, null, other))
+                .satisfies(e -> assertCode(e, ErrorCode.INVALID_QR_TOKEN));
+        verifyNoInteractions(donationState, outbox, points);
+    }
+
+    @Test
+    void the_fifth_bad_qr_token_in_a_row_locks_the_confirmation_for_five_minutes() {
+        givenReservation(target(ReservationStatus.ACTIVE, NOW.plusSeconds(600), 4, null));
+        Instant lockedUntil = NOW.plus(Duration.ofMinutes(5));
+
+        assertThatThrownBy(() -> service.collect(donorId, reservationId, null, "n'importe quoi"))
+                .isInstanceOfSatisfying(BusinessException.class, e -> {
+                    assertThat(e.code()).isEqualTo(ErrorCode.INVALID_QR_TOKEN);
+                    assertThat(e.details()).containsEntry("attemptsLeft", 0)
+                            .containsEntry("lockedUntil", lockedUntil.toString());
+                });
+        verify(repository).recordFailedAttempt(reservationId, 0, lockedUntil);
+    }
+
+    @Test
+    void a_qr_token_after_expiry_or_once_collected_is_refused_even_if_it_is_valid() {
+        givenReservation(target(ReservationStatus.ACTIVE, NOW, 0, null));
+        assertThatThrownBy(() -> service.collect(donorId, reservationId, null, validToken()))
+                .satisfies(e -> assertCode(e, ErrorCode.RESERVATION_EXPIRED));
+
+        givenReservation(target(ReservationStatus.COLLECTED, NOW.plusSeconds(600), 0, null));
+        assertThatThrownBy(() -> service.collect(donorId, reservationId, null, validToken()))
+                .satisfies(e -> assertCode(e, ErrorCode.RESERVATION_NOT_ACTIVE));
+        verifyNoInteractions(donationState, outbox, points);
+    }
+
+    @Test
+    void a_request_needs_exactly_one_of_code_or_qr_token() {
+        assertThatThrownBy(() -> service.collect(donorId, reservationId, null, null))
+                .satisfies(e -> assertCode(e, ErrorCode.VALIDATION_ERROR));
+        assertThatThrownBy(() -> service.collect(donorId, reservationId, "482915", validToken()))
+                .satisfies(e -> assertCode(e, ErrorCode.VALIDATION_ERROR));
+        verifyNoInteractions(repository, passwordEncoder, donationState, outbox, points);
     }
 
     @Test

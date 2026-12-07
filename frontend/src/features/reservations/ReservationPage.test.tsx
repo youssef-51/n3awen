@@ -46,6 +46,36 @@ describe('ReservationPage', () => {
     expect(await screen.findByRole('link', { name: '+212600000001' })).toBeInTheDocument();
   });
 
+  it('affiche le QR code de collecte, même en revenant sur la page sans le code', async () => {
+    renderPage(RESERVATION_ID);
+
+    expect(
+      await screen.findByRole('img', { name: /QR code de collecte à faire scanner/ }),
+    ).toBeInTheDocument();
+  });
+
+  it('n’affiche pas de QR code quand la réservation n’est plus active', async () => {
+    server.use(reservation({ status: 'COLLECTED' }));
+    renderPage(RESERVATION_ID);
+
+    await screen.findByRole('status');
+    expect(screen.queryByRole('img', { name: /QR code/ })).not.toBeInTheDocument();
+  });
+
+  it('explique que le QR est indisponible quand le serveur le refuse', async () => {
+    server.use(
+      http.get('/api/reservations/:id/qr', () =>
+        HttpResponse.json(
+          { status: 409, code: 'RESERVATION_NOT_ACTIVE', message: 'x' },
+          { status: 409 },
+        ),
+      ),
+    );
+    renderPage(RESERVATION_ID);
+
+    expect(await screen.findByText(/QR code indisponible/)).toBeInTheDocument();
+  });
+
   it('explique que le code n’est plus affiché quand on revient sur la page', async () => {
     renderPage(RESERVATION_ID);
 
