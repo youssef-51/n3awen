@@ -902,7 +902,10 @@ paths:
     get:
       tags: [admin]
       summary: Signalements à traiter (US-28)
-      x-status: 'planned (N3W-38)'
+      x-status: 'implemented (N3W-38)'
+      description: >
+        File de modération. En attente (OPEN) : les plus anciens d'abord. Accepté ou rejeté : les plus récents
+        d'abord. Chaque ligne porte le titre et l'état actuel du don signalé, et le nom du compte qui signale.
       parameters:
         - { name: status, in: query, schema: { type: string, enum: [OPEN, ACCEPTED, REJECTED], default: OPEN } }
         - { $ref: '#/components/parameters/Page' }
@@ -918,7 +921,11 @@ paths:
     patch:
       tags: [admin]
       summary: Accepter ou rejeter un signalement (US-28)
-      x-status: 'planned (N3W-38)'
+      x-status: 'implemented (N3W-38)'
+      description: >
+        Ne touche pas au don : pour le masquer ou le rétablir, voir `/admin/donations/{id}/visibility`. Un signalement
+        rejeté ne compte plus pour le masquage automatique (3 associations). Un signalement déjà traité renvoie 409
+        `INVALID_STATUS_TRANSITION`. L'action est inscrite au journal d'administration.
       parameters:
         - { $ref: '#/components/parameters/Id' }
       requestBody:
@@ -930,15 +937,24 @@ paths:
               required: [decision]
               properties:
                 decision: { type: string, enum: [ACCEPTED, REJECTED] }
+                reason: { type: string, maxLength: 1000, description: Facultatif, inscrit au journal }
       responses:
         '204': { description: Signalement traité }
+        '400': { $ref: '#/components/responses/ValidationError' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /admin/donations/{id}/visibility:
     patch:
       tags: [admin]
-      summary: Masquer ou rendre visible un don (US-28)
-      x-status: 'planned (N3W-38)'
+      summary: Masquer, rétablir ou supprimer un don (US-28)
+      x-status: 'implemented (N3W-38)'
+      description: >
+        `hidden: true` masque un don `AVAILABLE` (il disparaît des cartes) et accepte ses signalements en attente.
+        `hidden: true` avec `delete: true` supprime un don `AVAILABLE` ou `HIDDEN` (statut `CANCELLED`).
+        `hidden: false` rétablit un don `HIDDEN` (statut `AVAILABLE`, ou `EXPIRED` si son heure limite est passée) et
+        rejette ses signalements en attente. Le motif est obligatoire pour masquer ou supprimer. Toute autre
+        transition renvoie 409 `INVALID_STATUS_TRANSITION`. L'action est inscrite au journal d'administration.
       parameters:
         - { $ref: '#/components/parameters/Id' }
       requestBody:
@@ -950,10 +966,14 @@ paths:
               required: [hidden]
               properties:
                 hidden: { type: boolean }
+                delete: { type: boolean, description: 'Supprimer le don (avec hidden: true)' }
+                reason: { type: string, maxLength: 1000 }
       responses:
         '204': { description: Visibilité modifiée }
+        '400': { $ref: '#/components/responses/ValidationError' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /admin/stats:
     get:
       tags: [admin]
@@ -1414,7 +1434,11 @@ components:
             properties:
               id: { type: string, format: uuid }
               donationId: { type: string, format: uuid }
+              donationTitle: { type: string }
+              donationStatus: { type: string, enum: [AVAILABLE, RESERVED, COLLECTED, EXPIRED, CANCELLED, HIDDEN] }
               reporterId: { type: string, format: uuid }
+              reporterName: { type: string }
+              reporterType: { type: string, enum: [DONOR, ASSOCIATION] }
               reason: { type: string }
               comment: { type: string }
               status: { type: string, enum: [OPEN, ACCEPTED, REJECTED] }

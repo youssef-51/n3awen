@@ -1905,7 +1905,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Signalements à traiter (US-28) */
+        /**
+         * Signalements à traiter (US-28)
+         * @description File de modération. En attente (OPEN) : les plus anciens d'abord. Accepté ou rejeté : les plus récents d'abord. Chaque ligne porte le titre et l'état actuel du don signalé, et le nom du compte qui signale.
+         */
         get: {
             parameters: {
                 query?: {
@@ -1952,7 +1955,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Accepter ou rejeter un signalement (US-28) */
+        /**
+         * Accepter ou rejeter un signalement (US-28)
+         * @description Ne touche pas au don : pour le masquer ou le rétablir, voir `/admin/donations/{id}/visibility`. Un signalement rejeté ne compte plus pour le masquage automatique (3 associations). Un signalement déjà traité renvoie 409 `INVALID_STATUS_TRANSITION`. L'action est inscrite au journal d'administration.
+         */
         patch: {
             parameters: {
                 query?: never;
@@ -1967,6 +1973,8 @@ export interface paths {
                     "application/json": {
                         /** @enum {string} */
                         decision: "ACCEPTED" | "REJECTED";
+                        /** @description Facultatif */
+                        reason?: string;
                     };
                 };
             };
@@ -1978,8 +1986,10 @@ export interface paths {
                     };
                     content?: never;
                 };
+                400: components["responses"]["ValidationError"];
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
             };
         };
         trace?: never;
@@ -1997,7 +2007,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Masquer ou rendre visible un don (US-28) */
+        /**
+         * Masquer, rétablir ou supprimer un don (US-28)
+         * @description `hidden: true` masque un don `AVAILABLE` (il disparaît des cartes) et accepte ses signalements en attente. `hidden: true` avec `delete: true` supprime un don `AVAILABLE` ou `HIDDEN` (statut `CANCELLED`). `hidden: false` rétablit un don `HIDDEN` (statut `AVAILABLE`, ou `EXPIRED` si son heure limite est passée) et rejette ses signalements en attente. Le motif est obligatoire pour masquer ou supprimer. Toute autre transition renvoie 409 `INVALID_STATUS_TRANSITION`. L'action est inscrite au journal d'administration.
+         */
         patch: {
             parameters: {
                 query?: never;
@@ -2011,6 +2024,9 @@ export interface paths {
                 content: {
                     "application/json": {
                         hidden: boolean;
+                        /** @description Supprimer le don (avec hidden: true) */
+                        delete?: boolean;
+                        reason?: string;
                     };
                 };
             };
@@ -2022,8 +2038,10 @@ export interface paths {
                     };
                     content?: never;
                 };
+                400: components["responses"]["ValidationError"];
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
             };
         };
         trace?: never;
@@ -2549,8 +2567,14 @@ export interface components {
                 id?: string;
                 /** Format: uuid */
                 donationId?: string;
+                donationTitle?: string;
+                /** @enum {string} */
+                donationStatus?: "AVAILABLE" | "RESERVED" | "COLLECTED" | "EXPIRED" | "CANCELLED" | "HIDDEN";
                 /** Format: uuid */
                 reporterId?: string;
+                reporterName?: string;
+                /** @enum {string} */
+                reporterType?: "DONOR" | "ASSOCIATION";
                 reason?: string;
                 comment?: string;
                 /** @enum {string} */

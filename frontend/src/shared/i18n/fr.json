@@ -81,7 +81,8 @@
     "ACCOUNT_BANNED": "Votre compte a été banni.",
     "INVALID_STATUS_TRANSITION": "Ce changement de statut n'est pas possible pour ce compte.",
     "USER_NOT_FOUND": "Compte introuvable.",
-    "REPORT_ALREADY_FILED": "Vous avez déjà signalé ce don."
+    "REPORT_ALREADY_FILED": "Vous avez déjà signalé ce don.",
+    "REPORT_NOT_FOUND": "Signalement introuvable."
   },
   "verification": {
     "title": "Vérification de votre association",
@@ -164,6 +165,35 @@
       "previous": "Précédent",
       "next": "Suivant",
       "pageOf": "Page {{page}} sur {{total}}"
+    },
+    "navReports": "Signalements",
+    "reports": {
+      "title": "Signalements",
+      "help": "Accepter ou rejeter un signalement ne change pas le don. Masquer un don le retire des cartes et accepte ses signalements en attente ; le rétablir les rejette. Supprimer annule le don. Chaque action est inscrite au journal d'administration.",
+      "filterStatus": "Signalements",
+      "status": {
+        "OPEN": "En attente",
+        "ACCEPTED": "Acceptés",
+        "REJECTED": "Rejetés"
+      },
+      "donationStatus": {
+        "AVAILABLE": "Don en ligne",
+        "RESERVED": "Don réservé",
+        "COLLECTED": "Don collecté",
+        "EXPIRED": "Don expiré",
+        "CANCELLED": "Don annulé",
+        "HIDDEN": "Don masqué"
+      },
+      "empty": "Aucun signalement.",
+      "by": "Signalé par {{name}} ({{type}})",
+      "accept": "Accepter",
+      "rejectReport": "Rejeter",
+      "hide": "Masquer le don",
+      "restore": "Rétablir le don",
+      "delete": "Supprimer le don",
+      "reasonHide": "Motif du masquage",
+      "reasonDelete": "Motif de la suppression",
+      "conflict": "Ce signalement ou ce don vient d'être traité. La liste a été actualisée."
     }
   },
   "map": {
