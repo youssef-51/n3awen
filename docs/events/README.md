@@ -36,7 +36,7 @@ Le détail formel est dans [`asyncapi.yaml`](asyncapi.yaml) (AsyncAPI = l'équiv
 | Topic | Publié quand | Champs de `data` | Notifié à |
 |---|---|---|---|
 | `donation.created` | un don est publié | donationId, donorId, title, type, weightKg, expireAt, lat, lng, recipientIds, recipients (associationId + distanceM) | associations proches (`recipientIds`) |
-| `donation.widened` | personne n'a réservé, rayon élargi | donationId, radiusKm, recipientIds | nouvelles associations |
+| `donation.widened` | personne n'a réservé au bout de 10 min : le rayon passe à 10 km, une seule fois par don | donationId, radiusKm, recipientIds, recipients (associationId + distanceM), title, type, weightKg, expireAt, lat, lng | associations situées entre l'ancien et le nouveau rayon (celles déjà prévenues à la publication ne le sont pas de nouveau) ; pas de diffusion publique |
 | `donation.reserved` | une association réserve | donationId, reservationId, donorId, associationId, expiresAt | donateur |
 | `donation.released` | la réservation expire sans collecte | donationId, reservationId, donorId, associationId, noShowCount | donateur, association |
 | `donation.collected` | le code de collecte est validé | donationId, reservationId, donorId, associationId, weightKg, pointsDonor, pointsAssociation | donateur, association |

@@ -6,6 +6,7 @@ import java.io.InputStream;
 import java.util.UUID;
 import ma.n3awen.notification.event.DonationEvents.DonationCreated;
 import ma.n3awen.notification.event.DonationEvents.DonationReserved;
+import ma.n3awen.notification.event.DonationEvents.DonationWidened;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.JavaType;
@@ -33,6 +34,39 @@ class EventContractTest {
             assertThat(event.data().donationId()).isEqualTo(UUID.fromString("00000000-0000-0000-0000-000000001001"));
             assertThat(event.data().expiresAt()).isNotNull();
         }
+    }
+
+    @Test
+    void donationWidenedV1_est_lisible_avec_les_associations_a_prevenir() throws Exception {
+        JavaType type = mapper.getTypeFactory().constructParametricType(EventEnvelope.class, DonationWidened.class);
+        try (InputStream json = getClass().getResourceAsStream("/events/donation.widened.v1.json")) {
+            EventEnvelope<DonationWidened> event = mapper.readValue(json, type);
+
+            assertThat(event.type()).isEqualTo(Topics.DONATION_WIDENED);
+            assertThat(event.version()).isEqualTo(1);
+            assertThat(event.data().radiusKm()).isEqualTo(10);
+            assertThat(event.data().recipientIds()).hasSize(2);
+            assertThat(event.data().recipients()).extracting(DonationEvents.RecipientDistance::distanceM)
+                    .containsExactly(6200, 9100);
+            assertThat(event.data().title()).isEqualTo("Couscous du restaurant");
+        }
+    }
+
+    @Test
+    void donationWidened_d_un_ancien_core_service_sans_titre_ni_distances_reste_lisible() throws Exception {
+        String legacy = """
+                {"eventId":"3e9a5d70-61c4-4b8e-9f1a-5c2d7e8b0a24","type":"donation.widened","version":1,
+                 "occurredAt":"2026-12-14T10:25:30Z","traceId":null,
+                 "data":{"donationId":"00000000-0000-0000-0000-000000001001","radiusKm":10,
+                         "recipientIds":["00000000-0000-0000-0000-000000000203"]}}
+                """;
+        JavaType type = mapper.getTypeFactory().constructParametricType(EventEnvelope.class, DonationWidened.class);
+
+        EventEnvelope<DonationWidened> event = mapper.readValue(legacy, type);
+
+        assertThat(event.data().recipients()).isNull();
+        assertThat(event.data().title()).isNull();
+        assertThat(event.data().recipientIds()).hasSize(1);
     }
 
     @Test

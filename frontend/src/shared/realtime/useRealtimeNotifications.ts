@@ -82,7 +82,7 @@ const REFRESHED_QUERIES = [
 /**
  * Temps réel pour un utilisateur connecté (US-21, US-22) : connexion STOMP sur /ws avec le JWT.
  * - Association et donateur : alerte à chaque notification personnelle (/user/queue/notifications) : nouveau don
- *   proche, réservé, libéré, collecté, expiré, annulé. Les écrans concernés sont relus à chaque message.
+ *   proche (ou don dont le rayon vient de s'élargir à 10 km, même alerte), réservé, libéré, collecté, expiré, annulé. Les écrans concernés sont relus à chaque message.
  * - Association : mise à jour des cartes (/topic/donations) et rattrapage des dons arrivés pendant qu'elle était
  *   hors ligne (GET /api/notifications).
  * La reconnexion automatique reprend avec le jeton de session courant.
@@ -180,7 +180,10 @@ export function useRealtimeNotifications() {
         const page = await listNotifications(0, 20);
         const missed = (page.content ?? []).filter(
           (n) =>
-            n.type === 'donation.created' && !n.read && Date.parse(n.createdAt ?? '') > lastSeen,
+            // « donation.widened » : le rayon du don vient de s'élargir jusqu'à cette association (US-24)
+            (n.type === 'donation.created' || n.type === 'donation.widened') &&
+            !n.read &&
+            Date.parse(n.createdAt ?? '') > lastSeen,
         );
         if (missed.length > 0) {
           addToast({ id: `missed-${connectedAt}`, kind: 'missed', count: missed.length });

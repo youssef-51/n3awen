@@ -72,10 +72,22 @@ public final class DonationEvents {
             UUID reservationId) {
     }
 
+    /**
+     * Rayon élargi (US-24) : seules les associations situées entre l'ancien et le nouveau rayon sont à prévenir
+     * (recipientIds, recipients avec leur distance). Les autres champs (titre, type, poids, heure limite, position)
+     * ont été ajoutés sans changer la version : un lecteur plus ancien les ignore.
+     */
     public record DonationWidened(
             UUID donationId,
             int radiusKm,
-            List<UUID> recipientIds) {
+            List<UUID> recipientIds,
+            String title,
+            String type,
+            BigDecimal weightKg,
+            Instant expireAt,
+            double lat,
+            double lng,
+            List<RecipientDistance> recipients) {
     }
 
     private DonationEvents() {

@@ -1,0 +1,22 @@
+{
+  "eventId": "3e9a5d70-61c4-4b8e-9f1a-5c2d7e8b0a23",
+  "type": "donation.widened",
+  "version": 1,
+  "occurredAt": "2026-12-14T10:25:30Z",
+  "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+  "data": {
+    "donationId": "00000000-0000-0000-0000-000000001001",
+    "radiusKm": 10,
+    "recipientIds": ["00000000-0000-0000-0000-000000000203", "00000000-0000-0000-0000-000000000204"],
+    "title": "Couscous du restaurant",
+    "type": "PLAT",
+    "weightKg": 10.0,
+    "expireAt": "2026-12-14T13:15:30Z",
+    "lat": 31.6258,
+    "lng": -7.9891,
+    "recipients": [
+      { "associationId": "00000000-0000-0000-0000-000000000203", "distanceM": 6200 },
+      { "associationId": "00000000-0000-0000-0000-000000000204", "distanceM": 9100 }
+    ]
+  }
+}

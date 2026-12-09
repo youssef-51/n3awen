@@ -83,7 +83,14 @@ public final class DonationEvents {
     public record DonationWidened(
             UUID donationId,
             int radiusKm,
-            List<UUID> recipientIds) {
+            List<UUID> recipientIds,
+            String title,
+            String type,
+            BigDecimal weightKg,
+            Instant expireAt,
+            Double lat,
+            Double lng,
+            List<RecipientDistance> recipients) {
     }
 
     private DonationEvents() {
