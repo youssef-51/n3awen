@@ -60,6 +60,14 @@ channels:
     address: reservation.dispute_resolved
     messages:
       reservationDisputeResolved: { $ref: '#/components/messages/ReservationDisputeResolved' }
+  donationModerated:
+    address: donation.moderated
+    messages:
+      donationModerated: { $ref: '#/components/messages/DonationModerated' }
+  reportDecided:
+    address: report.decided
+    messages:
+      reportDecided: { $ref: '#/components/messages/ReportDecided' }
 
 operations:
   publishDonationCreated:   { action: send,    channel: { $ref: '#/channels/donationCreated' } }
@@ -74,6 +82,8 @@ operations:
   publishAdminAlert:          { action: send,  channel: { $ref: '#/channels/adminAlert' } }
   publishReservationDisputed:        { action: send, channel: { $ref: '#/channels/reservationDisputed' } }
   publishReservationDisputeResolved: { action: send, channel: { $ref: '#/channels/reservationDisputeResolved' } }
+  publishDonationModerated:          { action: send, channel: { $ref: '#/channels/donationModerated' } }
+  publishReportDecided:              { action: send, channel: { $ref: '#/channels/reportDecided' } }
 
 components:
   schemas:
@@ -278,3 +288,35 @@ components:
                   outcome: { type: string, enum: [ACCEPTED, REJECTED] }
                   decidedBy: { type: string, enum: [DONOR, ADMIN] }
                   penaltyCancelled: { type: boolean, description: La pénalité de cette non-collecte a été annulée (+20 points) }
+    DonationModerated:
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/Envelope'
+          - type: object
+            properties:
+              data:
+                type: object
+                properties:
+                  donationId: { $ref: '#/components/schemas/Uuid' }
+                  donationTitle: { type: string }
+                  donorId: { $ref: '#/components/schemas/Uuid' }
+                  action: { type: string, enum: [HIDDEN, RESTORED, DELETED] }
+                  decidedBy: { type: string, enum: [SYSTEM, ADMIN], description: SYSTEM pour le masquage automatique après 3 signalements }
+                  adminIds:
+                    type: array
+                    items: { $ref: '#/components/schemas/Uuid' }
+                    description: Administrateurs actifs à prévenir, rempli seulement pour un masquage SYSTEM
+    ReportDecided:
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/Envelope'
+          - type: object
+            properties:
+              data:
+                type: object
+                properties:
+                  reportId: { $ref: '#/components/schemas/Uuid' }
+                  donationId: { $ref: '#/components/schemas/Uuid' }
+                  donationTitle: { type: string }
+                  reporterId: { $ref: '#/components/schemas/Uuid' }
+                  decision: { type: string, enum: [ACCEPTED, REJECTED] }

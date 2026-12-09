@@ -1957,7 +1957,7 @@ export interface paths {
         head?: never;
         /**
          * Accepter ou rejeter un signalement (US-28)
-         * @description Ne touche pas au don : pour le masquer ou le rétablir, voir `/admin/donations/{id}/visibility`. Un signalement rejeté ne compte plus pour le masquage automatique (3 associations). Un signalement déjà traité renvoie 409 `INVALID_STATUS_TRANSITION`. L'action est inscrite au journal d'administration.
+         * @description Ne touche pas au don : pour le masquer ou le rétablir, voir `/admin/donations/{id}/visibility`. Un signalement rejeté ne compte plus pour le masquage automatique (3 associations) : si c'est un signalement d'association et que le don masqué repasse sous 3 signalements en attente, le don est rétabli. Celui qui avait signalé est prévenu de la décision. Un signalement déjà traité renvoie 409 `INVALID_STATUS_TRANSITION`. L'action est inscrite au journal d'administration.
          */
         patch: {
             parameters: {

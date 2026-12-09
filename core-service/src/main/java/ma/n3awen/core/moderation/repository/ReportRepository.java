@@ -16,7 +16,7 @@ import org.springframework.stereotype.Repository;
 public class ReportRepository {
 
     /** Le don signalé : son propriétaire et son statut au moment du signalement. */
-    public record ReportedDonation(UUID donorId, DonationStatus status) {
+    public record ReportedDonation(UUID donorId, DonationStatus status, String title) {
     }
 
     private final JdbcClient jdbc;
@@ -26,10 +26,10 @@ public class ReportRepository {
      * compte « 3 comptes distincts » ne rate jamais le troisième quand deux arrivent en même temps.
      */
     public Optional<ReportedDonation> lockDonation(UUID donationId) {
-        return jdbc.sql("SELECT donor_id, status FROM donations WHERE id = :id FOR UPDATE")
+        return jdbc.sql("SELECT donor_id, status, title FROM donations WHERE id = :id FOR UPDATE")
                 .param("id", donationId)
                 .query((rs, i) -> new ReportedDonation(rs.getObject("donor_id", UUID.class),
-                        DonationStatus.valueOf(rs.getString("status"))))
+                        DonationStatus.valueOf(rs.getString("status")), rs.getString("title")))
                 .optional();
     }
 

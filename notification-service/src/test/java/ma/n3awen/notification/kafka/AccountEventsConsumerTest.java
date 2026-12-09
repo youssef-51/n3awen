@@ -11,6 +11,8 @@ import java.util.UUID;
 import ma.n3awen.notification.event.AdminEvents.AdminAlert;
 import ma.n3awen.notification.event.AssociationEvents.AssociationBlocked;
 import ma.n3awen.notification.event.EventEnvelope;
+import ma.n3awen.notification.event.ModerationEvents.DonationModerated;
+import ma.n3awen.notification.event.ModerationEvents.ReportDecided;
 import ma.n3awen.notification.event.ReservationEvents.DisputeResolved;
 import ma.n3awen.notification.event.ReservationEvents.ReservationDisputed;
 import ma.n3awen.notification.service.AccountNotificationService;
@@ -120,5 +122,45 @@ class AccountEventsConsumerTest {
 
         verify(service, never()).onDisputed(any());
         verify(service, never()).onDisputeResolved(any());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void a_moderated_donation_is_read_with_the_admins_to_alert() {
+        consumer.onDonationModerated(envelope(1, "donation.moderated", """
+                {"donationId":"00000000-0000-0000-0000-000000001001","donationTitle":"Couscous",
+                 "donorId":"00000000-0000-0000-0000-000000000102","action":"HIDDEN","decidedBy":"SYSTEM",
+                 "adminIds":["00000000-0000-0000-0000-000000000001"],"nouveau":1}"""));
+
+        var captor = ArgumentCaptor.forClass(EventEnvelope.class);
+        verify(service).onDonationModerated(captor.capture());
+        var data = ((EventEnvelope<DonationModerated>) captor.getValue()).data();
+        assertThat(data.action()).isEqualTo("HIDDEN");
+        assertThat(data.decidedBy()).isEqualTo("SYSTEM");
+        assertThat(data.adminIds()).containsExactly(UUID.fromString("00000000-0000-0000-0000-000000000001"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void a_report_decision_is_read_and_given_to_the_service() {
+        consumer.onReportDecided(envelope(1, "report.decided", """
+                {"reportId":"00000000-0000-0000-0000-000000007001",
+                 "donationId":"00000000-0000-0000-0000-000000001001","donationTitle":"Couscous",
+                 "reporterId":"00000000-0000-0000-0000-000000000201","decision":"REJECTED"}"""));
+
+        var captor = ArgumentCaptor.forClass(EventEnvelope.class);
+        verify(service).onReportDecided(captor.capture());
+        var data = ((EventEnvelope<ReportDecided>) captor.getValue()).data();
+        assertThat(data.decision()).isEqualTo("REJECTED");
+        assertThat(data.reporterId()).isEqualTo(UUID.fromString("00000000-0000-0000-0000-000000000201"));
+    }
+
+    @Test
+    void moderation_events_in_an_unsupported_version_are_ignored() {
+        consumer.onDonationModerated(envelope(2, "donation.moderated", "{}"));
+        consumer.onReportDecided(envelope(2, "report.decided", "{}"));
+
+        verify(service, never()).onDonationModerated(any());
+        verify(service, never()).onReportDecided(any());
     }
 }

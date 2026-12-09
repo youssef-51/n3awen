@@ -135,22 +135,29 @@ class AdminReportRepositoryTest {
         UUID r3 = report(untouched, a1, Instant.now());
         reports.setStatus(r2, ReportStatus.ACCEPTED);
 
-        int resolved = reports.resolveOpenForDonation(target, ReportStatus.REJECTED);
+        var resolved = reports.resolveOpenForDonation(target, ReportStatus.REJECTED);
 
-        assertThat(resolved).isEqualTo(1); // r2 était déjà traité
+        assertThat(resolved).extracting(r -> r.id()).containsExactly(r1); // r2 était déjà traité
+        assertThat(resolved.get(0).reporterId()).isEqualTo(a1);
         assertThat(scalar("SELECT status FROM reports WHERE id = ?", r1)).isEqualTo("REJECTED");
         assertThat(scalar("SELECT status FROM reports WHERE id = ?", r2)).isEqualTo("ACCEPTED");
         assertThat(scalar("SELECT status FROM reports WHERE id = ?", r3)).isEqualTo("OPEN");
     }
 
     @Test
-    void the_status_of_a_report_is_read_under_lock() throws Exception {
+    void a_report_is_read_under_lock_with_its_donation_and_its_reporter() throws Exception {
         UUID donor = user("DONOR", "Donateur");
         UUID association = user("ASSOCIATION", "A");
-        UUID r = report(donation(donor, "Don", "AVAILABLE"), association, Instant.now());
+        UUID d = donation(donor, "Tajine", "AVAILABLE");
+        UUID r = report(d, association, Instant.now());
 
-        assertThat(reports.lockStatus(r)).contains(ReportStatus.OPEN);
-        assertThat(reports.lockStatus(UUID.randomUUID())).isEmpty();
+        var locked = reports.lockReport(r).orElseThrow();
+        assertThat(locked.status()).isEqualTo(ReportStatus.OPEN);
+        assertThat(locked.donationId()).isEqualTo(d);
+        assertThat(locked.donationTitle()).isEqualTo("Tajine");
+        assertThat(locked.reporterId()).isEqualTo(association);
+        assertThat(locked.reporterType()).isEqualTo(ma.n3awen.core.user.model.UserType.ASSOCIATION);
+        assertThat(reports.lockReport(UUID.randomUUID())).isEmpty();
     }
 
     @Test

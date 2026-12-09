@@ -30,7 +30,9 @@ public class KafkaTopicsConfig {
                 topic(Topics.ASSOCIATION_BLOCKED),
                 topic(Topics.ADMIN_ALERT),
                 topic(Topics.RESERVATION_DISPUTED),
-                topic(Topics.RESERVATION_DISPUTE_RESOLVED));
+                topic(Topics.RESERVATION_DISPUTE_RESOLVED),
+                topic(Topics.DONATION_MODERATED),
+                topic(Topics.REPORT_DECIDED));
     }
 
     private static NewTopic topic(String name) {

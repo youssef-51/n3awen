@@ -15,6 +15,8 @@ import ma.n3awen.notification.entity.Notification;
 import ma.n3awen.notification.event.AdminEvents.AdminAlert;
 import ma.n3awen.notification.event.AssociationEvents.AssociationBlocked;
 import ma.n3awen.notification.event.EventEnvelope;
+import ma.n3awen.notification.event.ModerationEvents.DonationModerated;
+import ma.n3awen.notification.event.ModerationEvents.ReportDecided;
 import ma.n3awen.notification.event.ReservationEvents.DisputeResolved;
 import ma.n3awen.notification.event.ReservationEvents.ReservationDisputed;
 import ma.n3awen.notification.event.Topics;
@@ -29,6 +31,8 @@ import org.springframework.transaction.annotation.Transactional;
  * Même principe que les autres notifications : enregistrement et marque « événement traité » dans une seule
  * transaction, message WebSocket après le commit. Ces notifications n'ont pas de don.
  * N3W-51 : la réclamation « j'étais sur place » prévient le donateur (à confirmer) puis l'association (décision).
+ * US-28 : un don masqué, rétabli ou supprimé prévient son donateur (et les administrateurs quand le masquage est
+ * automatique) ; la décision sur un signalement prévient celui qui avait signalé. Jamais de motif ni d'identité.
  */
 @Service
 @RequiredArgsConstructor
@@ -104,7 +108,70 @@ public class AccountNotificationService {
         deliver(event, Topics.RESERVATION_DISPUTE_RESOLVED, null, messages);
     }
 
-    private record Message(UUID userId, String title, String text) {
+    /** donationId et donationTitle sont renseignés quand la notification concerne un don (lien et titre à l'écran). */
+    private record Message(UUID userId, String title, String text, UUID donationId, String donationTitle) {
+        Message(UUID userId, String title, String text) {
+            this(userId, title, text, null, null);
+        }
+    }
+
+    /**
+     * Don masqué, rétabli ou supprimé : le donateur est toujours prévenu. Un masquage automatique prévient aussi les
+     * administrateurs listés dans l'événement, pour qu'ils examinent le don.
+     */
+    @Transactional
+    public void onDonationModerated(EventEnvelope<DonationModerated> event) {
+        DonationModerated d = data(event);
+        boolean system = "SYSTEM".equals(d.decidedBy());
+        String name = d.donationTitle() == null ? "" : d.donationTitle();
+        String title;
+        String text;
+        switch (d.action() == null ? "" : d.action()) {
+            case "HIDDEN" -> {
+                title = "Don masqué";
+                text = system
+                        ? "Votre don « " + name + " » a été masqué automatiquement après plusieurs signalements. "
+                                + "Un administrateur va l'examiner."
+                        : "Un administrateur a masqué votre don « " + name + " ».";
+            }
+            case "RESTORED" -> {
+                title = "Don rétabli";
+                text = "Votre don « " + name + " » est de nouveau visible sur la carte.";
+            }
+            case "DELETED" -> {
+                title = "Don supprimé";
+                text = "Un administrateur a supprimé votre don « " + name + " ».";
+            }
+            default -> throw new IllegalArgumentException("Action de modération inconnue : " + d.action());
+        }
+        List<Message> messages = new ArrayList<>();
+        messages.add(new Message(d.donorId(), title, text, d.donationId(), d.donationTitle()));
+        if (system && "HIDDEN".equals(d.action()) && d.adminIds() != null) {
+            String alert = "Le don « " + name + " » a été masqué automatiquement après plusieurs signalements "
+                    + "d'associations. Examinez-le dans « Signalements ».";
+            d.adminIds().forEach(id -> messages.add(new Message(id, "Don à examiner", alert, d.donationId(),
+                    d.donationTitle())));
+        }
+        // Un type par action (donation.hidden, donation.restored, donation.deleted) : l'écran choisit son texte dessus.
+        deliver(event, "donation." + d.action().toLowerCase(Locale.ROOT), null, messages);
+    }
+
+    /** Décision de l'admin sur un signalement : merci à celui qui avait signalé, sans lien vers le don. */
+    @Transactional
+    public void onReportDecided(EventEnvelope<ReportDecided> event) {
+        ReportDecided d = data(event);
+        String name = d.donationTitle() == null ? "" : d.donationTitle();
+        Message message;
+        if ("ACCEPTED".equals(d.decision())) {
+            message = new Message(d.reporterId(), "Signalement retenu", "Merci : votre signalement concernant « "
+                    + name + " » a été examiné et retenu.", null, d.donationTitle());
+        } else if ("REJECTED".equals(d.decision())) {
+            message = new Message(d.reporterId(), "Signalement examiné", "Votre signalement concernant « " + name
+                    + " » a été examiné : il n'a pas été retenu.", null, d.donationTitle());
+        } else {
+            throw new IllegalArgumentException("Décision inconnue : " + d.decision());
+        }
+        deliver(event, "report." + d.decision().toLowerCase(Locale.ROOT), null, List.of(message));
     }
 
     private void deliver(EventEnvelope<?> event, String type, List<UUID> recipients, String title, String text,
@@ -122,10 +189,11 @@ public class AccountNotificationService {
         List<NotificationPush> pushes = new ArrayList<>();
         for (Message message : messages) {
             var notification = new Notification(UUID.randomUUID(), message.userId(), type, message.title(),
-                    message.text(), null, now);
+                    message.text(), message.donationId(), now);
             created.add(notification);
-            pushes.add(new NotificationPush(notification.getId(), type, message.title(), message.text(), null, null,
-                    null, null, null, until, null, null, now, null, null));
+            pushes.add(new NotificationPush(notification.getId(), type, message.title(), message.text(),
+                    message.donationId(), message.donationTitle(), null, null, null, until, null, null, now, null,
+                    null));
         }
         notifications.saveAll(created);
 

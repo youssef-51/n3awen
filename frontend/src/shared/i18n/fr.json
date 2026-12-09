@@ -169,7 +169,7 @@
     "navReports": "Signalements",
     "reports": {
       "title": "Signalements",
-      "help": "Accepter ou rejeter un signalement ne change pas le don. Masquer un don le retire des cartes et accepte ses signalements en attente ; le rétablir les rejette. Supprimer annule le don. Chaque action est inscrite au journal d'administration.",
+      "help": "Accepter ou rejeter un signalement ne change pas le don, sauf si un rejet fait repasser un don masqué sous 3 signalements en attente : il est alors rétabli. Masquer un don le retire des cartes et accepte ses signalements en attente ; le rétablir les rejette. Supprimer annule le don. Chaque action est inscrite au journal d'administration.",
       "filterStatus": "Signalements",
       "status": {
         "OPEN": "En attente",
@@ -370,7 +370,14 @@
       "disputed": "Une association dit être venue chercher votre don : confirmez-vous ?",
       "resolved": "Une réclamation « j'étais sur place » a été tranchée."
     },
-    "viewMyCollections": "Voir mes collectes"
+    "viewMyCollections": "Voir mes collectes",
+    "moderation": {
+      "hidden": "Votre don « {{title}} » a été masqué à la suite de signalements.",
+      "restored": "Votre don « {{title}} » est de nouveau visible sur la carte.",
+      "deleted": "Votre don « {{title}} » a été supprimé par un administrateur.",
+      "reportAccepted": "Merci : votre signalement concernant « {{title}} » a été retenu.",
+      "reportRejected": "Votre signalement concernant « {{title}} » a été examiné : il n'a pas été retenu."
+    }
   },
   "dashboard": {
     "nav": "Tableau de bord",

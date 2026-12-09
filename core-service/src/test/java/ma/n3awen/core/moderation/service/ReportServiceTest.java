@@ -21,11 +21,14 @@ import ma.n3awen.core.moderation.dto.ReportRequest;
 import ma.n3awen.core.moderation.repository.ReportRepository;
 import ma.n3awen.core.moderation.repository.ReportRepository.ReportedDonation;
 import ma.n3awen.core.shared.event.DonationEvents.DonationCancelled;
+import ma.n3awen.core.shared.event.ModerationEvents.DonationModerated;
+import java.util.List;
 import ma.n3awen.core.shared.event.Topics;
 import ma.n3awen.core.shared.exception.BusinessException;
 import ma.n3awen.core.shared.exception.ErrorCode;
 import ma.n3awen.core.shared.outbox.OutboxService;
 import ma.n3awen.core.user.model.UserType;
+import ma.n3awen.core.user.service.UserBlockService;
 import ma.n3awen.core.user.service.UserService;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -36,16 +39,17 @@ class ReportServiceTest {
 
     private final ReportRepository reports = mock(ReportRepository.class);
     private final UserService userService = mock(UserService.class);
+    private final UserBlockService userBlocks = mock(UserBlockService.class);
     private final OutboxService outbox = mock(OutboxService.class);
     private final ReportService service =
-            new ReportService(reports, userService, outbox, Clock.fixed(NOW, ZoneOffset.UTC));
+            new ReportService(reports, userService, userBlocks, outbox, Clock.fixed(NOW, ZoneOffset.UTC));
 
     private final UUID reporter = UUID.randomUUID();
     private final UUID donor = UUID.randomUUID();
     private final UUID donation = UUID.randomUUID();
 
     private void donation(DonationStatus status) {
-        when(reports.lockDonation(donation)).thenReturn(Optional.of(new ReportedDonation(donor, status)));
+        when(reports.lockDonation(donation)).thenReturn(Optional.of(new ReportedDonation(donor, status, "Couscous")));
     }
 
     private void filed() {
@@ -86,6 +90,23 @@ class ReportServiceTest {
         assertThat(event.getValue().donorId()).isEqualTo(donor);
         assertThat(event.getValue().associationId()).isNull();
         assertThat(event.getValue().reservationId()).isNull(); // c'est le don qui disparaît de la carte
+    }
+
+    @Test
+    void the_automatic_hiding_tells_the_donor_and_the_active_admins() {
+        donation(DonationStatus.AVAILABLE);
+        filed();
+        UUID admin = UUID.randomUUID();
+        when(userBlocks.activeAdminIds()).thenReturn(List.of(admin));
+        when(reports.countOpenByAssociations(donation)).thenReturn(3);
+        when(reports.hideIfAvailable(donation, NOW)).thenReturn(true);
+
+        service.report(reporter, UserType.ASSOCIATION, donation, new ReportRequest("PRODUIT_PERIME", null));
+
+        var event = ArgumentCaptor.forClass(DonationModerated.class);
+        verify(outbox).publish(eq(Topics.DONATION_MODERATED), eq(donation), event.capture());
+        assertThat(event.getValue()).isEqualTo(
+                new DonationModerated(donation, "Couscous", donor, "HIDDEN", "SYSTEM", List.of(admin)));
     }
 
     @Test

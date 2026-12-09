@@ -450,6 +450,24 @@ export const handlers = [
     }
     lastReportDecision = { id: String(params.id), decision };
     report.status = decision;
+    // Un signalement d'association écarté peut faire repasser un don masqué sous 3 signalements : il revient.
+    if (
+      decision === 'REJECTED' &&
+      report.reporterType === 'ASSOCIATION' &&
+      report.donationStatus === 'HIDDEN'
+    ) {
+      const stillOpen = adminReports.filter(
+        (r) =>
+          r.donationId === report.donationId &&
+          r.status === 'OPEN' &&
+          r.reporterType === 'ASSOCIATION',
+      ).length;
+      if (stillOpen < 3) {
+        adminReports.forEach((r) => {
+          if (r.donationId === report.donationId) r.donationStatus = 'AVAILABLE';
+        });
+      }
+    }
     return new HttpResponse(null, { status: 204 });
   }),
 

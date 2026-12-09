@@ -19,6 +19,8 @@ import ma.n3awen.notification.entity.Notification;
 import ma.n3awen.notification.event.AdminEvents.AdminAlert;
 import ma.n3awen.notification.event.AssociationEvents.AssociationBlocked;
 import ma.n3awen.notification.event.EventEnvelope;
+import ma.n3awen.notification.event.ModerationEvents.DonationModerated;
+import ma.n3awen.notification.event.ModerationEvents.ReportDecided;
 import ma.n3awen.notification.event.ReservationEvents.DisputeResolved;
 import ma.n3awen.notification.event.ReservationEvents.ReservationDisputed;
 import ma.n3awen.notification.repository.NotificationRepository;
@@ -191,5 +193,112 @@ class AccountNotificationServiceTest {
         assertThat(list.get(0).getMessage()).startsWith("Un administrateur");
         verify(pusher).pushToUser(eq(association), any(NotificationPush.class));
         verify(pusher).pushToUser(eq(donor), any(NotificationPush.class));
+    }
+
+    private final UUID donationId = UUID.randomUUID();
+    private final UUID admin = UUID.randomUUID();
+
+    @Test
+    void an_automatic_hiding_tells_the_donor_and_alerts_every_admin() {
+        service.onDonationModerated(event("donation.moderated", new DonationModerated(donationId, "Couscous", donor,
+                "HIDDEN", "SYSTEM", List.of(admin))));
+
+        var list = saved();
+        assertThat(list).extracting(Notification::getUserId).containsExactly(donor, admin);
+        assertThat(list).extracting(Notification::getType).containsOnly("donation.hidden");
+        assertThat(list).extracting(Notification::getDonationId).containsOnly(donationId);
+        assertThat(list.get(0).getTitle()).isEqualTo("Don masqué");
+        assertThat(list.get(0).getMessage()).contains("Couscous").contains("automatiquement")
+                .contains("Un administrateur va l'examiner");
+        assertThat(list.get(1).getTitle()).isEqualTo("Don à examiner");
+        assertThat(list.get(1).getMessage()).contains("Couscous").contains("Signalements");
+        var push = ArgumentCaptor.forClass(NotificationPush.class);
+        verify(pusher).pushToUser(eq(donor), push.capture());
+        assertThat(push.getValue().donationTitle()).isEqualTo("Couscous");
+        assertThat(push.getValue().donationId()).isEqualTo(donationId);
+        verify(pusher).pushToUser(eq(admin), any(NotificationPush.class));
+    }
+
+    @Test
+    void an_admin_decision_on_a_donation_tells_only_the_donor() {
+        service.onDonationModerated(event("donation.moderated", new DonationModerated(donationId, "Couscous", donor,
+                "HIDDEN", "ADMIN", List.of(admin)))); // même si adminIds est rempli : c'est un admin qui a décidé
+
+        var list = saved();
+        assertThat(list).extracting(Notification::getUserId).containsExactly(donor);
+        assertThat(list.get(0).getMessage()).startsWith("Un administrateur a masqué");
+    }
+
+    @Test
+    void a_restored_donation_tells_the_donor_it_is_visible_again() {
+        service.onDonationModerated(event("donation.moderated", new DonationModerated(donationId, "Couscous", donor,
+                "RESTORED", "ADMIN", List.of())));
+
+        var list = saved();
+        assertThat(list).hasSize(1);
+        assertThat(list.get(0).getType()).isEqualTo("donation.restored");
+        assertThat(list.get(0).getTitle()).isEqualTo("Don rétabli");
+        assertThat(list.get(0).getMessage()).contains("de nouveau visible");
+    }
+
+    @Test
+    void a_deleted_donation_tells_the_donor() {
+        service.onDonationModerated(event("donation.moderated", new DonationModerated(donationId, "Couscous", donor,
+                "DELETED", "ADMIN", null)));
+
+        var list = saved();
+        assertThat(list).hasSize(1);
+        assertThat(list.get(0).getType()).isEqualTo("donation.deleted");
+        assertThat(list.get(0).getTitle()).isEqualTo("Don supprimé");
+    }
+
+    @Test
+    void an_unknown_moderation_action_is_rejected_so_it_goes_to_the_dead_letter_topic() {
+        assertThatThrownBy(() -> service.onDonationModerated(event("donation.moderated",
+                new DonationModerated(donationId, "Couscous", donor, "EXPLODED", "ADMIN", List.of()))))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        verify(notifications, never()).saveAll(any());
+    }
+
+    @Test
+    void an_accepted_report_thanks_the_reporter_without_a_link_to_the_donation() {
+        service.onReportDecided(event("report.decided", new ReportDecided(UUID.randomUUID(), donationId, "Couscous",
+                association, "ACCEPTED")));
+
+        var notification = saved().get(0);
+        assertThat(notification.getUserId()).isEqualTo(association);
+        assertThat(notification.getType()).isEqualTo("report.accepted");
+        assertThat(notification.getDonationId()).isNull(); // un don masqué n'est plus consultable par une association
+        assertThat(notification.getTitle()).isEqualTo("Signalement retenu");
+        assertThat(notification.getMessage()).contains("Merci").contains("Couscous").contains("retenu");
+    }
+
+    @Test
+    void a_rejected_report_says_it_was_examined_but_not_retained() {
+        service.onReportDecided(event("report.decided", new ReportDecided(UUID.randomUUID(), donationId, "Couscous",
+                association, "REJECTED")));
+
+        var notification = saved().get(0);
+        assertThat(notification.getType()).isEqualTo("report.rejected");
+        assertThat(notification.getTitle()).isEqualTo("Signalement examiné");
+        assertThat(notification.getMessage()).contains("pas été retenu");
+    }
+
+    @Test
+    void an_unknown_report_decision_is_rejected() {
+        assertThatThrownBy(() -> service.onReportDecided(event("report.decided",
+                new ReportDecided(UUID.randomUUID(), donationId, "Couscous", association, "MAYBE"))))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void the_same_moderation_event_delivered_twice_notifies_once() {
+        when(processedEvents.markProcessed(eventId)).thenReturn(false);
+
+        service.onDonationModerated(event("donation.moderated", new DonationModerated(donationId, "Couscous", donor,
+                "RESTORED", "ADMIN", List.of())));
+
+        verify(notifications, never()).saveAll(any());
     }
 }
