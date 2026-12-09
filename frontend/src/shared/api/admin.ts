@@ -3,6 +3,8 @@ import type { Schemas } from './types';
 
 export type AdminAssociation = Schemas['AdminAssociation'];
 export type BlockedAssociation = Schemas['BlockedAssociation'];
+export type AdminUser = NonNullable<Schemas['AdminUserPage']['content']>[number];
+export type ManagedStatus = Schemas['ChangeStatusRequest']['status'];
 export type VerificationDecision = Schemas['VerificationDecisionRequest']['decision'];
 
 export async function listAssociationsToValidate() {
@@ -37,4 +39,23 @@ export async function listBlockedAssociations() {
 /** Lève un blocage avant son terme. */
 export async function liftBlock(id: string) {
   await http.delete(`/admin/associations/${id}/block`);
+}
+
+export interface UserFilters {
+  type?: AdminUser['type'];
+  status?: AdminUser['status'];
+  page?: number;
+}
+
+/** Comptes, filtrés par type et par statut (US-05). */
+export async function listUsers({ type, status, page = 0 }: UserFilters) {
+  const { data } = await http.get<Schemas['AdminUserPage']>('/admin/users', {
+    params: { type, status, page, size: 20 },
+  });
+  return data;
+}
+
+/** Suspend, bannit ou réactive un compte ; le motif est obligatoire pour suspendre ou bannir. */
+export async function changeUserStatus(id: string, status: ManagedStatus, reason?: string) {
+  await http.patch(`/admin/users/${id}/status`, { status, reason });
 }

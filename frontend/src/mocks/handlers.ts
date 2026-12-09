@@ -41,6 +41,46 @@ const initialToValidate = () => [
 ];
 let toValidate = initialToValidate();
 
+/** Comptes simulés (écran admin « Utilisateurs », US-05). */
+const initialUsers = () => [
+  {
+    id: '00000000-0000-0000-0000-000000000501',
+    type: 'DONOR',
+    status: 'ACTIVE',
+    name: 'Restaurant Dar Zitoun',
+    email: 'darzitoun@demo.ma',
+    verificationStatus: null,
+    legalName: null,
+    registrationNumber: null,
+    createdAt: '2026-12-01T09:00:00Z',
+  },
+  {
+    id: '00000000-0000-0000-0000-000000000502',
+    type: 'ASSOCIATION',
+    status: 'SUSPENDED',
+    name: 'Yasmine',
+    email: 'alamal@demo.ma',
+    verificationStatus: 'APPROVED',
+    legalName: 'Association Al Amal',
+    registrationNumber: 'REC-123',
+    createdAt: '2026-12-02T09:00:00Z',
+  },
+  {
+    id: '00000000-0000-0000-0000-000000000503',
+    type: 'ADMIN',
+    status: 'ACTIVE',
+    name: 'Admin N3awen',
+    email: 'admin@demo.ma',
+    verificationStatus: null,
+    legalName: null,
+    registrationNumber: null,
+    createdAt: '2026-11-30T09:00:00Z',
+  },
+];
+let users = initialUsers();
+/** Dernier changement de statut reçu par le faux serveur. */
+export let lastStatusChange: { id: string; status: string; reason?: string } | null = null;
+
 /** Associations bloquées simulées (écran admin « Blocages »). */
 const initialBlocked = () => [
   {
@@ -185,6 +225,8 @@ export let lastUpdateDonationBody: Record<string, unknown> | null = null;
 export function resetMockData() {
   toValidate = initialToValidate();
   blocked = initialBlocked();
+  users = initialUsers();
+  lastStatusChange = null;
   dispute = initialDispute();
   lastDisputeBody = null;
   lastDisputeAnswer = null;
@@ -308,6 +350,34 @@ export const handlers = [
       totalPages: 1,
     }),
   ),
+
+  http.get('/api/admin/users', ({ request }) => {
+    const url = new URL(request.url);
+    const type = url.searchParams.get('type');
+    const status = url.searchParams.get('status');
+    const content = users.filter(
+      (u) => (!type || u.type === type) && (!status || u.status === status),
+    );
+    return HttpResponse.json({
+      content,
+      page: 0,
+      size: 20,
+      totalElements: content.length,
+      totalPages: 1,
+    });
+  }),
+
+  http.patch('/api/admin/users/:id/status', async ({ params, request }) => {
+    const { status, reason } = (await request.json()) as { status: string; reason?: string };
+    const user = users.find((u) => u.id === params.id);
+    if (!user) return error(404, 'USER_NOT_FOUND', 'USER_NOT_FOUND', request.url);
+    if (status !== 'ACTIVE' && !reason) {
+      return error(400, 'VALIDATION_ERROR', 'VALIDATION_ERROR', request.url);
+    }
+    lastStatusChange = { id: String(params.id), status, reason };
+    user.status = status;
+    return new HttpResponse(null, { status: 204 });
+  }),
 
   http.get('/api/admin/associations/blocked', () => HttpResponse.json(blocked)),
 

@@ -46,9 +46,7 @@ public class AuthService {
         if (!user.isEmailVerified()) {
             throw new BusinessException(ErrorCode.EMAIL_NOT_CONFIRMED);
         }
-        if (!user.getStatus().canLogin()) {
-            throw new BusinessException(ErrorCode.ACCOUNT_NOT_ACTIVE);
-        }
+        requireCanLogin(user);
         return issue(user);
     }
 
@@ -66,11 +64,22 @@ public class AuthService {
         }
         User user = users.findById(stored.getUserId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_TOKEN));
-        if (!user.getStatus().canLogin()) {
-            throw new BusinessException(ErrorCode.ACCOUNT_NOT_ACTIVE);
-        }
+        requireCanLogin(user);
         stored.revoke();
         return issue(user);
+    }
+
+    /** Un compte suspendu ou banni reçoit 401 (US-05) ; les autres statuts non actifs gardent leur 403. */
+    private static void requireCanLogin(User user) {
+        switch (user.getStatus()) {
+            case SUSPENDED -> throw new BusinessException(ErrorCode.ACCOUNT_SUSPENDED);
+            case BANNED -> throw new BusinessException(ErrorCode.ACCOUNT_BANNED);
+            default -> {
+                if (!user.getStatus().canLogin()) {
+                    throw new BusinessException(ErrorCode.ACCOUNT_NOT_ACTIVE);
+                }
+            }
+        }
     }
 
     @Transactional

@@ -72,6 +72,9 @@ paths:
       tags: [auth]
       summary: Connexion (US-02)
       x-status: implemented
+      description: |
+        401 pour des identifiants invalides, et aussi pour un compte suspendu (ACCOUNT_SUSPENDED) ou banni
+        (ACCOUNT_BANNED, US-05). Les autres comptes non actifs (rejeté, supprimé) reçoivent 403.
       security: []
       requestBody:
         required: true
@@ -706,8 +709,8 @@ paths:
   /admin/users:
     get:
       tags: [admin]
-      summary: Lister les comptes, filtrer par statut de vérification (US-03, US-05)
-      x-status: 'planned (N3W-14)'
+      summary: Lister les comptes, filtrer par type et par statut (US-05)
+      x-status: 'implemented (N3W-39)'
       parameters:
         - { name: type, in: query, schema: { $ref: '#/components/schemas/UserType' } }
         - { name: status, in: query, schema: { $ref: '#/components/schemas/AccountStatus' } }
@@ -849,7 +852,18 @@ paths:
     patch:
       tags: [admin]
       summary: Suspendre, bannir ou réactiver un compte (US-05)
-      x-status: 'planned (N3W-39)'
+      x-status: 'implemented (N3W-39)'
+      description: |
+        Transitions permises : ACTIVE vers SUSPENDED ou BANNED, SUSPENDED vers ACTIVE (réversible) ou BANNED.
+        BANNED est définitif. Un motif est obligatoire pour SUSPENDED et BANNED. Le compte d'un administrateur ne
+        peut pas être modifié (403).
+
+        À la suspension ou au bannissement : les sessions de rafraîchissement sont révoquées (le jeton d'accès déjà
+        émis expire en 15 minutes) ; les dons AVAILABLE ou RESERVED d'un donateur sont annulés, avec la réservation en
+        cours ; les réservations en cours d'une association sont annulées (statut CANCELLED : pas de pénalité de
+        non-collecte) et leurs dons reviennent sur la carte. Une association suspendue ne reçoit plus de notification
+        de don. L'action est journalisée (admin_actions : qui, quand, motif). Le login et le rafraîchissement d'un
+        compte suspendu ou banni répondent 401 (ACCOUNT_SUSPENDED, ACCOUNT_BANNED).
       parameters:
         - { $ref: '#/components/parameters/Id' }
       requestBody:
@@ -859,8 +873,10 @@ paths:
             schema: { $ref: '#/components/schemas/ChangeStatusRequest' }
       responses:
         '204': { description: Statut modifié }
+        '400': { $ref: '#/components/responses/ValidationError' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /admin/reports:
     get:
       tags: [admin]
@@ -1446,9 +1462,8 @@ components:
               name: { type: string }
               email: { type: string, format: email }
               verificationStatus: { $ref: '#/components/schemas/VerificationStatus' }
-              legalName: { type: string }
-              registrationNumber: { type: string }
-              documentUrl: { type: string }
+              legalName: { type: string, nullable: true }
+              registrationNumber: { type: string, nullable: true }
               createdAt: { type: string, format: date-time }
         page: { type: integer }
         size: { type: integer }
@@ -1502,7 +1517,7 @@ components:
       required: [status]
       properties:
         status: { type: string, enum: [ACTIVE, SUSPENDED, BANNED] }
-        reason: { type: string }
+        reason: { type: string, maxLength: 1000, description: Obligatoire pour SUSPENDED et BANNED }
     AdminStats:
       type: object
       properties:

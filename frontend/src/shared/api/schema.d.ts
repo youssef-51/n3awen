@@ -93,7 +93,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Connexion (US-02) */
+        /**
+         * Connexion (US-02)
+         * @description 401 pour des identifiants invalides, et aussi pour un compte suspendu (ACCOUNT_SUSPENDED) ou banni
+         *     (ACCOUNT_BANNED, US-05). Les autres comptes non actifs (rejeté, supprimé) reçoivent 403.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -1470,7 +1474,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lister les comptes, filtrer par statut de vérification (US-03, US-05) */
+        /** Lister les comptes, filtrer par type et par statut (US-05) */
         get: {
             parameters: {
                 query?: {
@@ -1828,7 +1832,19 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Suspendre, bannir ou réactiver un compte (US-05) */
+        /**
+         * Suspendre, bannir ou réactiver un compte (US-05)
+         * @description Transitions permises : ACTIVE vers SUSPENDED ou BANNED, SUSPENDED vers ACTIVE (réversible) ou BANNED.
+         *     BANNED est définitif. Un motif est obligatoire pour SUSPENDED et BANNED. Le compte d'un administrateur ne
+         *     peut pas être modifié (403).
+         *
+         *     À la suspension ou au bannissement : les sessions de rafraîchissement sont révoquées (le jeton d'accès déjà
+         *     émis expire en 15 minutes) ; les dons AVAILABLE ou RESERVED d'un donateur sont annulés, avec la réservation en
+         *     cours ; les réservations en cours d'une association sont annulées (statut CANCELLED : pas de pénalité de
+         *     non-collecte) et leurs dons reviennent sur la carte. Une association suspendue ne reçoit plus de notification
+         *     de don. L'action est journalisée (admin_actions : qui, quand, motif). Le login et le rafraîchissement d'un
+         *     compte suspendu ou banni répondent 401 (ACCOUNT_SUSPENDED, ACCOUNT_BANNED).
+         */
         patch: {
             parameters: {
                 query?: never;
@@ -1851,8 +1867,10 @@ export interface paths {
                     };
                     content?: never;
                 };
+                400: components["responses"]["ValidationError"];
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
             };
         };
         trace?: never;
@@ -2579,9 +2597,8 @@ export interface components {
                 /** Format: email */
                 email?: string;
                 verificationStatus?: components["schemas"]["VerificationStatus"];
-                legalName?: string;
-                registrationNumber?: string;
-                documentUrl?: string;
+                legalName?: string | null;
+                registrationNumber?: string | null;
                 /** Format: date-time */
                 createdAt?: string;
             }[];
@@ -2642,6 +2659,7 @@ export interface components {
         ChangeStatusRequest: {
             /** @enum {string} */
             status: "ACTIVE" | "SUSPENDED" | "BANNED";
+            /** @description Obligatoire pour SUSPENDED et BANNED */
             reason?: string;
         };
         AdminStats: {
