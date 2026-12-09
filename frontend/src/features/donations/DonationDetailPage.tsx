@@ -10,6 +10,7 @@ import { getMyStats } from '../../shared/api/stats';
 import { useSession } from '../../shared/auth/session';
 import { NoShowWarning } from '../../shared/ui/NoShowWarning';
 import { Button } from '../../shared/ui/Button';
+import { ReportDonation } from './ReportDonation';
 import { useTimeLeft } from './useTimeLeft';
 
 /** « Détail du don » (US-11) : tout ce qu'il faut savoir avant de réserver. */
@@ -175,6 +176,10 @@ export default function DonationDetailPage() {
         </div>
       ) : (
         !donation.reservedByMe && <p className="text-base">{t('detail.unavailable')}</p>
+      )}
+
+      {(role === 'ASSOCIATION' || role === 'DONOR') && (
+        <ReportDonation donationId={id} role={role} />
       )}
     </article>
   );

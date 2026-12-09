@@ -444,7 +444,16 @@ paths:
     post:
       tags: [reports]
       summary: Signaler un don (US-28)
-      x-status: 'planned (N3W-37)'
+      x-status: 'implemented (N3W-37)'
+      description: |
+        Une association vérifiée signale un don (`PRODUIT_PERIME`, `INFORMATIONS_TROMPEUSES`, `AUTRE`) ; un donateur
+        signale, sur un de ses dons, l'association absente ou une revente suspectée (`ASSOCIATION_ABSENTE`,
+        `REVENTE_SUSPECTEE`, `AUTRE`). Un signalement par compte et par don (409 `REPORT_ALREADY_FILED`).
+
+        Quand 3 comptes d'association différents ont signalé le même don, il passe en `HIDDEN` : il disparaît de la
+        carte et de la recherche jusqu'à la décision de l'admin (N3W-38). Seul un don `AVAILABLE` est masqué ; les
+        signalements d'un donateur ne masquent jamais son propre don. Un don masqué ou annulé est introuvable pour
+        une association (404), comme le don d'un autre donateur.
       parameters:
         - { $ref: '#/components/parameters/Id' }
       requestBody:
@@ -455,6 +464,7 @@ paths:
       responses:
         '201': { description: Signalement enregistré }
         '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
 
@@ -1387,7 +1397,12 @@ components:
       type: object
       required: [reason]
       properties:
-        reason: { type: string, maxLength: 50, example: PRODUIT_PERIME }
+        reason:
+          type: string
+          maxLength: 50
+          enum: [PRODUIT_PERIME, INFORMATIONS_TROMPEUSES, ASSOCIATION_ABSENTE, REVENTE_SUSPECTEE, AUTRE]
+          description: Les deux premiers sont réservés aux associations, les deux suivants aux donateurs
+          example: PRODUIT_PERIME
         comment: { type: string, maxLength: 1000 }
     ReportPage:
       type: object

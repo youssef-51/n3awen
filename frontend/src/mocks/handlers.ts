@@ -192,6 +192,9 @@ const initialProfile = () => ({
   verificationStatus: null,
 });
 let profile = initialProfile();
+/** Dons déjà signalés par le compte simulé, et dernier signalement reçu (US-28). */
+let reportedDonations = new Set<string>();
+export let lastReport: { donationId: string; reason: string; comment?: string } | null = null;
 /** Vrai une fois DELETE /api/users/me appelé. */
 export let accountDeleted = false;
 
@@ -237,6 +240,8 @@ export function resetMockData() {
   bread = initialBread();
   profile = initialProfile();
   accountDeleted = false;
+  reportedDonations = new Set();
+  lastReport = null;
   notifications = initialNotifications();
   lastCreateDonationBody = null;
   lastUpdateDonationBody = null;
@@ -432,6 +437,19 @@ export const handlers = [
     return detail
       ? HttpResponse.json(detail)
       : error(404, 'DONATION_NOT_FOUND', 'DONATION_NOT_FOUND', new URL(request.url).pathname);
+  }),
+
+  http.post('/api/donations/:id/reports', async ({ params, request }) => {
+    const path = new URL(request.url).pathname;
+    const body = (await request.json()) as { reason?: string; comment?: string };
+    const donationId = String(params.id);
+    if (!body.reason) return error(400, 'VALIDATION_ERROR', 'reason : obligatoire', path);
+    if (reportedDonations.has(donationId)) {
+      return error(409, 'REPORT_ALREADY_FILED', 'REPORT_ALREADY_FILED', path);
+    }
+    reportedDonations.add(donationId);
+    lastReport = { donationId, reason: body.reason, comment: body.comment };
+    return new HttpResponse(null, { status: 201 });
   }),
 
   http.post('/api/donations/:id/reservations', ({ params, request }) => {

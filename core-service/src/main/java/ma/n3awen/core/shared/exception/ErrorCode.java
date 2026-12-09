@@ -21,6 +21,7 @@ public enum ErrorCode {
     ACCOUNT_SUSPENDED(HttpStatus.UNAUTHORIZED),
     ACCOUNT_BANNED(HttpStatus.UNAUTHORIZED),
     USER_NOT_FOUND(HttpStatus.NOT_FOUND),
+    REPORT_ALREADY_FILED(HttpStatus.CONFLICT),
     INVALID_STATUS_TRANSITION(HttpStatus.CONFLICT),
 
     // Dons et réservations
