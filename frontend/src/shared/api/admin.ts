@@ -59,3 +59,28 @@ export async function listUsers({ type, status, page = 0 }: UserFilters) {
 export async function changeUserStatus(id: string, status: ManagedStatus, reason?: string) {
   await http.patch(`/admin/users/${id}/status`, { status, reason });
 }
+
+export type AdminReport = NonNullable<Schemas['ReportPage']['content']>[number];
+export type ReportStatus = NonNullable<AdminReport['status']>;
+export type ReportDecision = 'ACCEPTED' | 'REJECTED';
+
+/** Signalements, en attente par défaut (US-28). */
+export async function listReports({ status, page = 0 }: { status?: ReportStatus; page?: number }) {
+  const { data } = await http.get<Schemas['ReportPage']>('/admin/reports', {
+    params: { status, page, size: 20 },
+  });
+  return data;
+}
+
+/** Accepte ou rejette un signalement ; ne touche pas au don. */
+export async function decideReport(id: string, decision: ReportDecision) {
+  await http.patch(`/admin/reports/${id}`, { decision });
+}
+
+/** Masque (motif obligatoire), supprime (motif obligatoire) ou rétablit un don. */
+export async function changeDonationVisibility(
+  id: string,
+  change: { hidden: boolean; delete?: boolean; reason?: string },
+) {
+  await http.patch(`/admin/donations/${id}/visibility`, change);
+}

@@ -81,6 +81,45 @@ let users = initialUsers();
 /** Dernier changement de statut reçu par le faux serveur. */
 export let lastStatusChange: { id: string; status: string; reason?: string } | null = null;
 
+/** Signalements simulés (écran admin « Signalements », US-28). */
+const initialAdminReports = () => [
+  {
+    id: '00000000-0000-0000-0000-000000007001',
+    donationId: '00000000-0000-0000-0000-000000001001',
+    donationTitle: 'Couscous du restaurant',
+    donationStatus: 'AVAILABLE',
+    reporterId: '00000000-0000-0000-0000-000000000502',
+    reporterName: 'Association Al Amal',
+    reporterType: 'ASSOCIATION',
+    reason: 'PRODUIT_PERIME',
+    comment: 'Le couscous sentait mauvais',
+    status: 'OPEN',
+    createdAt: '2026-12-05T09:00:00Z',
+  },
+  {
+    id: '00000000-0000-0000-0000-000000007002',
+    donationId: '00000000-0000-0000-0000-000000001002',
+    donationTitle: 'Pain du jour',
+    donationStatus: 'HIDDEN',
+    reporterId: '00000000-0000-0000-0000-000000000504',
+    reporterName: 'Association Nour',
+    reporterType: 'ASSOCIATION',
+    reason: 'INFORMATIONS_TROMPEUSES',
+    comment: null,
+    status: 'OPEN',
+    createdAt: '2026-12-06T09:00:00Z',
+  },
+];
+let adminReports = initialAdminReports();
+/** Dernières décisions reçues par le faux serveur (signalement, visibilité d'un don). */
+export let lastReportDecision: { id: string; decision: string } | null = null;
+export let lastVisibilityChange: {
+  id: string;
+  hidden: boolean;
+  delete?: boolean;
+  reason?: string;
+} | null = null;
+
 /** Associations bloquées simulées (écran admin « Blocages »). */
 const initialBlocked = () => [
   {
@@ -232,6 +271,9 @@ export function resetMockData() {
   blocked = initialBlocked();
   users = initialUsers();
   lastStatusChange = null;
+  adminReports = initialAdminReports();
+  lastReportDecision = null;
+  lastVisibilityChange = null;
   dispute = initialDispute();
   lastDisputeBody = null;
   lastDisputeAnswer = null;
@@ -384,6 +426,56 @@ export const handlers = [
     }
     lastStatusChange = { id: String(params.id), status, reason };
     user.status = status;
+    return new HttpResponse(null, { status: 204 });
+  }),
+
+  http.get('/api/admin/reports', ({ request }) => {
+    const status = new URL(request.url).searchParams.get('status') ?? 'OPEN';
+    const content = adminReports.filter((r) => r.status === status);
+    return HttpResponse.json({
+      content,
+      page: 0,
+      size: 20,
+      totalElements: content.length,
+      totalPages: 1,
+    });
+  }),
+
+  http.patch('/api/admin/reports/:id', async ({ params, request }) => {
+    const { decision } = (await request.json()) as { decision: string };
+    const report = adminReports.find((r) => r.id === params.id);
+    if (!report) return error(404, 'REPORT_NOT_FOUND', 'REPORT_NOT_FOUND', request.url);
+    if (report.status !== 'OPEN') {
+      return error(409, 'INVALID_STATUS_TRANSITION', 'INVALID_STATUS_TRANSITION', request.url);
+    }
+    lastReportDecision = { id: String(params.id), decision };
+    report.status = decision;
+    return new HttpResponse(null, { status: 204 });
+  }),
+
+  http.patch('/api/admin/donations/:id/visibility', async ({ params, request }) => {
+    const body = (await request.json()) as { hidden: boolean; delete?: boolean; reason?: string };
+    const reports = adminReports.filter((r) => r.donationId === params.id);
+    if (reports.length === 0)
+      return error(404, 'DONATION_NOT_FOUND', 'DONATION_NOT_FOUND', request.url);
+    if (body.hidden && !body.reason) {
+      return error(400, 'VALIDATION_ERROR', 'VALIDATION_ERROR', request.url);
+    }
+    const current = reports[0].donationStatus;
+    const allowed = body.hidden
+      ? body.delete
+        ? ['AVAILABLE', 'HIDDEN']
+        : ['AVAILABLE']
+      : ['HIDDEN'];
+    if (!allowed.includes(current)) {
+      return error(409, 'INVALID_STATUS_TRANSITION', 'INVALID_STATUS_TRANSITION', request.url);
+    }
+    lastVisibilityChange = { id: String(params.id), ...body };
+    const next = body.hidden ? (body.delete ? 'CANCELLED' : 'HIDDEN') : 'AVAILABLE';
+    for (const r of reports) {
+      r.donationStatus = next;
+      if (r.status === 'OPEN') r.status = body.hidden ? 'ACCEPTED' : 'REJECTED';
+    }
     return new HttpResponse(null, { status: 204 });
   }),
 
