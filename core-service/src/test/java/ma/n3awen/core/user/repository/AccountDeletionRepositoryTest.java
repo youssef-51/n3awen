@@ -92,7 +92,7 @@ class AccountDeletionRepositoryTest {
                 INSERT INTO donations (id, donor_id, title, type, quantity, weight_kg, location, expire_at, status)
                 VALUES (?, ?, 'Couscous', 'PLAT', 10, 5,
                         CAST(public.ST_SetSRID(public.ST_MakePoint(-7.9891, 31.6258), 4326) AS public.geography),
-                        now() - interval '1 hour', 'COLLECTED')
+                        now() + interval '1 hour', 'COLLECTED')
                 """, donation, donor);
         exec("INSERT INTO point_history (id, user_id, points, reason, donation_id, created_at) VALUES (?, ?, 10, 'COLLECTED_DONOR', ?, now())",
                 UUID.randomUUID(), donor, donation);
