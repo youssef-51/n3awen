@@ -67,6 +67,7 @@ n3awen:
     default-radius-km: 5
     widened-radius-km: 10
     widen-after: 10m
+    # widen-delay: PT60S    # période du passage qui élargit le rayon des dons non réservés (défaut 60 secondes)
     # reindex-delay: PT5M    # reconstruction de l'index Redis Geo depuis PostgreSQL (défaut 5 minutes)
   impact:
     meals-per-kg: 2

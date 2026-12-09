@@ -117,8 +117,25 @@ components:
                 type: object
                 properties:
                   donationId: { $ref: '#/components/schemas/Uuid' }
-                  radiusKm: { type: integer }
-                  recipientIds: { type: array, items: { $ref: '#/components/schemas/Uuid' } }
+                  radiusKm: { type: integer, description: Nouveau rayon en km (10) }
+                  recipientIds:
+                    type: array
+                    description: Seulement les associations situées entre l'ancien et le nouveau rayon
+                    items: { $ref: '#/components/schemas/Uuid' }
+                  recipients:
+                    type: array
+                    description: Les mêmes associations avec leur distance au don en mètres (champ ajouté, version 1)
+                    items:
+                      type: object
+                      properties:
+                        associationId: { $ref: '#/components/schemas/Uuid' }
+                        distanceM: { type: integer }
+                  title: { type: string }
+                  type: { type: string }
+                  weightKg: { type: number }
+                  expireAt: { type: string, format: date-time }
+                  lat: { type: number }
+                  lng: { type: number }
     DonationReserved:
       payload:
         allOf:

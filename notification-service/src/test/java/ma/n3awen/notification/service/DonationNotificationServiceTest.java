@@ -21,6 +21,7 @@ import ma.n3awen.notification.dto.DonationPin;
 import ma.n3awen.notification.dto.NotificationPush;
 import ma.n3awen.notification.entity.Notification;
 import ma.n3awen.notification.event.DonationEvents.DonationCreated;
+import ma.n3awen.notification.event.DonationEvents.DonationWidened;
 import ma.n3awen.notification.event.DonationEvents.RecipientDistance;
 import ma.n3awen.notification.event.EventEnvelope;
 import ma.n3awen.notification.repository.NotificationRepository;
@@ -160,5 +161,79 @@ class DonationNotificationServiceTest {
         var timer = meters.get("notification.delivery.delay").timer();
         assertThat(timer.count()).isEqualTo(1);
         assertThat(timer.totalTime(java.util.concurrent.TimeUnit.MILLISECONDS)).isEqualTo(450.0);
+    }
+
+    // ---- US-24 : rayon élargi
+
+    private EventEnvelope<DonationWidened> widenedEvent(List<UUID> ids, List<RecipientDistance> recipients) {
+        return new EventEnvelope<>(eventId, "donation.widened", 1, OCCURRED_AT, null,
+                new DonationWidened(donationId, 10, ids, "Couscous du restaurant", "PLAT", new BigDecimal("10.0"),
+                        OCCURRED_AT.plusSeconds(3 * 3600), 31.6258, -7.9891, recipients));
+    }
+
+    @Test
+    void a_widened_donation_notifies_only_the_new_associations_with_their_distance() {
+        when(processedEvents.markProcessed(eventId)).thenReturn(true);
+
+        service.onDonationWidened(widenedEvent(List.of(near, far),
+                List.of(new RecipientDistance(near, 6200), new RecipientDistance(far, 9100))));
+
+        var saved = savedNotifications();
+        assertThat(saved).extracting(Notification::getUserId).containsExactly(near, far);
+        assertThat(saved.get(0).getMessage())
+                .isEqualTo("Don toujours disponible à 6,2 km : Couscous du restaurant");
+        assertThat(saved.get(1).getMessage())
+                .isEqualTo("Don toujours disponible à 9,1 km : Couscous du restaurant");
+        assertThat(saved).allSatisfy(n -> {
+            assertThat(n.getType()).isEqualTo("donation.widened");
+            assertThat(n.getDonationId()).isEqualTo(donationId);
+            assertThat(n.isRead()).isFalse();
+        });
+        var push = ArgumentCaptor.forClass(NotificationPush.class);
+        verify(pusher).pushToUser(eq(near), push.capture());
+        assertThat(push.getValue().type()).isEqualTo("donation.widened");
+        assertThat(push.getValue().donationTitle()).isEqualTo("Couscous du restaurant");
+        assertThat(push.getValue().distanceM()).isEqualTo(6200);
+        assertThat(push.getValue().lat()).isEqualTo(31.6258);
+        verify(pusher).pushToUser(eq(far), any(NotificationPush.class));
+    }
+
+    @Test
+    void a_widened_donation_is_never_broadcast_to_every_connected_association() {
+        when(processedEvents.markProcessed(eventId)).thenReturn(true);
+
+        service.onDonationWidened(widenedEvent(List.of(near), List.of(new RecipientDistance(near, 6200))));
+
+        verify(pusher, never()).broadcastDonation(any(DonationPin.class));
+    }
+
+    @Test
+    void a_redelivered_widened_event_is_ignored_completely() {
+        when(processedEvents.markProcessed(eventId)).thenReturn(false);
+
+        service.onDonationWidened(widenedEvent(List.of(near), List.of(new RecipientDistance(near, 6200))));
+
+        verify(notifications, never()).saveAll(any());
+        verifyNoInteractions(pusher);
+    }
+
+    @Test
+    void a_widened_donation_without_new_associations_saves_and_pushes_nothing() {
+        when(processedEvents.markProcessed(eventId)).thenReturn(true);
+
+        service.onDonationWidened(widenedEvent(List.of(), List.of()));
+
+        verify(notifications, never()).saveAll(any());
+        verify(pusher, never()).pushToUser(any(), any());
+    }
+
+    @Test
+    void a_widened_event_without_distances_still_notifies_the_recipient_ids() {
+        when(processedEvents.markProcessed(eventId)).thenReturn(true);
+
+        service.onDonationWidened(widenedEvent(List.of(near), null));
+
+        assertThat(savedNotifications().get(0).getMessage())
+                .isEqualTo("Don toujours disponible près de chez vous : Couscous du restaurant");
     }
 }

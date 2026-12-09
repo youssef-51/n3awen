@@ -376,6 +376,27 @@ describe('temps réel des associations et des donateurs', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['donations'] });
   });
 
+  it('alerte l’association quand le rayon d’un don s’élargit jusqu’à elle (donation.widened)', async () => {
+    signInAs('ASSOCIATION');
+    const { invalidate } = renderRealtime();
+    const client = await connectClient();
+
+    act(() =>
+      client.subscriptions.get('/user/queue/notifications')!(
+        push({ type: 'donation.widened', distanceM: 6200 }),
+      ),
+    );
+
+    expect(
+      await screen.findByText('Nouveau don à 6,2 km : Couscous du restaurant'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Voir le don' })).toHaveAttribute(
+      'href',
+      `/donations/${DONATION_ID}`,
+    );
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['donations'] });
+  });
+
   it('affiche la distance en kilomètres au-delà d’un kilomètre', async () => {
     signInAs('ASSOCIATION');
     renderRealtime();
@@ -455,6 +476,33 @@ describe('temps réel des associations et des donateurs', () => {
       'href',
       '/donations',
     );
+  });
+
+  it('compte aussi les dons élargis manqués pendant l’absence', async () => {
+    const stale = new Date(Date.now() - 300_000).toISOString();
+    server.use(
+      http.get('/api/notifications', () =>
+        HttpResponse.json({
+          content: [
+            { id: 'n1', type: 'donation.created', read: false, createdAt: stale },
+            { id: 'n2', type: 'donation.widened', read: false, createdAt: stale },
+            { id: 'n3', type: 'donation.widened', read: true, createdAt: stale },
+          ],
+          page: 0,
+          size: 20,
+          totalElements: 3,
+          totalPages: 1,
+        }),
+      ),
+    );
+    signInAs('ASSOCIATION');
+    renderRealtime();
+
+    await connectClient();
+
+    expect(
+      await screen.findByText('2 nouveaux dons sont arrivés pendant votre absence.'),
+    ).toBeInTheDocument();
   });
 
   it('n’annonce pas deux fois les mêmes dons manqués après une coupure réseau', async () => {

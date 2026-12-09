@@ -16,6 +16,7 @@ import ma.n3awen.notification.dto.DonationPin;
 import ma.n3awen.notification.dto.NotificationPush;
 import ma.n3awen.notification.entity.Notification;
 import ma.n3awen.notification.event.DonationEvents.DonationCreated;
+import ma.n3awen.notification.event.DonationEvents.DonationWidened;
 import ma.n3awen.notification.event.EventEnvelope;
 import ma.n3awen.notification.repository.NotificationRepository;
 import ma.n3awen.notification.repository.ProcessedEventStore;
@@ -36,6 +37,8 @@ public class DonationNotificationService {
 
     static final String TYPE = "donation.created";
     static final String TITLE = "Nouveau don";
+    static final String WIDENED_TYPE = "donation.widened";
+    static final String WIDENED_TITLE = "Don toujours disponible";
     static final String STATUS_AVAILABLE = "AVAILABLE";
 
     private final ProcessedEventStore processedEvents;
@@ -87,6 +90,63 @@ public class DonationNotificationService {
             }
             recordDelay(event.occurredAt());
         });
+    }
+
+    /**
+     * US-24 (N3W-50) : personne n'a réservé le don, son rayon passe à 10 km. Seules les associations situées entre
+     * l'ancien et le nouveau rayon sont dans l'événement : une notification enregistrée et poussée pour chacune,
+     * sans diffusion publique du pin (la carte des autres associations ne change pas).
+     */
+    @Transactional
+    public void onDonationWidened(EventEnvelope<DonationWidened> event) {
+        if (!processedEvents.markProcessed(event.eventId())) {
+            log.debug("Événement {} déjà traité, ignoré", event.eventId());
+            return;
+        }
+        DonationWidened donation = event.data();
+        Instant now = clock.instant();
+        String title = donation.title() == null ? "" : donation.title();
+
+        Map<UUID, Integer> recipients = new LinkedHashMap<>();
+        if (donation.recipients() != null) {
+            donation.recipients().forEach(r -> recipients.putIfAbsent(r.associationId(), r.distanceM()));
+        }
+        if (donation.recipientIds() != null) {
+            donation.recipientIds().forEach(id -> recipients.putIfAbsent(id, null));
+        }
+        if (recipients.isEmpty()) {
+            return;
+        }
+
+        List<Notification> created = new ArrayList<>();
+        List<NotificationPush> pushes = new ArrayList<>();
+        List<UUID> userIds = new ArrayList<>();
+        recipients.forEach((userId, distanceM) -> {
+            var notification = new Notification(UUID.randomUUID(), userId, WIDENED_TYPE, WIDENED_TITLE,
+                    widenedMessage(title, distanceM), donation.donationId(), now);
+            created.add(notification);
+            userIds.add(userId);
+            pushes.add(new NotificationPush(notification.getId(), WIDENED_TYPE, WIDENED_TITLE,
+                    notification.getMessage(), donation.donationId(), title, distanceM, donation.lat(), donation.lng(),
+                    donation.expireAt(), donation.weightKg(), event.occurredAt(), now, null, null));
+        });
+        notifications.saveAll(created);
+
+        AfterCommit.run(() -> {
+            for (int i = 0; i < pushes.size(); i++) {
+                try {
+                    pusher.pushToUser(userIds.get(i), pushes.get(i));
+                } catch (RuntimeException e) {
+                    // Déjà enregistrée : l'association la verra à sa prochaine connexion.
+                    log.warn("Notification {} non poussée en direct : {}", pushes.get(i).id(), e.toString());
+                }
+            }
+        });
+    }
+
+    static String widenedMessage(String donationTitle, Integer distanceM) {
+        String where = distanceM == null ? "près de chez vous" : "à " + DistanceFormatter.format(distanceM);
+        return "Don toujours disponible " + where + " : " + donationTitle;
     }
 
     static String message(String donationTitle, Integer distanceM) {
