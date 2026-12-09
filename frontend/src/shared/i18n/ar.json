@@ -80,7 +80,8 @@
     "ACCOUNT_SUSPENDED": "حسابكم معلّق. تواصلوا مع فريق نْعاون.",
     "ACCOUNT_BANNED": "تم حظر حسابكم.",
     "INVALID_STATUS_TRANSITION": "لا يمكن تغيير حالة هذا الحساب بهذه الطريقة.",
-    "USER_NOT_FOUND": "الحساب غير موجود."
+    "USER_NOT_FOUND": "الحساب غير موجود.",
+    "REPORT_ALREADY_FILED": "سبق لكم أن أبلغتم عن هذا التبرع."
   },
   "verification": {
     "title": "التحقق من جمعيتكم",
@@ -519,5 +520,22 @@
     "sending": "جارٍ الإرسال…",
     "acceptedNotice": "شكرًا: تم تسجيل الاستلام.",
     "rejectedNotice": "شكرًا: يبقى عدم الاستلام مسجلاً."
+  },
+  "report": {
+    "open": "إبلاغ",
+    "title": "إبلاغ",
+    "reason": "السبب",
+    "choose": "اختاروا سببًا",
+    "comment": "تفاصيل (اختياري)",
+    "send": "إرسال البلاغ",
+    "reasonRequired": "اختاروا سببًا.",
+    "sent": "شكرًا، تم إرسال بلاغكم إلى فريق نْعاون.",
+    "reasons": {
+      "PRODUIT_PERIME": "منتوج فاسد أو منتهي الصلاحية",
+      "INFORMATIONS_TROMPEUSES": "معلومات مضلِّلة عن التبرع",
+      "ASSOCIATION_ABSENTE": "لم تحضر الجمعية",
+      "REVENTE_SUSPECTEE": "اشتباه في إعادة البيع",
+      "AUTRE": "سبب آخر"
+    }
   }
 }

@@ -833,7 +833,17 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Signaler un don (US-28) */
+        /**
+         * Signaler un don (US-28)
+         * @description Une association vérifiée signale un don (`PRODUIT_PERIME`, `INFORMATIONS_TROMPEUSES`, `AUTRE`) ; un donateur
+         *     signale, sur un de ses dons, l'association absente ou une revente suspectée (`ASSOCIATION_ABSENTE`,
+         *     `REVENTE_SUSPECTEE`, `AUTRE`). Un signalement par compte et par don (409 `REPORT_ALREADY_FILED`).
+         *
+         *     Quand 3 comptes d'association différents ont signalé le même don, il passe en `HIDDEN` : il disparaît de la
+         *     carte et de la recherche jusqu'à la décision de l'admin (N3W-38). Seul un don `AVAILABLE` est masqué ; les
+         *     signalements d'un donateur ne masquent jamais son propre don. Un don masqué ou annulé est introuvable pour
+         *     une association (404), comme le don d'un autre donateur.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -857,6 +867,7 @@ export interface paths {
                     content?: never;
                 };
                 400: components["responses"]["ValidationError"];
+                403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
                 409: components["responses"]["Conflict"];
             };
@@ -2524,8 +2535,12 @@ export interface components {
             totalPages?: number;
         };
         ReportRequest: {
-            /** @example PRODUIT_PERIME */
-            reason: string;
+            /**
+             * @description Les deux premiers sont réservés aux associations, les deux suivants aux donateurs
+             * @example PRODUIT_PERIME
+             * @enum {string}
+             */
+            reason: "PRODUIT_PERIME" | "INFORMATIONS_TROMPEUSES" | "ASSOCIATION_ABSENTE" | "REVENTE_SUSPECTEE" | "AUTRE";
             comment?: string;
         };
         ReportPage: {

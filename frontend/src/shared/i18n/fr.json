@@ -80,7 +80,8 @@
     "ACCOUNT_SUSPENDED": "Votre compte est suspendu. Contactez l'équipe N3awen.",
     "ACCOUNT_BANNED": "Votre compte a été banni.",
     "INVALID_STATUS_TRANSITION": "Ce changement de statut n'est pas possible pour ce compte.",
-    "USER_NOT_FOUND": "Compte introuvable."
+    "USER_NOT_FOUND": "Compte introuvable.",
+    "REPORT_ALREADY_FILED": "Vous avez déjà signalé ce don."
   },
   "verification": {
     "title": "Vérification de votre association",
@@ -496,5 +497,22 @@
     "sending": "Envoi…",
     "acceptedNotice": "Merci : la collecte est enregistrée.",
     "rejectedNotice": "Merci : la non-collecte est maintenue."
+  },
+  "report": {
+    "open": "Signaler",
+    "title": "Signaler",
+    "reason": "Motif",
+    "choose": "Choisir un motif",
+    "comment": "Précisions (facultatif)",
+    "send": "Envoyer le signalement",
+    "reasonRequired": "Choisissez un motif.",
+    "sent": "Merci, votre signalement a été transmis à l'équipe N3awen.",
+    "reasons": {
+      "PRODUIT_PERIME": "Produit périmé ou avarié",
+      "INFORMATIONS_TROMPEUSES": "Informations trompeuses sur le don",
+      "ASSOCIATION_ABSENTE": "L'association ne s'est pas présentée",
+      "REVENTE_SUSPECTEE": "Revente suspectée",
+      "AUTRE": "Autre motif"
+    }
   }
 }
