@@ -37,6 +37,19 @@ function ToastItem({ toast }: { toast: Toast }) {
       toast.audience === 'donor'
         ? t('notifications.viewMyDonations')
         : t('notifications.viewMyCollections');
+  } else if (toast.kind === 'moderation') {
+    // Titre inconnu : le texte français du serveur reste lisible.
+    text =
+      toast.title === null
+        ? toast.message
+        : t(`notifications.moderation.${toast.event}`, {
+            title: toast.title,
+            defaultValue: toast.message,
+          });
+    // Un don de donateur : « Mes dons » ; un signalement d'association : la carte des dons.
+    const toDonations = toast.audience === 'donor';
+    href = toDonations ? '/me/donations' : '/donations';
+    linkLabel = toDonations ? t('notifications.viewMyDonations') : t('notifications.viewMap');
   } else if (toast.kind === 'lifecycle') {
     const locale = i18n.language === 'ar' ? 'ar-MA' : 'fr-FR';
     const weight =

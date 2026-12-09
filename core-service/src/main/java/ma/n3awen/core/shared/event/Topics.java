@@ -15,6 +15,8 @@ public final class Topics {
     public static final String ADMIN_ALERT = "admin.alert";
     public static final String RESERVATION_DISPUTED = "reservation.disputed";
     public static final String RESERVATION_DISPUTE_RESOLVED = "reservation.dispute_resolved";
+    public static final String DONATION_MODERATED = "donation.moderated";
+    public static final String REPORT_DECIDED = "report.decided";
 
     private Topics() {
     }

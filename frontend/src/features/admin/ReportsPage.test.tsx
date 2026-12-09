@@ -115,6 +115,19 @@ describe('ReportsPage', () => {
     });
   });
 
+  it("rejeter le signalement d'un don masqué le rétablit quand il repasse sous 3 en attente", async () => {
+    renderPage();
+    const card = await cardOf('Pain du jour');
+
+    await userEvent.click(within(card).getByRole('button', { name: 'Rejeter' }));
+
+    await vi.waitFor(() => expect(screen.queryByText('Pain du jour')).not.toBeInTheDocument());
+    await userEvent.selectOptions(screen.getByLabelText('Signalements'), 'REJECTED');
+    const rejected = await cardOf('Pain du jour');
+    expect(within(rejected).getByText('Don en ligne')).toBeInTheDocument(); // plus masqué
+    expect(lastVisibilityChange).toBeNull(); // le rétablissement vient du serveur, pas d'un second appel
+  });
+
   it('affiche les signalements déjà traités avec leur filtre', async () => {
     renderPage();
     await cardOf('Couscous du restaurant');

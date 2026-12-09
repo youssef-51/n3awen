@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { listNotifications } from '../api/notifications';
 import { useSession } from '../auth/session';
 import { playNotificationSound } from './sound';
-import { useToasts, type LifecycleType } from './toastStore';
+import { useToasts, type LifecycleType, type ModerationType } from './toastStore';
 
 /** Message poussé par notification-service sur /user/queue/notifications. */
 export interface NotificationPush {
@@ -31,6 +31,15 @@ const LIFECYCLE: Record<string, LifecycleType> = {
   'donation.cancelled': 'cancelled',
   // Seule la réservation est annulée (le don redevient disponible) : autre texte que « don annulé ».
   'reservation.cancelled': 'reservationCancelled',
+};
+
+/** Modération (US-28) : un type par action, pour que l'écran choisisse son texte. */
+const MODERATION: Record<string, ModerationType> = {
+  'donation.hidden': 'hidden',
+  'donation.restored': 'restored',
+  'donation.deleted': 'deleted',
+  'report.accepted': 'reportAccepted',
+  'report.rejected': 'reportRejected',
 };
 
 const HEARTBEAT_MS = 10_000;
@@ -115,6 +124,7 @@ export function useRealtimeNotifications() {
         client.subscribe('/user/queue/notifications', (message) => {
           const push = JSON.parse(message.body) as NotificationPush;
           const lifecycle = LIFECYCLE[push.type];
+          const moderation = MODERATION[push.type];
           if (push.type === 'association.blocked') {
             addToast({
               id: push.id,
@@ -131,6 +141,15 @@ export function useRealtimeNotifications() {
               kind: 'dispute',
               event: push.type === 'reservation.disputed' ? 'disputed' : 'resolved',
               audience: isAssociation ? 'association' : 'donor',
+            });
+          } else if (moderation) {
+            addToast({
+              id: push.id,
+              kind: 'moderation',
+              event: moderation,
+              audience: isAssociation ? 'association' : 'donor',
+              title: push.donationTitle ?? null,
+              message: push.message ?? '',
             });
           } else if (lifecycle) {
             addToast({

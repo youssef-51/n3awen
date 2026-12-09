@@ -4,11 +4,16 @@ import { create } from 'zustand';
 export type LifecycleType =
   'reserved' | 'released' | 'collected' | 'expired' | 'cancelled' | 'reservationCancelled';
 
+/** Modération (US-28) : un don masqué, rétabli ou supprimé, ou la décision prise sur un signalement. */
+export type ModerationType =
+  'hidden' | 'restored' | 'deleted' | 'reportAccepted' | 'reportRejected';
+
 /**
  * Alerte en direct : un don proche, un résumé des dons arrivés pendant l'absence de l'association,
  * un changement de statut d'un don (réservé, libéré, collecté, expiré, annulé),
  * le blocage des réservations de l'association (until : fin du blocage),
- * ou une réclamation « j'étais sur place » déposée (pour le donateur) ou tranchée (N3W-51).
+ * une réclamation « j'étais sur place » déposée (pour le donateur) ou tranchée (N3W-51),
+ * ou la modération d'un don signalé (don masqué, rétabli, supprimé ; signalement retenu ou non).
  * title est vide pour un don antérieur au service : on affiche alors le texte français du serveur (message).
  */
 export type Toast =
@@ -20,6 +25,14 @@ export type Toast =
       kind: 'dispute';
       event: 'disputed' | 'resolved';
       audience: 'donor' | 'association';
+    }
+  | {
+      id: string;
+      kind: 'moderation';
+      event: ModerationType;
+      audience: 'donor' | 'association';
+      title: string | null;
+      message: string;
     }
   | {
       id: string;

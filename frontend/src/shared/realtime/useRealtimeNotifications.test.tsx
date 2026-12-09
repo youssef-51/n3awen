@@ -293,6 +293,50 @@ describe('temps réel des associations et des donateurs', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['my-reservations'] });
   });
 
+  it('prévient le donateur que son don a été masqué', async () => {
+    signInAs('DONOR');
+    renderRealtime();
+    const client = await connectClient();
+
+    act(() =>
+      client.subscriptions.get('/user/queue/notifications')!(
+        push({ type: 'donation.hidden', distanceM: null }),
+      ),
+    );
+
+    expect(
+      await screen.findByText(
+        'Votre don « Couscous du restaurant » a été masqué à la suite de signalements.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Voir mes dons' })).toHaveAttribute(
+      'href',
+      '/me/donations',
+    );
+  });
+
+  it('prévient celui qui a signalé de la décision de l’admin', async () => {
+    signInAs('ASSOCIATION');
+    renderRealtime();
+    const client = await connectClient();
+
+    act(() =>
+      client.subscriptions.get('/user/queue/notifications')!(
+        push({ type: 'report.accepted', donationId: null, distanceM: null }),
+      ),
+    );
+
+    expect(
+      await screen.findByText(
+        'Merci : votre signalement concernant « Couscous du restaurant » a été retenu.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Voir la carte des dons' })).toHaveAttribute(
+      'href',
+      '/donations',
+    );
+  });
+
   it('prévient le donateur que l’association a annulé sa réservation', async () => {
     signInAs('DONOR');
     renderRealtime();

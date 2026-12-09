@@ -5,6 +5,8 @@ import lombok.extern.slf4j.Slf4j;
 import ma.n3awen.notification.event.AdminEvents.AdminAlert;
 import ma.n3awen.notification.event.AssociationEvents.AssociationBlocked;
 import ma.n3awen.notification.event.EventEnvelope;
+import ma.n3awen.notification.event.ModerationEvents.DonationModerated;
+import ma.n3awen.notification.event.ModerationEvents.ReportDecided;
 import ma.n3awen.notification.event.ReservationEvents.DisputeResolved;
 import ma.n3awen.notification.event.ReservationEvents.ReservationDisputed;
 import ma.n3awen.notification.event.Topics;
@@ -15,7 +17,8 @@ import tools.jackson.databind.JavaType;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Lit les événements de compte (blocage d'une association, alerte admin, réclamation « j'étais sur place ») et les confie au service de notification.
+ * Lit les événements de compte (blocage d'une association, alerte admin, réclamation « j'étais sur place », modération
+ * des dons signalés) et les confie au service de notification.
  * Les erreurs suivent la politique de KafkaErrorConfig : 3 nouvelles tentatives puis topic .DLT.
  */
 @Component
@@ -57,6 +60,22 @@ public class AccountEventsConsumer {
         EventEnvelope<DisputeResolved> event = read(payload, DisputeResolved.class);
         if (supported(event)) {
             service.onDisputeResolved(event);
+        }
+    }
+
+    @KafkaListener(topics = Topics.DONATION_MODERATED)
+    public void onDonationModerated(String payload) {
+        EventEnvelope<DonationModerated> event = read(payload, DonationModerated.class);
+        if (supported(event)) {
+            service.onDonationModerated(event);
+        }
+    }
+
+    @KafkaListener(topics = Topics.REPORT_DECIDED)
+    public void onReportDecided(String payload) {
+        EventEnvelope<ReportDecided> event = read(payload, ReportDecided.class);
+        if (supported(event)) {
+            service.onReportDecided(event);
         }
     }
 

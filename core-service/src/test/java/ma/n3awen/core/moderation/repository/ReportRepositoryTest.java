@@ -164,6 +164,7 @@ class ReportRepositoryTest {
         assertThat(found).isPresent();
         assertThat(found.get().donorId()).isEqualTo(donor);
         assertThat(found.get().status()).isEqualTo(DonationStatus.RESERVED);
+        assertThat(found.get().title()).isEqualTo("Couscous");
         assertThat(repository.lockDonation(UUID.randomUUID())).isEmpty();
     }
 }

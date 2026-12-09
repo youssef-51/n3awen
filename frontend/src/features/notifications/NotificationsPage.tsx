@@ -44,11 +44,12 @@ export default function NotificationsPage() {
     timeStyle: 'short',
   });
 
-  /** Le don concerné : l'association ouvre sa fiche, le donateur retrouve ses dons (il n'a pas de fiche publique). */
+  /** Le don concerné : l'association ouvre sa fiche, le donateur retrouve ses dons (il n'a pas de fiche publique), l'admin la file « Signalements ». */
   const linkFor = (donationId?: string) => {
     if (!donationId) return null;
     if (role === 'ASSOCIATION') return `/donations/${donationId}`;
     if (role === 'DONOR') return '/me/donations';
+    if (role === 'ADMIN') return '/admin/reports'; // don masqué automatiquement : à examiner
     return null;
   };
 

@@ -9,11 +9,13 @@ import ma.n3awen.core.moderation.dto.ReportRequest;
 import ma.n3awen.core.moderation.model.ReportReason;
 import ma.n3awen.core.moderation.repository.ReportRepository;
 import ma.n3awen.core.shared.event.DonationEvents.DonationCancelled;
+import ma.n3awen.core.shared.event.ModerationEvents.DonationModerated;
 import ma.n3awen.core.shared.event.Topics;
 import ma.n3awen.core.shared.exception.BusinessException;
 import ma.n3awen.core.shared.exception.ErrorCode;
 import ma.n3awen.core.shared.outbox.OutboxService;
 import ma.n3awen.core.user.model.UserType;
+import ma.n3awen.core.user.service.UserBlockService;
 import ma.n3awen.core.user.service.UserService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,6 +34,7 @@ public class ReportService {
 
     private final ReportRepository reports;
     private final UserService userService;
+    private final UserBlockService userBlocks;
     private final OutboxService outbox;
     private final Clock clock;
 
@@ -72,6 +75,9 @@ public class ReportService {
             // Même événement qu'une annulation sans réservation : les cartes retirent le pin, personne n'est notifié.
             outbox.publish(Topics.DONATION_CANCELLED, donationId,
                     new DonationCancelled(donationId, donation.donorId(), null, "DONOR", null));
+            // Le donateur apprend que son don est masqué ; les administrateurs, qu'il y a un don à examiner.
+            outbox.publish(Topics.DONATION_MODERATED, donationId, new DonationModerated(donationId, donation.title(),
+                    donation.donorId(), "HIDDEN", "SYSTEM", userBlocks.activeAdminIds()));
             log.info("Don {} masqué : {} associations l'ont signalé", donationId, HIDE_THRESHOLD);
         }
     }

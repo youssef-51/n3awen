@@ -51,7 +51,8 @@ class KafkaErrorConfigTest {
                 "donation.collected.DLT", "donation.expired.DLT", "donation.cancelled.DLT",
                 "donation.widened.DLT",
                 "association.blocked.DLT", "admin.alert.DLT",
-                "reservation.disputed.DLT", "reservation.dispute_resolved.DLT");
+                "reservation.disputed.DLT", "reservation.dispute_resolved.DLT",
+                "donation.moderated.DLT", "report.decided.DLT");
         assertThat(topics).allSatisfy(topic -> assertThat(topic.numPartitions()).isEqualTo(3));
     }
 }
