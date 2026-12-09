@@ -76,7 +76,11 @@
     "DISPUTE_WINDOW_CLOSED": "Le délai de 24 h pour contester est écoulé.",
     "DISPUTE_ALREADY_FILED": "Une réclamation a déjà été déposée pour cette réservation.",
     "NO_PENDING_DISPUTE": "Aucune réclamation n'est en attente pour cette réservation.",
-    "DISPUTE_DONATION_TAKEN": "Le don a été réservé ou collecté par quelqu'un d'autre : la réclamation ne peut plus être acceptée."
+    "DISPUTE_DONATION_TAKEN": "Le don a été réservé ou collecté par quelqu'un d'autre : la réclamation ne peut plus être acceptée.",
+    "ACCOUNT_SUSPENDED": "Votre compte est suspendu. Contactez l'équipe N3awen.",
+    "ACCOUNT_BANNED": "Votre compte a été banni.",
+    "INVALID_STATUS_TRANSITION": "Ce changement de statut n'est pas possible pour ce compte.",
+    "USER_NOT_FOUND": "Compte introuvable."
   },
   "verification": {
     "title": "Vérification de votre association",
@@ -129,6 +133,36 @@
       "noReason": "Aucun motif indiqué.",
       "accept": "Donner raison à l'association",
       "reject": "Maintenir la non-collecte"
+    },
+    "navUsers": "Utilisateurs",
+    "users": {
+      "title": "Utilisateurs",
+      "help": "Suspendre est réversible. Bannir est définitif. Les dons en ligne et les réservations en cours du compte sont annulés, sans pénalité pour l'association. Chaque action est inscrite au journal d'administration.",
+      "filterType": "Type de compte",
+      "filterStatus": "Statut",
+      "all": "Tous",
+      "empty": "Aucun compte ne correspond.",
+      "type": {
+        "DONOR": "Donateur",
+        "ASSOCIATION": "Association",
+        "ADMIN": "Administrateur"
+      },
+      "status": {
+        "PENDING": "En attente",
+        "ACTIVE": "Actif",
+        "REJECTED": "Refusé",
+        "SUSPENDED": "Suspendu",
+        "BANNED": "Banni",
+        "DELETED": "Supprimé"
+      },
+      "suspend": "Suspendre",
+      "ban": "Bannir",
+      "reactivate": "Réactiver",
+      "reasonSuspend": "Motif de la suspension",
+      "reasonBan": "Motif du bannissement",
+      "previous": "Précédent",
+      "next": "Suivant",
+      "pageOf": "Page {{page}} sur {{total}}"
     }
   },
   "map": {

@@ -85,11 +85,44 @@ class AuthServiceTest {
     }
 
     @Test
-    void login_banned_account_is_refused() {
+    void login_banned_account_is_refused_with_401() {
         when(users.findByEmailIgnoreCase("a@b.ma")).thenReturn(Optional.of(user(true, AccountStatus.BANNED)));
+        assertThatThrownBy(() -> service.login(new LoginRequest("a@b.ma", "secret123")))
+                .isInstanceOfSatisfying(BusinessException.class, e -> {
+                    assertThat(e.code()).isEqualTo(ErrorCode.ACCOUNT_BANNED);
+                    assertThat(e.code().status().value()).isEqualTo(401);
+                });
+    }
+
+    @Test
+    void login_suspended_account_is_refused_with_401() {
+        when(users.findByEmailIgnoreCase("a@b.ma")).thenReturn(Optional.of(user(true, AccountStatus.SUSPENDED)));
+        assertThatThrownBy(() -> service.login(new LoginRequest("a@b.ma", "secret123")))
+                .isInstanceOfSatisfying(BusinessException.class, e -> {
+                    assertThat(e.code()).isEqualTo(ErrorCode.ACCOUNT_SUSPENDED);
+                    assertThat(e.code().status().value()).isEqualTo(401);
+                });
+    }
+
+    @Test
+    void login_rejected_account_keeps_its_403() {
+        when(users.findByEmailIgnoreCase("a@b.ma")).thenReturn(Optional.of(user(true, AccountStatus.REJECTED)));
         assertThatThrownBy(() -> service.login(new LoginRequest("a@b.ma", "secret123")))
                 .isInstanceOfSatisfying(BusinessException.class,
                         e -> assertThat(e.code()).isEqualTo(ErrorCode.ACCOUNT_NOT_ACTIVE));
+    }
+
+    @Test
+    void refresh_of_a_suspended_account_is_refused() {
+        User u = user(true, AccountStatus.SUSPENDED);
+        RefreshToken stored = new RefreshToken(UUID.randomUUID(), u.getId(), TokenHasher.hash("t"),
+                clock.instant().plusSeconds(60), clock.instant());
+        when(refreshTokens.findByTokenHash(TokenHasher.hash("t"))).thenReturn(Optional.of(stored));
+        when(users.findById(u.getId())).thenReturn(Optional.of(u));
+
+        assertThatThrownBy(() -> service.refresh("t"))
+                .isInstanceOfSatisfying(BusinessException.class,
+                        e -> assertThat(e.code()).isEqualTo(ErrorCode.ACCOUNT_SUSPENDED));
     }
 
     @Test
