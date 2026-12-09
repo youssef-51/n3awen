@@ -50,9 +50,7 @@ export default function ReportsPage() {
         </select>
       </label>
 
-      {!isLoading && items.length === 0 && (
-        <p className="text-base">{t('admin.reports.empty')}</p>
-      )}
+      {!isLoading && items.length === 0 && <p className="text-base">{t('admin.reports.empty')}</p>}
       {items.map((r) => (
         <ReportCard key={r.id} report={r} />
       ))}
@@ -136,7 +134,9 @@ function ReportCard({ report: r }: { report: AdminReport }) {
           {t(`admin.reports.donationStatus.${donationStatus}`)}
         </span>
       </div>
-      <p className="text-base font-medium">{t(`report.reasons.${r.reason}`, { defaultValue: r.reason })}</p>
+      <p className="text-base font-medium">
+        {t(`report.reasons.${r.reason}`, { defaultValue: r.reason })}
+      </p>
       {r.comment && <p className="text-base text-gray-700">{r.comment}</p>}
       <p className="text-base text-gray-600">
         {t('admin.reports.by', {

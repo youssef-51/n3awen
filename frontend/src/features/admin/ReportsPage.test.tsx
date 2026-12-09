@@ -21,7 +21,7 @@ async function cardOf(title: string) {
 }
 
 describe('ReportsPage', () => {
-  it('liste les signalements en attente avec le motif, l\'auteur et l\'état du don', async () => {
+  it("liste les signalements en attente avec le motif, l'auteur et l'état du don", async () => {
     renderPage();
 
     const card = await cardOf('Couscous du restaurant');
@@ -39,7 +39,9 @@ describe('ReportsPage', () => {
 
     await userEvent.click(within(card).getByRole('button', { name: 'Accepter' }));
 
-    await vi.waitFor(() => expect(screen.queryByText('Couscous du restaurant')).not.toBeInTheDocument());
+    await vi.waitFor(() =>
+      expect(screen.queryByText('Couscous du restaurant')).not.toBeInTheDocument(),
+    );
     expect(lastReportDecision).toEqual({
       id: '00000000-0000-0000-0000-000000007001',
       decision: 'ACCEPTED',
@@ -53,7 +55,9 @@ describe('ReportsPage', () => {
 
     await userEvent.click(within(card).getByRole('button', { name: 'Rejeter' }));
 
-    await vi.waitFor(() => expect(screen.queryByText('Couscous du restaurant')).not.toBeInTheDocument());
+    await vi.waitFor(() =>
+      expect(screen.queryByText('Couscous du restaurant')).not.toBeInTheDocument(),
+    );
     expect(lastReportDecision?.decision).toBe('REJECTED');
   });
 
@@ -77,7 +81,9 @@ describe('ReportsPage', () => {
       reason: 'Photo trompeuse',
     });
     // Ses signalements en attente sont acceptés : la ligne quitte la file
-    await vi.waitFor(() => expect(screen.queryByText('Couscous du restaurant')).not.toBeInTheDocument());
+    await vi.waitFor(() =>
+      expect(screen.queryByText('Couscous du restaurant')).not.toBeInTheDocument(),
+    );
   });
 
   it('supprime un don masqué avec un motif', async () => {
@@ -85,7 +91,10 @@ describe('ReportsPage', () => {
     const card = await cardOf('Pain du jour');
 
     await userEvent.click(within(card).getByRole('button', { name: 'Supprimer le don' }));
-    await userEvent.type(within(card).getByLabelText('Motif de la suppression'), 'Contenu inapproprié');
+    await userEvent.type(
+      within(card).getByLabelText('Motif de la suppression'),
+      'Contenu inapproprié',
+    );
     await userEvent.click(within(card).getByRole('button', { name: 'Confirmer' }));
 
     await vi.waitFor(() => expect(lastVisibilityChange?.delete).toBe(true));
@@ -115,11 +124,17 @@ describe('ReportsPage', () => {
     expect(await screen.findByText('Aucun signalement.')).toBeInTheDocument();
   });
 
-  it('explique qu\'un signalement vient d\'être traité par un autre admin (409)', async () => {
+  it("explique qu'un signalement vient d'être traité par un autre admin (409)", async () => {
     server.use(
       http.patch('/api/admin/reports/:id', () =>
         HttpResponse.json(
-          { code: 'INVALID_STATUS_TRANSITION', message: 'x', status: 409, path: '/', timestamp: 't' },
+          {
+            code: 'INVALID_STATUS_TRANSITION',
+            message: 'x',
+            status: 409,
+            path: '/',
+            timestamp: 't',
+          },
           { status: 409 },
         ),
       ),
@@ -129,6 +144,6 @@ describe('ReportsPage', () => {
 
     await userEvent.click(within(card).getByRole('button', { name: 'Accepter' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('vient d\'être traité');
+    expect(await screen.findByRole('alert')).toHaveTextContent("vient d'être traité");
   });
 });

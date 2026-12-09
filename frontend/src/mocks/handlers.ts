@@ -456,7 +456,8 @@ export const handlers = [
   http.patch('/api/admin/donations/:id/visibility', async ({ params, request }) => {
     const body = (await request.json()) as { hidden: boolean; delete?: boolean; reason?: string };
     const reports = adminReports.filter((r) => r.donationId === params.id);
-    if (reports.length === 0) return error(404, 'DONATION_NOT_FOUND', 'DONATION_NOT_FOUND', request.url);
+    if (reports.length === 0)
+      return error(404, 'DONATION_NOT_FOUND', 'DONATION_NOT_FOUND', request.url);
     if (body.hidden && !body.reason) {
       return error(400, 'VALIDATION_ERROR', 'VALIDATION_ERROR', request.url);
     }
