@@ -192,6 +192,8 @@ const initialProfile = () => ({
   verificationStatus: null,
 });
 let profile = initialProfile();
+/** Vrai une fois DELETE /api/users/me appelé. */
+export let accountDeleted = false;
 
 /** Deux dons proches arrivés il y a 5 minutes, non lus (association connectée). */
 const initialNotifications = () => [
@@ -234,6 +236,7 @@ export function resetMockData() {
   collect = initialCollect();
   bread = initialBread();
   profile = initialProfile();
+  accountDeleted = false;
   notifications = initialNotifications();
   lastCreateDonationBody = null;
   lastUpdateDonationBody = null;
@@ -499,6 +502,12 @@ export const handlers = [
 
   /** « Mes dons » du donateur : le don 1001 est réservé (réservation 2001) tant que la collecte n'est pas confirmée. */
   http.get('/api/users/me', () => HttpResponse.json(profile)),
+
+  /** Suppression du compte (US-06) : le faux serveur enregistre seulement qu'elle a eu lieu. */
+  http.delete('/api/users/me', () => {
+    accountDeleted = true;
+    return new HttpResponse(null, { status: 204 });
+  }),
 
   /** Champ absent = inchangé ; chaîne vide = effacer. Même règle que le serveur. */
   http.patch('/api/users/me', async ({ request }) => {

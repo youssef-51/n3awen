@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { useTranslation } from 'react-i18next';
 import { apiErrorCode } from '../../shared/api/errors';
 import {
+  deleteAccount,
   getProfile,
   updateProfile,
   uploadProfilePhoto,
@@ -299,6 +300,62 @@ export default function ProfilePage() {
           {save.isPending ? t('profile.saving') : t('profile.save')}
         </Button>
       </form>
+
+      {profile.type !== 'ADMIN' && <DeleteAccount message={message} />}
+    </section>
+  );
+}
+
+/** « Supprimer mon compte » (US-06, loi 09-08) : action définitive, demandée en deux temps. */
+function DeleteAccount({ message }: { message: (e: unknown) => string }) {
+  const { t } = useTranslation();
+  const signOut = useSession((s) => s.signOut);
+  const queryClient = useQueryClient();
+  const [confirming, setConfirming] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const remove = useMutation({
+    mutationFn: deleteAccount,
+    onSuccess: () => {
+      queryClient.clear();
+      signOut(); // plus de session : la page renvoie vers la connexion
+    },
+    onError: (e) => setError(message(e)),
+  });
+
+  return (
+    <section
+      aria-labelledby="delete-account"
+      className="space-y-3 rounded-xl border border-red-200 p-4"
+    >
+      <h2 id="delete-account" className="text-lg font-semibold text-red-700">
+        {t('profile.delete.title')}
+      </h2>
+      <p className="text-base text-gray-700">{t('profile.delete.help')}</p>
+      {!confirming ? (
+        <Button variant="outline" onClick={() => setConfirming(true)}>
+          {t('profile.delete.start')}
+        </Button>
+      ) : (
+        <div className="space-y-2">
+          <p role="alert" className="text-base font-medium text-red-700">
+            {t('profile.delete.warning')}
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            <Button onClick={() => remove.mutate()} disabled={remove.isPending}>
+              {t('profile.delete.confirm')}
+            </Button>
+            <Button variant="outline" onClick={() => setConfirming(false)}>
+              {t('admin.cancel')}
+            </Button>
+          </div>
+        </div>
+      )}
+      {error && (
+        <p role="alert" className="text-base text-red-600">
+          {error}
+        </p>
+      )}
     </section>
   );
 }

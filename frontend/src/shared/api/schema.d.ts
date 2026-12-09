@@ -246,7 +246,18 @@ export interface paths {
         };
         put?: never;
         post?: never;
-        /** Supprimer mon compte (US-06, anonymisation) */
+        /**
+         * Supprimer mon compte (US-06, anonymisation)
+         * @description Définitif. Donateur ou association (403 pour un administrateur, et pour un compte non actif).
+         *     Le compte passe à DELETED et ne peut plus se connecter. Anonymisés : nom, email (remplacé par une adresse
+         *     `deleted-<id>@deleted.invalid`, l'adresse d'origine redevient utilisable), téléphone, quartier, adresse, position,
+         *     photo (effacée du stockage), consentement ; pour une association : nom légal, numéro d'enregistrement, responsable,
+         *     adresse de distribution et scan du récépissé (effacé du stockage). Les commentaires libres des signalements sont
+         *     effacés. L'historique (dons, réservations, points) est conservé, rattaché à un compte sans nom.
+         *
+         *     Les dons en ligne d'un donateur sont annulés (avec la réservation en cours), les réservations en cours d'une
+         *     association sont annulées sans pénalité et leurs dons reviennent sur la carte. Toutes les sessions sont fermées.
+         */
         delete: {
             parameters: {
                 query?: never;
@@ -264,7 +275,8 @@ export interface paths {
                     content?: never;
                 };
                 401: components["responses"]["Unauthorized"];
-                409: components["responses"]["Conflict"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
             };
         };
         options?: never;
