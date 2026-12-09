@@ -10,4 +10,7 @@ public interface DocumentStorage {
 
     /** URL signée de lecture, valable la durée donnée (le bucket reste privé). */
     String presignedUrl(String key, Duration validity);
+
+    /** Supprime le fichier (suppression de compte). Sans effet si la clé n'existe pas. */
+    void delete(String key);
 }

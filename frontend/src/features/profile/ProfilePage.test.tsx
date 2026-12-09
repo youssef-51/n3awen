@@ -9,6 +9,7 @@ import ProfilePage from './ProfilePage';
 import { server } from '../../mocks/server';
 import * as profileApi from '../../shared/api/profile';
 import { useSession } from '../../shared/auth/session';
+import { accountDeleted } from '../../mocks/handlers';
 
 // jsdom + XHR ne savent pas envoyer un FormData à travers msw : l'envoi du fichier est simulé ici,
 // le reste (lecture et modification du profil) passe par le vrai client HTTP.
@@ -292,5 +293,66 @@ describe('ProfilePage', () => {
     renderPage();
 
     expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+  });
+
+  describe('suppression du compte (US-06)', () => {
+    it('demande une confirmation, puis supprime le compte et ferme la session', async () => {
+      renderPage();
+      const user = userEvent.setup();
+      await screen.findByLabelText('Nom');
+
+      await user.click(screen.getByRole('button', { name: 'Supprimer mon compte' }));
+      expect(screen.getByRole('alert')).toHaveTextContent('Confirmer la suppression');
+      expect(accountDeleted).toBe(false); // rien n'est supprimé avant la confirmation
+
+      await user.click(screen.getByRole('button', { name: 'Oui, supprimer définitivement' }));
+
+      await waitFor(() => expect(accountDeleted).toBe(true));
+      await waitFor(() => expect(useSession.getState().role).toBeNull());
+      expect(useSession.getState().accessToken).toBeNull();
+    });
+
+    it('permet d’annuler sans rien supprimer', async () => {
+      renderPage();
+      const user = userEvent.setup();
+      await screen.findByLabelText('Nom');
+
+      await user.click(screen.getByRole('button', { name: 'Supprimer mon compte' }));
+      await user.click(screen.getByRole('button', { name: 'Annuler' }));
+
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Supprimer mon compte' })).toBeInTheDocument();
+      expect(accountDeleted).toBe(false);
+      expect(useSession.getState().role).toBe('DONOR');
+    });
+
+    it('garde la session et affiche l’erreur si le serveur refuse', async () => {
+      server.use(
+        http.delete('/api/users/me', () =>
+          HttpResponse.json({ status: 403, code: 'ACCOUNT_NOT_ACTIVE' }, { status: 403 }),
+        ),
+      );
+      renderPage();
+      const user = userEvent.setup();
+      await screen.findByLabelText('Nom');
+
+      await user.click(screen.getByRole('button', { name: 'Supprimer mon compte' }));
+      await user.click(screen.getByRole('button', { name: 'Oui, supprimer définitivement' }));
+
+      expect(await screen.findByText("Votre compte n'est pas actif.")).toBeInTheDocument();
+      expect(useSession.getState().role).toBe('DONOR');
+    });
+
+    it('n’est pas proposée à un administrateur', async () => {
+      server.use(
+        http.get('/api/users/me', () => HttpResponse.json(profileJson({ type: 'ADMIN' }))),
+      );
+      renderPage();
+      await screen.findByLabelText('Nom');
+
+      expect(
+        screen.queryByRole('button', { name: 'Supprimer mon compte' }),
+      ).not.toBeInTheDocument();
+    });
   });
 });

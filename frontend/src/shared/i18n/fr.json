@@ -412,7 +412,14 @@
     "geoConsentHelp": "Facultatif, distinct des conditions d'utilisation (loi 09-08). Sert uniquement à recentrer la carte des dons ; vous pouvez le retirer à tout moment.",
     "save": "Enregistrer",
     "saving": "Enregistrement…",
-    "saved": "Profil enregistré."
+    "saved": "Profil enregistré.",
+    "delete": {
+      "title": "Supprimer mon compte",
+      "help": "Vos données personnelles sont effacées (nom, email, téléphone, adresse, photo). L'historique des dons est conservé sans votre nom. Cette action est définitive.",
+      "start": "Supprimer mon compte",
+      "warning": "Vos dons en ligne et vos réservations en cours seront annulés, et vous ne pourrez plus vous connecter. Confirmer la suppression ?",
+      "confirm": "Oui, supprimer définitivement"
+    }
   },
   "noShowWarning": "Attention : {{count}} non-collectes sur {{limit}}. La prochaine bloquerait vos réservations et vous ferait perdre des points.",
   "notificationCenter": {

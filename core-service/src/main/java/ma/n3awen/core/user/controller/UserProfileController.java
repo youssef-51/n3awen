@@ -8,11 +8,13 @@ import ma.n3awen.core.donation.dto.PhotoUploadResponse;
 import ma.n3awen.core.donation.service.DonationPhotoService;
 import ma.n3awen.core.user.dto.UpdateProfileRequest;
 import ma.n3awen.core.user.dto.UserProfileResponse;
+import ma.n3awen.core.user.service.AccountDeletionService;
 import ma.n3awen.core.user.service.UserProfileService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -31,6 +33,7 @@ public class UserProfileController {
 
     private final UserProfileService service;
     private final DonationPhotoService photos;
+    private final AccountDeletionService deletion;
 
     @GetMapping
     public UserProfileResponse get(@AuthenticationPrincipal Jwt jwt) {
@@ -40,6 +43,13 @@ public class UserProfileController {
     @PatchMapping
     public UserProfileResponse update(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody UpdateProfileRequest request) {
         return service.update(UUID.fromString(jwt.getSubject()), request);
+    }
+
+    /** US-06 : suppression du compte (données anonymisées, historique conservé sans nom). */
+    @DeleteMapping
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@AuthenticationPrincipal Jwt jwt) {
+        deletion.delete(UUID.fromString(jwt.getSubject()));
     }
 
     /**

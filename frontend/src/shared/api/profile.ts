@@ -17,6 +17,11 @@ export async function updateProfile(body: UpdateProfileRequest) {
   return data;
 }
 
+/** Supprime mon compte (US-06) : données anonymisées, dons et réservations en cours annulés. Définitif. */
+export async function deleteAccount() {
+  await http.delete('/users/me');
+}
+
 /** Envoie la photo de profil : le serveur la vérifie, la réencode et renvoie la clé à joindre via updateProfile. */
 export async function uploadProfilePhoto(file: File) {
   const form = new FormData();

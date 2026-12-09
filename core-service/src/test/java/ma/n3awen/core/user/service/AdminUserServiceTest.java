@@ -3,7 +3,6 @@ package ma.n3awen.core.user.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -18,22 +17,15 @@ import java.util.Optional;
 import java.util.UUID;
 import ma.n3awen.core.matching.service.MatchingService;
 import ma.n3awen.core.shared.audit.AdminActionLog;
-import ma.n3awen.core.shared.event.DonationEvents.DonationCancelled;
-import ma.n3awen.core.shared.event.Topics;
 import ma.n3awen.core.shared.exception.BusinessException;
 import ma.n3awen.core.shared.exception.ErrorCode;
-import ma.n3awen.core.shared.outbox.OutboxService;
 import ma.n3awen.core.user.entity.User;
 import ma.n3awen.core.user.model.AccountStatus;
 import ma.n3awen.core.user.model.UserType;
-import ma.n3awen.core.user.repository.AccountCleanupRepository;
-import ma.n3awen.core.user.repository.AccountCleanupRepository.CancelledDonation;
-import ma.n3awen.core.user.repository.AccountCleanupRepository.CancelledReservation;
 import ma.n3awen.core.user.repository.AdminUserRepository;
 import ma.n3awen.core.user.repository.RefreshTokenRepository;
 import ma.n3awen.core.user.repository.UserRepository;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 
 class AdminUserServiceTest {
 
@@ -42,12 +34,11 @@ class AdminUserServiceTest {
     private final AdminUserRepository adminUsers = mock(AdminUserRepository.class);
     private final UserRepository users = mock(UserRepository.class);
     private final RefreshTokenRepository refreshTokens = mock(RefreshTokenRepository.class);
-    private final AccountCleanupRepository cleanup = mock(AccountCleanupRepository.class);
+    private final AccountActivityReleaser activity = mock(AccountActivityReleaser.class);
     private final MatchingService matching = mock(MatchingService.class);
-    private final OutboxService outbox = mock(OutboxService.class);
     private final AdminActionLog adminLog = mock(AdminActionLog.class);
-    private final AdminUserService service = new AdminUserService(adminUsers, users, refreshTokens, cleanup,
-            matching, outbox, adminLog, Clock.fixed(NOW, ZoneOffset.UTC));
+    private final AdminUserService service = new AdminUserService(adminUsers, users, refreshTokens, activity,
+            matching, adminLog, Clock.fixed(NOW, ZoneOffset.UTC));
 
     private final UUID adminId = UUID.randomUUID();
     private final UUID userId = UUID.randomUUID();
@@ -64,46 +55,28 @@ class AdminUserServiceTest {
     }
 
     @Test
-    void suspending_a_donor_cancels_his_donations_ends_his_sessions_and_is_logged() {
-        account(UserType.DONOR, AccountStatus.ACTIVE);
-        UUID donation = UUID.randomUUID();
-        UUID reservation = UUID.randomUUID();
-        UUID association = UUID.randomUUID();
-        when(cleanup.cancelDonorDonations(userId, NOW))
-                .thenReturn(List.of(new CancelledDonation(donation, userId, association, reservation)));
+    void suspending_an_account_releases_its_activity_ends_its_sessions_and_is_logged() {
+        User donor = account(UserType.DONOR, AccountStatus.ACTIVE);
 
         service.changeStatus(adminId, userId, AccountStatus.SUSPENDED, "  Signalements répétés ");
 
         verify(users).updateStatus(userId, AccountStatus.SUSPENDED, NOW);
         verify(refreshTokens).revokeAllForUser(userId);
+        verify(activity).release(donor, NOW);
         verify(adminLog).record(adminId, "SET_STATUS_SUSPENDED", "DONOR", userId, "Signalements répétés");
-        var event = ArgumentCaptor.forClass(DonationCancelled.class);
-        verify(outbox).publish(eq(Topics.DONATION_CANCELLED), eq(donation), event.capture());
-        assertThat(event.getValue().cancelledBy()).isEqualTo("DONOR");
-        assertThat(event.getValue().associationId()).isEqualTo(association);
-        assertThat(event.getValue().reservationId()).isNull(); // c'est le don qui est annulé, pas seulement la réservation
         verifyNoInteractions(matching);
     }
 
     @Test
-    void banning_an_association_frees_its_reservations_and_removes_it_from_matching() {
-        account(UserType.ASSOCIATION, AccountStatus.ACTIVE);
-        UUID donation = UUID.randomUUID();
-        UUID donor = UUID.randomUUID();
-        UUID reservation = UUID.randomUUID();
-        when(cleanup.cancelAssociationReservations(userId, NOW))
-                .thenReturn(List.of(new CancelledReservation(reservation, donation, donor)));
+    void banning_an_association_releases_its_reservations_and_removes_it_from_matching() {
+        User association = account(UserType.ASSOCIATION, AccountStatus.ACTIVE);
 
         service.changeStatus(adminId, userId, AccountStatus.BANNED, "Revente de dons");
 
         verify(users).updateStatus(userId, AccountStatus.BANNED, NOW);
         verify(refreshTokens).revokeAllForUser(userId);
+        verify(activity).release(association, NOW);
         verify(matching).refreshAssociation(userId);
-        var event = ArgumentCaptor.forClass(DonationCancelled.class);
-        verify(outbox).publish(eq(Topics.DONATION_CANCELLED), eq(donation), event.capture());
-        assertThat(event.getValue().cancelledBy()).isEqualTo("ASSOCIATION");
-        assertThat(event.getValue().donorId()).isEqualTo(donor);
-        assertThat(event.getValue().reservationId()).isEqualTo(reservation);
         verify(adminLog).record(adminId, "SET_STATUS_BANNED", "ASSOCIATION", userId, "Revente de dons");
     }
 
@@ -116,7 +89,7 @@ class AdminUserServiceTest {
         verify(users).updateStatus(userId, AccountStatus.ACTIVE, NOW);
         verify(matching).refreshAssociation(userId);
         verify(refreshTokens, never()).revokeAllForUser(any());
-        verifyNoInteractions(cleanup, outbox);
+        verifyNoInteractions(activity);
         verify(adminLog).record(adminId, "SET_STATUS_ACTIVE", "ASSOCIATION", userId, null);
     }
 

@@ -8,16 +8,12 @@ import lombok.extern.slf4j.Slf4j;
 import ma.n3awen.core.matching.service.MatchingService;
 import ma.n3awen.core.shared.api.PageResponse;
 import ma.n3awen.core.shared.audit.AdminActionLog;
-import ma.n3awen.core.shared.event.DonationEvents.DonationCancelled;
-import ma.n3awen.core.shared.event.Topics;
 import ma.n3awen.core.shared.exception.BusinessException;
 import ma.n3awen.core.shared.exception.ErrorCode;
-import ma.n3awen.core.shared.outbox.OutboxService;
 import ma.n3awen.core.user.dto.AdminUserResponse;
 import ma.n3awen.core.user.entity.User;
 import ma.n3awen.core.user.model.AccountStatus;
 import ma.n3awen.core.user.model.UserType;
-import ma.n3awen.core.user.repository.AccountCleanupRepository;
 import ma.n3awen.core.user.repository.AdminUserRepository;
 import ma.n3awen.core.user.repository.RefreshTokenRepository;
 import ma.n3awen.core.user.repository.UserRepository;
@@ -40,9 +36,8 @@ public class AdminUserService {
     private final AdminUserRepository adminUsers;
     private final UserRepository users;
     private final RefreshTokenRepository refreshTokens;
-    private final AccountCleanupRepository cleanup;
+    private final AccountActivityReleaser activity;
     private final MatchingService matching;
-    private final OutboxService outbox;
     private final AdminActionLog adminLog;
     private final Clock clock;
 
@@ -80,7 +75,7 @@ public class AdminUserService {
         users.updateStatus(userId, target, now);
         if (restricting) {
             refreshTokens.revokeAllForUser(userId); // plus de nouvelle session ; l'accès en cours expire en 15 min
-            releaseOngoingActivity(user, now);
+            activity.release(user, now);
         }
         if (user.getType() == UserType.ASSOCIATION) {
             matching.refreshAssociation(userId); // ACTIVE : reçoit les dons proches ; sinon : retirée de l'index
@@ -95,25 +90,5 @@ public class AdminUserService {
             case SUSPENDED -> to == AccountStatus.ACTIVE || to == AccountStatus.BANNED;
             default -> false;
         };
-    }
-
-    /**
-     * Donateur : ses dons en ligne sont annulés (et la réservation en cours avec). Association : ses réservations
-     * en cours sont annulées et les dons reviennent sur la carte, sans pénalité de non-collecte.
-     * Les événements reprennent ceux de l'annulation volontaire, que notification-service sait déjà traiter.
-     */
-    private void releaseOngoingActivity(User user, Instant now) {
-        if (user.getType() == UserType.DONOR) {
-            for (var d : cleanup.cancelDonorDonations(user.getId(), now)) {
-                outbox.publish(Topics.DONATION_CANCELLED, d.donationId(),
-                        new DonationCancelled(d.donationId(), d.donorId(), d.associationId(), "DONOR", null));
-            }
-        } else if (user.getType() == UserType.ASSOCIATION) {
-            for (var r : cleanup.cancelAssociationReservations(user.getId(), now)) {
-                outbox.publish(Topics.DONATION_CANCELLED, r.donationId(),
-                        new DonationCancelled(r.donationId(), r.donorId(), user.getId(), "ASSOCIATION",
-                                r.reservationId()));
-            }
-        }
     }
 }

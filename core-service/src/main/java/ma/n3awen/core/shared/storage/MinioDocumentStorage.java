@@ -5,6 +5,7 @@ import io.minio.MakeBucketArgs;
 import io.minio.MinioClient;
 import io.minio.GetPresignedObjectUrlArgs;
 import io.minio.PutObjectArgs;
+import io.minio.RemoveObjectArgs;
 import io.minio.http.Method;
 import java.io.ByteArrayInputStream;
 import java.time.Duration;
@@ -54,6 +55,15 @@ public class MinioDocumentStorage implements DocumentStorage {
                     .build());
         } catch (Exception e) {
             throw new IllegalStateException("Impossible de signer l'URL du document", e);
+        }
+    }
+
+    @Override
+    public void delete(String key) {
+        try {
+            client.removeObject(RemoveObjectArgs.builder().bucket(bucket).object(key).build());
+        } catch (Exception e) {
+            throw new IllegalStateException("Impossible de supprimer le document dans MinIO", e);
         }
     }
 
