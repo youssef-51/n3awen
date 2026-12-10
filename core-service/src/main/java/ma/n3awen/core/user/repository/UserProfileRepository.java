@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import ma.n3awen.core.donation.model.PhotoKeys;
+import ma.n3awen.core.user.dto.EarnedBadge;
 import ma.n3awen.core.user.dto.UserProfileResponse;
 import ma.n3awen.core.user.model.AccountStatus;
 import ma.n3awen.core.user.model.UserType;
@@ -56,16 +57,32 @@ public class UserProfileRepository {
                             consent != null,
                             consent == null ? null : consent.toInstant(),
                             List.of(),
+                            List.of(),
                             verification == null ? null : VerificationStatus.valueOf(verification));
                 })
                 .optional();
-        return profile.map(p -> withBadges(p, badges(userId)));
+        return profile.map(p -> withBadges(p, badges(userId), earnedBadges(userId)));
     }
 
-    private static UserProfileResponse withBadges(UserProfileResponse p, List<String> badges) {
+    private static UserProfileResponse withBadges(UserProfileResponse p, List<String> badges,
+                                                  List<EarnedBadge> earnedBadges) {
         return new UserProfileResponse(p.id(), p.type(), p.status(), p.name(), p.email(), p.phone(), p.quartier(),
                 p.address(), p.latitude(), p.longitude(), p.points(), p.blockedUntil(), p.locale(), p.photoUrl(),
-                p.geolocationConsent(), p.geolocationConsentAt(), badges, p.verificationStatus());
+                p.geolocationConsent(), p.geolocationConsentAt(), badges, earnedBadges, p.verificationStatus());
+    }
+
+    /** Badges obtenus avec leur nom et leur date, du plus ancien au plus récent (à date égale, le seuil le plus bas). */
+    public List<EarnedBadge> earnedBadges(UUID userId) {
+        return jdbc.sql("""
+                SELECT ub.badge_code, b.name, b.threshold_kg, ub.earned_at
+                FROM user_badges ub JOIN badges b ON b.code = ub.badge_code
+                WHERE ub.user_id = :id
+                ORDER BY ub.earned_at, b.threshold_kg
+                """)
+                .param("id", userId)
+                .query((rs, i) -> new EarnedBadge(rs.getString("badge_code"), rs.getString("name"),
+                        rs.getInt("threshold_kg"), rs.getObject("earned_at", OffsetDateTime.class).toInstant()))
+                .list();
     }
 
     public List<String> badges(UUID userId) {

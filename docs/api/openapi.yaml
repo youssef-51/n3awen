@@ -1173,6 +1173,18 @@ components:
         badges:
           type: array
           items: { type: string, example: HERO }
+        earnedBadges:
+          type: array
+          description: >
+            Badges obtenus (US-26), du plus ancien au plus récent : 100 kg collectés `HERO`, 500 kg `LEGEND`,
+            1000 kg `AMBASSADOR`. Attribués à chaque collecte (donateur et association) ; un badge n'est jamais retiré.
+          items:
+            type: object
+            properties:
+              code: { type: string, example: HERO }
+              name: { type: string, example: Héros Anti-Gaspillage }
+              thresholdKg: { type: integer, example: 100 }
+              earnedAt: { type: string, format: date-time }
         verificationStatus: { $ref: '#/components/schemas/VerificationStatus' }
     UpdateProfileRequest:
       type: object

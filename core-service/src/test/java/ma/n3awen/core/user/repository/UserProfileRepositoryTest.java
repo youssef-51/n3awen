@@ -98,6 +98,12 @@ class UserProfileRepositoryTest {
         assertThat(profile.longitude()).isEqualTo(-8.0, org.assertj.core.data.Offset.offset(0.0001));
         assertThat(profile.locale()).isEqualTo("fr");
         assertThat(profile.badges()).containsExactly("HERO");
+        assertThat(profile.earnedBadges()).hasSize(1);
+        var hero = profile.earnedBadges().get(0);
+        assertThat(hero.code()).isEqualTo("HERO");
+        assertThat(hero.name()).isEqualTo("Héros Anti-Gaspillage");
+        assertThat(hero.thresholdKg()).isEqualTo(100);
+        assertThat(hero.earnedAt()).isNotNull();
         assertThat(profile.photoUrl()).isNull();
         assertThat(profile.geolocationConsent()).isFalse();
         assertThat(profile.verificationStatus()).isNull();

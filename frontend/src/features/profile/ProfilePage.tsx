@@ -58,7 +58,7 @@ function initials(name: string) {
 
 /** « Mon profil » (US-04) : informations modifiables (pas l'email ni le type), photo, points, badges, langue, consentement. */
 export default function ProfilePage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const role = useSession((s) => s.role);
   const queryClient = useQueryClient();
   const [notice, setNotice] = useState<string | null>(null);
@@ -154,6 +154,10 @@ export default function ProfilePage() {
     );
   }
 
+  // Badges avec leur date d'obtention ; un serveur plus ancien ne renvoie que les codes.
+  const earnedBadges: { code?: string; name?: string; earnedAt?: string }[] =
+    profile.earnedBadges ?? (profile.badges ?? []).map((code) => ({ code }));
+
   return (
     <section className="mx-auto max-w-md space-y-6 p-6">
       <h1 className="text-2xl font-bold">{t('profile.title')}</h1>
@@ -206,16 +210,27 @@ export default function ProfilePage() {
         </div>
         <div className="rounded-xl border border-gray-200 p-3">
           <p className="text-base font-semibold">{t('dashboard.badges')}</p>
-          {(profile.badges ?? []).length === 0 ? (
+          {earnedBadges.length === 0 ? (
             <p className="text-sm text-gray-600">{t('profile.noBadges')}</p>
           ) : (
-            <ul className="mt-1 flex flex-wrap gap-1">
-              {(profile.badges ?? []).map((code) => (
+            <ul className="mt-1 space-y-1">
+              {earnedBadges.map((badge) => (
                 <li
-                  key={code}
-                  className="rounded-full bg-green-50 px-2 py-0.5 text-sm text-brand-dark"
+                  key={badge.code}
+                  className="flex flex-wrap items-baseline justify-between gap-x-2 rounded-lg bg-green-50 px-2 py-1 text-sm text-brand-dark"
                 >
-                  {t(`dashboard.badge.${code}`, { defaultValue: code })}
+                  <span className="font-medium">
+                    {t(`dashboard.badge.${badge.code}`, { defaultValue: badge.name ?? badge.code })}
+                  </span>
+                  {badge.earnedAt && (
+                    <span className="text-gray-600">
+                      {t('profile.badgeEarned', {
+                        date: new Intl.DateTimeFormat(i18n.language, {
+                          dateStyle: 'medium',
+                        }).format(new Date(badge.earnedAt)),
+                      })}
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>

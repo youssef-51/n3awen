@@ -78,8 +78,52 @@ describe('ProfilePage', () => {
     expect(screen.getByText('Donateur')).toBeInTheDocument();
     expect(screen.getByText('120')).toBeInTheDocument();
     expect(screen.getByText('Héros Anti-Gaspillage')).toBeInTheDocument();
+    expect(screen.getByText('obtenu le 3 déc. 2026')).toBeInTheDocument(); // date d'obtention du badge
     expect(screen.queryByRole('textbox', { name: /email/i })).not.toBeInTheDocument();
     expect(screen.getByText(/ne peuvent pas être modifiés/)).toBeInTheDocument();
+  });
+
+  it("affiche chaque badge avec sa date d'obtention, dans l'ordre du serveur", async () => {
+    server.use(
+      http.get('/api/users/me', () =>
+        HttpResponse.json(
+          profileJson({
+            badges: ['HERO', 'LEGEND'],
+            earnedBadges: [
+              {
+                code: 'HERO',
+                name: 'Héros Anti-Gaspillage',
+                thresholdKg: 100,
+                earnedAt: '2026-12-03T10:00:00Z',
+              },
+              {
+                code: 'LEGEND',
+                name: 'Légende',
+                thresholdKg: 500,
+                earnedAt: '2026-12-08T10:00:00Z',
+              },
+            ],
+          }),
+        ),
+      ),
+    );
+    renderPage();
+
+    expect(await screen.findByText('Héros Anti-Gaspillage')).toBeInTheDocument();
+    expect(screen.getByText('Légende')).toBeInTheDocument();
+    expect(screen.getByText('obtenu le 3 déc. 2026')).toBeInTheDocument();
+    expect(screen.getByText('obtenu le 8 déc. 2026')).toBeInTheDocument();
+  });
+
+  it("sans badge, affiche un message d'attente", async () => {
+    server.use(
+      http.get('/api/users/me', () =>
+        HttpResponse.json(profileJson({ badges: [], earnedBadges: [] })),
+      ),
+    );
+    renderPage();
+
+    expect(await screen.findByText("Aucun badge pour l'instant.")).toBeInTheDocument();
   });
 
   it('enregistre un nouveau nom et un nouveau téléphone', async () => {

@@ -228,6 +228,14 @@ const initialProfile = () => ({
   geolocationConsent: false,
   geolocationConsentAt: null as string | null,
   badges: ['HERO'],
+  earnedBadges: [
+    {
+      code: 'HERO',
+      name: 'Héros Anti-Gaspillage',
+      thresholdKg: 100,
+      earnedAt: '2026-12-03T10:00:00Z',
+    },
+  ],
   verificationStatus: null,
 });
 let profile = initialProfile();
