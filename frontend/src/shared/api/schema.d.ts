@@ -2272,6 +2272,17 @@ export interface components {
             /** Format: date-time */
             geolocationConsentAt?: string | null;
             badges?: string[];
+            /** @description Badges obtenus (US-26), du plus ancien au plus récent : 100 kg collectés `HERO`, 500 kg `LEGEND`, 1000 kg `AMBASSADOR`. Attribués à chaque collecte (donateur et association) ; un badge n'est jamais retiré. */
+            earnedBadges?: {
+                /** @example HERO */
+                code?: string;
+                /** @example Héros Anti-Gaspillage */
+                name?: string;
+                /** @example 100 */
+                thresholdKg?: number;
+                /** Format: date-time */
+                earnedAt?: string;
+            }[];
             verificationStatus?: components["schemas"]["VerificationStatus"];
         };
         UpdateProfileRequest: {

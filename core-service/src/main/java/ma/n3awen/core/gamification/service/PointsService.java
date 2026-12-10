@@ -6,6 +6,7 @@ import java.time.ZoneOffset;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import ma.n3awen.core.gamification.dto.CollectionPoints;
 import ma.n3awen.core.gamification.model.PointReason;
 import ma.n3awen.core.gamification.repository.PointsRepository;
@@ -15,16 +16,21 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * US-25 (N3W-34) : crédite les points au moment de la collecte, et seulement là.
+ * US-26 (N3W-35) : la même transaction attribue les badges dont le seuil de kilos est atteint (100, 500, 1000 kg).
  * MANDATORY : l'appel échoue s'il n'y a pas de transaction en cours. Les points doivent être écrits ou annulés
  * avec la collecte, jamais seuls.
  */
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class PointsService {
 
     private final PointsRepository repository;
 
-    /** Le donateur reçoit poids × 10, l'association poids × 5 ; les deux voient leur total de kilos augmenter. */
+    /**
+     * Le donateur reçoit poids × 10, l'association poids × 5 ; les deux voient leur total de kilos augmenter, et
+     * gagnent les badges dont ce total atteint le seuil.
+     */
     @Transactional(propagation = Propagation.MANDATORY)
     public CollectionPoints creditCollection(UUID donorId, UUID associationId, UUID donationId,
             BigDecimal weightKg, Instant now) {
@@ -33,7 +39,16 @@ public class PointsService {
         int association = PointsCalculator.associationPoints(weightKg);
         repository.credit(donorId, donor, PointReason.COLLECTED_DONOR, donationId, weightKg, at);
         repository.credit(associationId, association, PointReason.COLLECTED_ASSOCIATION, donationId, weightKg, at);
+        award(donorId, at);
+        award(associationId, at);
         return new CollectionPoints(donor, association);
+    }
+
+    private void award(UUID userId, java.time.OffsetDateTime at) {
+        var earned = repository.awardBadges(userId, at);
+        if (!earned.isEmpty()) {
+            log.info("Utilisateur {} : badges obtenus {}", userId, earned);
+        }
     }
 
     /**

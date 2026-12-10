@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -45,6 +46,29 @@ public class PointsRepository {
         if (updated != 1) {
             throw new IllegalStateException("Utilisateur " + userId + " introuvable : points non crédités");
         }
+    }
+
+    /**
+     * Attribue d'un coup tous les badges dont le seuil de kilos est atteint (users.total_kg) et que l'utilisateur
+     * n'a pas encore. À appeler après {@link #credit} : le total est déjà à jour dans la même transaction. Un badge
+     * déjà obtenu garde sa date (ON CONFLICT DO NOTHING), et deux collectes simultanées ne l'attribuent qu'une fois.
+     *
+     * @return les codes des badges gagnés à cet appel (liste vide si rien de nouveau)
+     */
+    public List<String> awardBadges(UUID userId, OffsetDateTime now) {
+        return jdbc.sql("""
+                INSERT INTO user_badges (user_id, badge_code, earned_at)
+                SELECT u.id, b.code, :now
+                FROM users u JOIN badges b ON b.threshold_kg <= u.total_kg
+                WHERE u.id = :user
+                ORDER BY b.threshold_kg
+                ON CONFLICT (user_id, badge_code) DO NOTHING
+                RETURNING badge_code
+                """)
+                .param("user", userId)
+                .param("now", now)
+                .query(String.class)
+                .list();
     }
 
     /** Date de la dernière pénalité (PENALTY) non annulée de l'utilisateur, vide s'il n'en a pas. */

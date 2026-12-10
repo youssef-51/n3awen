@@ -37,7 +37,7 @@ class UserProfileServiceTest {
 
     private UserProfileResponse profile() {
         return new UserProfileResponse(user, UserType.DONOR, AccountStatus.ACTIVE, "Alice", "a@test.ma", null, null,
-                null, 31.63, -8.0, 0, null, "fr", null, false, null, List.of(), null);
+                null, 31.63, -8.0, 0, null, "fr", null, false, null, List.of(), List.of(), null);
     }
 
     private static UpdateProfileRequest request(String name, String phone, String photoKey, Boolean removePhoto,

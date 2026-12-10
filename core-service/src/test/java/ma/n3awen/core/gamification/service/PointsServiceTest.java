@@ -37,7 +37,18 @@ class PointsServiceTest {
         var order = inOrder(repository);
         order.verify(repository).credit(donor, 50, PointReason.COLLECTED_DONOR, donation, weight, at);
         order.verify(repository).credit(association, 25, PointReason.COLLECTED_ASSOCIATION, donation, weight, at);
+        // Les badges sont attribués une fois les deux totaux de kilos à jour
+        order.verify(repository).awardBadges(donor, at);
+        order.verify(repository).awardBadges(association, at);
         order.verifyNoMoreInteractions();
+    }
+
+    @Test
+    void a_penalty_never_awards_a_badge() {
+        service.penalize(association, donation, 20, NOW);
+
+        org.mockito.Mockito.verify(repository, org.mockito.Mockito.never())
+                .awardBadges(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
     }
 
     @Test

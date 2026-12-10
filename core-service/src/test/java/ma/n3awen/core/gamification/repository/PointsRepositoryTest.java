@@ -276,4 +276,73 @@ class PointsRepositoryTest {
         assertThat(repository.findCancellablePenalty(association, second, NOW.minusDays(3).toInstant())
                 .orElseThrow().latest()).isTrue();
     }
+
+    private static java.util.List<String> badges(UUID user) {
+        return jdbc.sql("SELECT badge_code FROM user_badges WHERE user_id = ? ORDER BY badge_code")
+                .param(user).query(String.class).list();
+    }
+
+    private static OffsetDateTime earnedAt(UUID user, String badge) {
+        return jdbc.sql("SELECT earned_at FROM user_badges WHERE user_id = ? AND badge_code = ?")
+                .param(user).param(badge).query((rs, i) -> rs.getObject(1, OffsetDateTime.class)).single();
+    }
+
+    private void collect(UUID user, String kg) throws Exception {
+        UUID donor = insertUser("DONOR");
+        repository.credit(user, 10, PointReason.COLLECTED_ASSOCIATION, insertDonation(donor), new BigDecimal(kg), NOW);
+    }
+
+    @Test
+    void no_badge_below_100_kg_then_hero_at_exactly_100_kg() throws Exception {
+        UUID association = insertUser("ASSOCIATION");
+
+        collect(association, "99.9");
+        assertThat(repository.awardBadges(association, NOW)).isEmpty();
+        assertThat(badges(association)).isEmpty();
+
+        collect(association, "0.1");
+        assertThat(repository.awardBadges(association, NOW)).containsExactly("HERO");
+        assertThat(badges(association)).containsExactly("HERO");
+    }
+
+    @Test
+    void each_threshold_unlocks_its_badge_once_and_keeps_the_earlier_date() throws Exception {
+        UUID association = insertUser("ASSOCIATION");
+        collect(association, "120");
+        repository.awardBadges(association, NOW);
+        OffsetDateTime heroDate = earnedAt(association, "HERO");
+
+        collect(association, "400"); // 520 kg
+        var later = NOW.plusDays(3);
+        assertThat(repository.awardBadges(association, later)).containsExactly("LEGEND");
+        assertThat(repository.awardBadges(association, later)).isEmpty(); // rien de nouveau : idempotent
+
+        collect(association, "500"); // 1 020 kg
+        assertThat(repository.awardBadges(association, later.plusDays(1))).containsExactly("AMBASSADOR");
+
+        assertThat(badges(association)).containsExactly("AMBASSADOR", "HERO", "LEGEND");
+        assertThat(earnedAt(association, "HERO").toInstant()).isEqualTo(heroDate.toInstant()); // date d'origine gardée
+        assertThat(earnedAt(association, "LEGEND").toInstant()).isEqualTo(later.toInstant());
+    }
+
+    @Test
+    void a_big_collection_unlocks_several_badges_at_once() throws Exception {
+        UUID donor = insertUser("DONOR");
+        collect(donor, "1200");
+
+        assertThat(repository.awardBadges(donor, NOW)).containsExactlyInAnyOrder("HERO", "LEGEND", "AMBASSADOR");
+    }
+
+    @Test
+    void awarding_badges_does_not_touch_other_users() throws Exception {
+        UUID rich = insertUser("DONOR");
+        UUID poor = insertUser("DONOR");
+        collect(rich, "150");
+        collect(poor, "10");
+
+        repository.awardBadges(rich, NOW);
+
+        assertThat(badges(rich)).containsExactly("HERO");
+        assertThat(badges(poor)).isEmpty();
+    }
 }
