@@ -443,7 +443,17 @@
     "pendingAssociations": "جمعيات في انتظار التحقق",
     "openReports": "بلاغات مفتوحة",
     "topDonors": "أكثر المتبرعين",
-    "noDonors": "لا عمليات استلام في هذه الفترة."
+    "noDonors": "لا عمليات استلام في هذه الفترة.",
+    "quartierTitle": "النشاط حسب الحي",
+    "quartierHint": "التبرعات المنشورة خلال الفترة، حسب حي المتبرع.",
+    "quartierNone": "غير محدد",
+    "quartierOthers": "أحياء أخرى",
+    "quartierEmpty": "لا تبرعات منشورة في هذه الفترة.",
+    "quartierColumn": "الحي",
+    "quartierDonations": "التبرعات",
+    "quartierDonationsUnit": "تبرعات",
+    "quartierShare": "النسبة",
+    "quartierDetail": "التفاصيل حسب الحي: التبرعات المنشورة والكيلوغرامات المجمّعة"
   },
   "profile": {
     "nav": "الملف الشخصي",

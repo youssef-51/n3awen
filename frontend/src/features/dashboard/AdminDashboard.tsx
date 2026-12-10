@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { getAdminStats } from '../../shared/api/stats';
 import { KgChart } from './KgChart';
+import { QuartierDonut } from './QuartierDonut';
 import { StatTile } from './StatTile';
 import { formatDay, formatNumber, toIsoDay } from './format';
 
@@ -130,6 +131,8 @@ export default function AdminDashboard() {
               kg: d.kg ?? 0,
             }))}
           />
+
+          <QuartierDonut rows={data.perQuartier} locale={locale} />
 
           <div>
             <h2 className="text-lg font-semibold">{t('dashboard.topDonors')}</h2>

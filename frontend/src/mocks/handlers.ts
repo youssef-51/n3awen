@@ -808,6 +808,17 @@ export const handlers = [
         { name: 'Restaurant Al Baraka', kg: 60, donationsCount: 12 },
         { name: 'Boulangerie Atlas', kg: 35.5, donationsCount: 9 },
       ],
+      // Activité par quartier du donateur : 8 quartiers, donc 5 parts nommées + « Autres quartiers »
+      perQuartier: [
+        { quartier: 'Guéliz', donations: 12, kg: 48 },
+        { quartier: 'Médina', donations: 8, kg: 30.5 },
+        { quartier: null, donations: 6, kg: 20 },
+        { quartier: 'Agdal', donations: 5, kg: 18 },
+        { quartier: 'Hivernage', donations: 4, kg: 12 },
+        { quartier: 'Massira', donations: 2, kg: 6 },
+        { quartier: 'Targa', donations: 2, kg: 4.5 },
+        { quartier: 'Daoudiate', donations: 1, kg: 1 },
+      ],
     });
   }),
 

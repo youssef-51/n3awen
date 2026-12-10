@@ -2,6 +2,7 @@ package ma.n3awen.core.stats.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
@@ -110,6 +111,42 @@ class StatsServiceTest {
         when(repository.donationsPerDay(any(), any())).thenReturn(Map.of(LocalDate.parse("2026-12-14"), 3));
         when(repository.collectedKgPerDay(any(), any())).thenReturn(Map.of(LocalDate.parse("2026-12-15"), new BigDecimal("8.00")));
         when(repository.topDonors(any(), any(), anyInt())).thenReturn(List.of(new TopDonor("Alice", new BigDecimal("8.00"), 2)));
+    }
+
+    @Test
+    void activity_per_quartier_merges_spelling_variants_and_ranks_the_busiest_first() {
+        stubPlatform(new Outcomes(3, 1));
+        when(repository.donationsPerQuartier(any(), any())).thenReturn(List.of(
+                new StatsRepository.QuartierCount("Médina", 2),
+                new StatsRepository.QuartierCount("Guéliz", 3),
+                new StatsRepository.QuartierCount("gueliz", 1),   // ancienne saisie libre : même quartier
+                new StatsRepository.QuartierCount(null, 4),
+                new StatsRepository.QuartierCount("  ", 1),       // vide : comme sans quartier
+                new StatsRepository.QuartierCount("Hay Mohammadi", 1)));
+        when(repository.collectedKgPerQuartier(any(), any())).thenReturn(List.of(
+                new StatsRepository.QuartierKg("Guéliz", new BigDecimal("6.50")),
+                new StatsRepository.QuartierKg("GUELIZ", new BigDecimal("1.50")),
+                new StatsRepository.QuartierKg("Agdal", new BigDecimal("2.00")))); // collecté mais aucun don publié
+
+        var rows = service.platform(null, null).perQuartier();
+
+        // « sans quartier » (null + vide) = 5 dons : le plus actif ici, il passe donc devant
+        assertThat(rows).extracting("quartier", "donations")
+                .containsExactly(
+                        tuple(null, 5),
+                        tuple("Guéliz", 4),
+                        tuple("Médina", 2),
+                        tuple("Hay Mohammadi", 1),
+                        tuple("Agdal", 0));
+        assertThat(rows.stream().filter(r -> "Guéliz".equals(r.quartier())).findFirst().orElseThrow().kg())
+                .isEqualByComparingTo("8.00");
+    }
+
+    @Test
+    void activity_per_quartier_is_empty_without_any_donation() {
+        stubPlatform(new Outcomes(0, 0));
+
+        assertThat(service.platform(null, null).perQuartier()).isEmpty();
     }
 
     @Test

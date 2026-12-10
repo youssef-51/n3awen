@@ -2825,6 +2825,16 @@ export interface components {
                 kg?: number;
                 donationsCount?: number;
             }[];
+            /**
+             * @description Activité par quartier du donateur sur la période (N3W-69) : dons publiés et kilos collectés, du plus actif
+             *     au moins actif. Un quartier saisi librement avant la liste déroulante est rattaché à son nom officiel.
+             *     `quartier` null = donateurs sans quartier. Aucune donnée personnelle.
+             */
+            perQuartier?: {
+                quartier?: string | null;
+                donations?: number;
+                kg?: number;
+            }[];
         };
         PublicImpact: {
             totalKg?: number;

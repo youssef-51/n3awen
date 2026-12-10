@@ -31,6 +31,13 @@ public final class StatsDtos {
     public record DayStats(LocalDate date, int donations, BigDecimal kg) {
     }
 
+    /**
+     * Activité d'un quartier (celui du donateur) sur la période : dons publiés et kilos collectés. quartier null =
+     * donateurs sans quartier. Aucune donnée personnelle.
+     */
+    public record QuartierStats(String quartier, int donations, BigDecimal kg) {
+    }
+
     public record TopDonor(String name, BigDecimal kg, int donationsCount) {
     }
 
@@ -38,6 +45,7 @@ public final class StatsDtos {
      * Statistiques de la plateforme sur [from, to] (jours inclus, UTC).
      * collectionRate : réservations collectées sur réservations terminées (collectées + libérées faute de collecte),
      * entre 0 et 1, null s'il n'y en a aucune. Cible du CDC : plus de 70 %.
+     * perQuartier : activité par quartier du donateur, du plus actif au moins actif (N3W-69).
      */
     public record AdminStats(
             LocalDate from,
@@ -53,7 +61,8 @@ public final class StatsDtos {
             int pendingAssociations,
             int openReports,
             List<DayStats> perDay,
-            List<TopDonor> topDonors) {
+            List<TopDonor> topDonors,
+            List<QuartierStats> perQuartier) {
     }
 
     public record PublicImpact(BigDecimal totalKg, int mealsEstimate, BigDecimal co2SavedKg, int donationsCount) {
