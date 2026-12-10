@@ -98,6 +98,56 @@ class UserProfileServiceTest {
         verify(repository).update(user, null, null, null, null, null, null, false, false, NOW);
     }
 
+    private UserProfileResponse profileWithQuartier(String quartier) {
+        var p = profile();
+        return new UserProfileResponse(p.id(), p.type(), p.status(), p.name(), p.email(), p.phone(), quartier,
+                p.address(), p.latitude(), p.longitude(), p.points(), p.blockedUntil(), p.locale(), p.photoUrl(),
+                p.geolocationConsent(), p.geolocationConsentAt(), p.badges(), p.earnedBadges(),
+                p.verificationStatus());
+    }
+
+    private UpdateProfileRequest quartierRequest(String quartier) {
+        return new UpdateProfileRequest(null, null, quartier, null, null, null, null, null);
+    }
+
+    @Test
+    void update_saves_a_quartier_of_the_list_under_its_official_name() {
+        when(repository.update(any(), any(), any(), any(), any(), any(), any(), anyBoolean(), any(), any())).thenReturn(true);
+        when(repository.find(user)).thenReturn(Optional.of(profile()));
+
+        service.update(user, quartierRequest(" gueliz "));
+
+        verify(repository).update(user, null, null, "Guéliz", null, null, null, false, null, NOW);
+    }
+
+    @Test
+    void update_refuses_a_quartier_outside_the_list() {
+        when(repository.find(user)).thenReturn(Optional.of(profileWithQuartier("Guéliz")));
+
+        assertValidation(() -> service.update(user, quartierRequest("Paris")));
+    }
+
+    @Test
+    void update_lets_an_old_free_text_quartier_stay_as_it_is_but_not_be_replaced_by_another_free_text() {
+        when(repository.update(any(), any(), any(), any(), any(), any(), any(), anyBoolean(), any(), any())).thenReturn(true);
+        when(repository.find(user)).thenReturn(Optional.of(profileWithQuartier("Hay Mohammadi")));
+
+        service.update(user, quartierRequest("Hay Mohammadi"));
+        verify(repository).update(user, null, null, "Hay Mohammadi", null, null, null, false, null, NOW);
+
+        assertValidation(() -> service.update(user, quartierRequest("Hay Hassani")));
+    }
+
+    @Test
+    void update_clears_the_quartier_when_it_is_sent_empty() {
+        when(repository.update(any(), any(), any(), any(), any(), any(), any(), anyBoolean(), any(), any())).thenReturn(true);
+        when(repository.find(user)).thenReturn(Optional.of(profileWithQuartier("Guéliz")));
+
+        service.update(user, quartierRequest(""));
+
+        verify(repository).update(user, null, null, "", null, null, null, false, null, NOW);
+    }
+
     @Test
     void update_refuses_a_blank_name() {
         assertValidation(() -> service.update(user, request("   ", null, null, null, null)));

@@ -1308,13 +1308,14 @@ export interface paths {
          *     comptes avec plus de 0 point net ce mois-ci y figurent. `entries` : le top 10 (les ex æquo partagent le rang,
          *     une égalité au dixième rang peut donc dépasser 10 lignes). `me` : la position de l'appelant, même hors du
          *     top 10, `null` s'il n'est pas classé. Aucune donnée de contact n'est exposée.
-         *     `scope` : `global` (défaut) ou un des quartiers pilotes listés dans `quartiers` (casse ignorée).
+         *     `scope` : `global` (défaut) ou un quartier de la liste `quartiers` (casse et accents ignorés ; même liste que
+         *     `GET /api/public/quartiers`).
          *     400 pour un quartier inconnu, un mois mal formé ou un mois futur.
          */
         get: {
             parameters: {
                 query?: {
-                    /** @description global ou un quartier pilote (Guéliz, Médina, Daoudiate, Massira, Sidi Youssef Ben Ali) */
+                    /** @description global ou un quartier de GET /api/public/quartiers (Guéliz, Agdal, Hivernage...) */
                     scope?: string;
                     /** @description Mois au format AAAA-MM (défaut : mois courant) */
                     month?: string;
@@ -2142,6 +2143,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/quartiers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Quartiers de Marrakech pour les listes déroulantes (N3W-68)
+         * @description Les quartiers acceptés à l'inscription et dans le profil, les 5 quartiers pilotes d'abord, tous avec leur classement mensuel. Cache public d'une heure.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Quartiers */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string[];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/latest-donations": {
         parameters: {
             query?: never;
@@ -2218,6 +2258,7 @@ export interface components {
             email: string;
             password: string;
             phone?: string;
+            /** @description Facultatif. Un quartier de GET /api/public/quartiers (casse et accents ignorés, enregistré sous son nom officiel) ; 400 sinon */
             quartier?: string;
             address?: string;
             /** Format: double */
@@ -2300,6 +2341,7 @@ export interface components {
         UpdateProfileRequest: {
             name?: string;
             phone?: string;
+            /** @description Un quartier de GET /api/public/quartiers, ou vide pour l'effacer ; 400 sinon. Une ancienne valeur libre déjà enregistrée peut être renvoyée telle quelle. */
             quartier?: string;
             address?: string;
             /** @enum {string} */
@@ -2633,14 +2675,14 @@ export interface components {
             }[];
         };
         Leaderboard: {
-            /** @description global ou le nom du quartier pilote */
+            /** @description global ou le nom officiel du quartier */
             scope: string;
             /** @example 2026-12 */
             month: string;
             entries: components["schemas"]["LeaderboardEntry"][];
             /** @description Position de l'appelant, même hors du top 10 ; null s'il n'est pas classé ce mois-ci */
             me?: components["schemas"]["LeaderboardEntry"] | null;
-            /** @description Quartiers pilotes, pour le sélecteur */
+            /** @description Tous les quartiers de la liste, pour le sélecteur */
             quartiers: string[];
         };
         LeaderboardEntry: {

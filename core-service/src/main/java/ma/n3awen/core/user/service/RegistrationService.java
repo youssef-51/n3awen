@@ -9,6 +9,7 @@ import lombok.extern.slf4j.Slf4j;
 import ma.n3awen.core.shared.config.N3awenProperties;
 import ma.n3awen.core.shared.exception.BusinessException;
 import ma.n3awen.core.shared.exception.ErrorCode;
+import ma.n3awen.core.shared.geo.Quartiers;
 import ma.n3awen.core.user.dto.RegisterRequest;
 import ma.n3awen.core.user.dto.RegisterResponse;
 import ma.n3awen.core.user.entity.EmailVerificationToken;
@@ -59,12 +60,19 @@ public class RegistrationService {
             throw new BusinessException(ErrorCode.REGISTRATION_NUMBER_TAKEN);
         }
 
+        // Facultatif ; sinon un quartier de la liste, enregistré sous son nom officiel (« gueliz » -> « Guéliz »)
+        String quartier = null;
+        if (req.quartier() != null && !req.quartier().isBlank()) {
+            quartier = Quartiers.canonical(req.quartier()).orElseThrow(() -> new BusinessException(
+                    ErrorCode.VALIDATION_ERROR, "quartier : choisir un quartier de la liste"));
+        }
+
         UUID id = UUID.randomUUID();
         Instant now = clock.instant();
         // Association : PENDING jusqu'à validation admin (US-03) ; donateur : ACTIVE après confirmation d'email.
         AccountStatus status = req.type() == UserType.ASSOCIATION ? AccountStatus.PENDING : AccountStatus.ACTIVE;
         users.insert(id, req.type().name(), status.name(), req.name().trim(), email, req.phone(),
-                passwordEncoder.encode(req.password()), req.quartier(), req.address(),
+                passwordEncoder.encode(req.password()), quartier, req.address(),
                 req.latitude(), req.longitude(), req.locale() == null ? "fr" : req.locale(), now);
 
         if (req.type() == UserType.ASSOCIATION) {

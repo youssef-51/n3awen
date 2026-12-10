@@ -19,6 +19,7 @@ import { useSession } from '../../shared/auth/session';
 import { setLanguage } from '../../shared/i18n/i18n';
 import { Button } from '../../shared/ui/Button';
 import { Field } from '../../shared/ui/Field';
+import { QuartierSelect } from '../../shared/ui/QuartierSelect';
 
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
@@ -278,7 +279,11 @@ export default function ProfilePage() {
           error={errors.phone && t(errors.phone.message ?? '')}
           {...register('phone')}
         />
-        <Field label={t('profile.quartier')} {...register('quartier')} />
+        <QuartierSelect
+          label={t('profile.quartier')}
+          current={profile.quartier}
+          {...register('quartier')}
+        />
         <Field label={t('profile.address')} {...register('address')} />
 
         <fieldset className="space-y-2">
