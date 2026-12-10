@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AxiosError, type AxiosResponse } from 'axios';
@@ -142,11 +142,56 @@ describe('ProfilePage', () => {
     expect(screen.getByLabelText('Téléphone')).toHaveValue('+212622222222');
   });
 
+  it('propose le quartier dans une liste déroulante, avec celui du compte déjà choisi', async () => {
+    renderPage();
+
+    const select = await screen.findByLabelText('Quartier');
+    expect(select.tagName).toBe('SELECT');
+    await waitFor(() => expect(select).toHaveValue('Guéliz'));
+    const options = within(select)
+      .getAllByRole('option')
+      .map((o) => o.textContent);
+    expect(options.slice(0, 7)).toEqual([
+      'Non précisé',
+      'Guéliz',
+      'Médina',
+      'Daoudiate',
+      'Massira',
+      'Sidi Youssef Ben Ali',
+      'Agdal',
+    ]);
+  });
+
+  it('enregistre le quartier choisi dans la liste', async () => {
+    const sent = capturePatch({ quartier: 'Médina' });
+    renderPage();
+    const user = userEvent.setup();
+
+    await user.selectOptions(await screen.findByLabelText('Quartier'), 'Médina');
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+
+    await screen.findByRole('status');
+    expect(sent.body?.quartier).toBe('Médina');
+  });
+
+  it('garde visible l’ancien quartier saisi librement, sans l’effacer', async () => {
+    server.use(
+      http.get('/api/users/me', () =>
+        HttpResponse.json(profileJson({ quartier: 'Hay Mohammadi' })),
+      ),
+    );
+    renderPage();
+
+    const select = await screen.findByLabelText('Quartier');
+    await waitFor(() => expect(select).toHaveValue('Hay Mohammadi'));
+    expect(within(select).getByRole('option', { name: 'Hay Mohammadi' })).toBeInTheDocument();
+  });
+
   it('envoie une chaîne vide pour effacer un champ, sans jamais envoyer email ni type', async () => {
     const sent = capturePatch({ quartier: null });
     renderPage();
     const user = userEvent.setup();
-    await user.clear(await screen.findByLabelText('Quartier'));
+    await user.selectOptions(await screen.findByLabelText('Quartier'), '');
 
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
 

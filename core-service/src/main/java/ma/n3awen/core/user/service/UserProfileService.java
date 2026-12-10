@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import ma.n3awen.core.donation.model.PhotoKeys;
 import ma.n3awen.core.shared.exception.BusinessException;
 import ma.n3awen.core.shared.exception.ErrorCode;
+import ma.n3awen.core.shared.geo.Quartiers;
 import ma.n3awen.core.user.dto.UpdateProfileRequest;
 import ma.n3awen.core.user.dto.UserProfileResponse;
 import ma.n3awen.core.user.repository.UserProfileRepository;
@@ -38,13 +39,32 @@ public class UserProfileService {
         }
         PhotoKeys.requireOwned(userId, req.photoKey());
 
-        boolean found = profiles.update(userId, name, trimmedKeepingEmpty(req.phone()), trimmedKeepingEmpty(req.quartier()),
+        boolean found = profiles.update(userId, name, trimmedKeepingEmpty(req.phone()), quartier(userId, req.quartier()),
                 trimmedKeepingEmpty(req.address()), req.locale(), req.photoKey(), removePhoto,
                 req.geolocationConsent(), clock.instant());
         if (!found) {
             throw new BusinessException(ErrorCode.ACCOUNT_NOT_ACTIVE);
         }
         return get(userId);
+    }
+
+    /**
+     * null = inchangé ; vide = effacer ; sinon un quartier de la liste, enregistré sous son nom officiel. Un compte
+     * créé avant la liste garde sa valeur libre tant qu'elle n'est pas modifiée (l'écran la renvoie telle quelle).
+     */
+    private String quartier(UUID userId, String value) {
+        String trimmed = trimmedKeepingEmpty(value);
+        if (trimmed == null || trimmed.isEmpty()) {
+            return trimmed;
+        }
+        return Quartiers.canonical(trimmed).orElseGet(() -> {
+            boolean unchanged = profiles.find(userId).map(UserProfileResponse::quartier).filter(trimmed::equals)
+                    .isPresent();
+            if (!unchanged) {
+                throw new BusinessException(ErrorCode.VALIDATION_ERROR, "quartier : choisir un quartier de la liste");
+            }
+            return trimmed;
+        });
     }
 
     /** null = inchangé ; chaîne vide (ou espaces) = effacer le champ. */

@@ -12,10 +12,11 @@ import ma.n3awen.core.gamification.dto.LeaderboardEntry;
 import ma.n3awen.core.gamification.repository.LeaderboardRepository;
 import ma.n3awen.core.shared.exception.BusinessException;
 import ma.n3awen.core.shared.exception.ErrorCode;
+import ma.n3awen.core.shared.geo.Quartiers;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** US-26 : classement mensuel, global ou par quartier pilote. */
+/** US-26 : classement mensuel, global ou par quartier (tous les quartiers de la liste de Quartiers). */
 @Service
 @RequiredArgsConstructor
 public class LeaderboardService {
@@ -23,15 +24,11 @@ public class LeaderboardService {
     public static final String GLOBAL = "global";
     public static final int TOP = 10;
 
-    /** Quartiers pilotes du CDC (5.5). */
-    public static final List<String> PILOT_QUARTIERS =
-            List.of("Guéliz", "Médina", "Daoudiate", "Massira", "Sidi Youssef Ben Ali");
-
     private final LeaderboardRepository repository;
     private final Clock clock;
 
     /**
-     * @param scope  null ou « global » : tous les quartiers ; sinon un quartier pilote (casse ignorée)
+     * @param scope  null ou « global » : tous les quartiers ; sinon un quartier de la liste (casse et accents ignorés)
      * @param month  AAAA-MM en UTC, null = mois en cours ; un mois futur est refusé
      * @param userId l'appelant, pour sa position même hors du top 10
      */
@@ -48,17 +45,17 @@ public class LeaderboardService {
                 wanted.plusMonths(1).atDay(1).atStartOfDay().atOffset(ZoneOffset.UTC), quartier, TOP, userId);
         List<LeaderboardEntry> top = rows.stream().filter(e -> e.rank() <= TOP).toList();
         LeaderboardEntry me = rows.stream().filter(LeaderboardEntry::me).findFirst().orElse(null);
-        return new Leaderboard(quartier == null ? GLOBAL : quartier, wanted.toString(), top, me, PILOT_QUARTIERS);
+        return new Leaderboard(quartier == null ? GLOBAL : quartier, wanted.toString(), top, me, Quartiers.ALL);
     }
 
-    /** null pour le global ; sinon le nom canonique du quartier pilote. */
+    /** null pour le global ; sinon le nom officiel du quartier. */
     private static String quartier(String scope) {
         if (scope == null || scope.isBlank() || GLOBAL.equalsIgnoreCase(scope.trim())) {
             return null;
         }
-        return PILOT_QUARTIERS.stream().filter(q -> q.equalsIgnoreCase(scope.trim())).findFirst()
+        return Quartiers.canonical(scope)
                 .orElseThrow(() -> new BusinessException(ErrorCode.VALIDATION_ERROR,
-                        "Quartier inconnu : choisir global ou un quartier pilote"));
+                        "Quartier inconnu : choisir global ou un quartier de la liste"));
     }
 
     private static YearMonth parse(String month) {

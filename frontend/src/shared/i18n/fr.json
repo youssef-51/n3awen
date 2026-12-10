@@ -460,7 +460,8 @@
       "warning": "Vos dons en ligne et vos réservations en cours seront annulés, et vous ne pourrez plus vous connecter. Confirmer la suppression ?",
       "confirm": "Oui, supprimer définitivement"
     },
-    "badgeEarned": "obtenu le {{date}}"
+    "badgeEarned": "obtenu le {{date}}",
+    "quartierNone": "Non précisé"
   },
   "noShowWarning": "Attention : {{count}} non-collectes sur {{limit}}. La prochaine bloquerait vos réservations et vous ferait perdre des points.",
   "notificationCenter": {
@@ -574,5 +575,26 @@
       "ASSOCIATION": "Association"
     },
     "loadError": "Impossible de charger le classement."
+  },
+  "quartiers": {
+    "Guéliz": "Guéliz",
+    "Médina": "Médina",
+    "Daoudiate": "Daoudiate",
+    "Massira": "Massira",
+    "Sidi Youssef Ben Ali": "Sidi Youssef Ben Ali",
+    "Agdal": "Agdal",
+    "Amerchich": "Amerchich",
+    "Annakhil": "Annakhil",
+    "Azzouzia": "Azzouzia",
+    "Bab Doukkala": "Bab Doukkala",
+    "Hivernage": "Hivernage",
+    "Issil": "Issil",
+    "Kasbah": "Kasbah",
+    "Mellah": "Mellah",
+    "Mhamid": "Mhamid",
+    "Palmeraie": "Palmeraie",
+    "Semlalia": "Semlalia",
+    "Sidi Ghanem": "Sidi Ghanem",
+    "Targa": "Targa"
   }
 }

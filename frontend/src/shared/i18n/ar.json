@@ -480,7 +480,8 @@
       "warning": "ستُلغى تبرعاتكم المعروضة وحجوزاتكم الجارية ولن تتمكنوا من تسجيل الدخول بعد ذلك. هل تؤكدون الحذف؟",
       "confirm": "نعم، احذف نهائيًا"
     },
-    "badgeEarned": "تم الحصول عليه في {{date}}"
+    "badgeEarned": "تم الحصول عليه في {{date}}",
+    "quartierNone": "غير محدد"
   },
   "noShowWarning": "تنبيه: لديكم {{count}} من أصل {{limit}} حالات عدم استلام. الحالة التالية ستوقف حجوزاتكم وتُنقص نقاطكم.",
   "notificationCenter": {
@@ -601,5 +602,26 @@
       "ASSOCIATION": "جمعية"
     },
     "loadError": "تعذّر تحميل الترتيب."
+  },
+  "quartiers": {
+    "Guéliz": "جيليز",
+    "Médina": "المدينة",
+    "Daoudiate": "الداوديات",
+    "Massira": "المسيرة",
+    "Sidi Youssef Ben Ali": "سيدي يوسف بن علي",
+    "Agdal": "أكدال",
+    "Amerchich": "أمرشيش",
+    "Annakhil": "النخيل",
+    "Azzouzia": "العزوزية",
+    "Bab Doukkala": "باب دكالة",
+    "Hivernage": "الحي الشتوي",
+    "Issil": "إسيل",
+    "Kasbah": "القصبة",
+    "Mellah": "الملاح",
+    "Mhamid": "المحاميد",
+    "Palmeraie": "واحة النخيل",
+    "Semlalia": "السملالية",
+    "Sidi Ghanem": "سيدي غانم",
+    "Targa": "تارگة"
   }
 }

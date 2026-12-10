@@ -345,7 +345,32 @@ const donationDetail = (id: string) => {
   };
 };
 
+/** Mêmes quartiers que le serveur (Quartiers.java), les 5 pilotes d'abord ; tous ont leur classement. */
+const QUARTIERS = [
+  'Guéliz',
+  'Médina',
+  'Daoudiate',
+  'Massira',
+  'Sidi Youssef Ben Ali',
+  'Agdal',
+  'Amerchich',
+  'Annakhil',
+  'Azzouzia',
+  'Bab Doukkala',
+  'Hivernage',
+  'Issil',
+  'Kasbah',
+  'Mellah',
+  'Mhamid',
+  'Palmeraie',
+  'Semlalia',
+  'Sidi Ghanem',
+  'Targa',
+];
+
 export const handlers = [
+  http.get('/api/public/quartiers', () => HttpResponse.json(QUARTIERS)),
+
   http.post('/api/auth/register', async ({ request }) => {
     const body = (await request.json()) as { email: string; type: string };
     if (body.email === 'deja@n3awen.ma') {
@@ -711,7 +736,7 @@ export const handlers = [
    * le mois précédent : un seul ; tout autre mois : vide. Un mois futur ou un quartier inconnu donne 400.
    */
   http.get('/api/leaderboard', ({ request }) => {
-    const quartiers = ['Guéliz', 'Médina', 'Daoudiate', 'Massira', 'Sidi Youssef Ben Ali'];
+    const quartiers = QUARTIERS;
     const url = new URL(request.url);
     const scope = url.searchParams.get('scope') ?? 'global';
     const now = new Date();

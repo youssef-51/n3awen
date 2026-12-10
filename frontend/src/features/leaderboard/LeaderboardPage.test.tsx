@@ -44,7 +44,7 @@ describe('LeaderboardPage', () => {
     expect(screen.queryByText('Votre position')).not.toBeInTheDocument();
   });
 
-  it('filtre par quartier pilote', async () => {
+  it('filtre par quartier', async () => {
     signInAs('ASSOCIATION');
     renderPage();
     await screen.findByText('Association Al Amal');
@@ -57,7 +57,7 @@ describe('LeaderboardPage', () => {
     expect(screen.queryByText('Restaurant Médina')).not.toBeInTheDocument();
   });
 
-  it('propose les cinq quartiers pilotes', async () => {
+  it('propose tous les quartiers de la liste, pas seulement les 5 pilotes', async () => {
     signInAs('DONOR');
     renderPage();
     await screen.findByText('Association Al Amal');
@@ -65,7 +65,8 @@ describe('LeaderboardPage', () => {
     const options = within(screen.getByLabelText('Quartier'))
       .getAllByRole('option')
       .map((o) => o.textContent);
-    expect(options).toEqual([
+    expect(options).toHaveLength(20); // « Tous les quartiers » + 19 quartiers
+    expect(options.slice(0, 6)).toEqual([
       'Tous les quartiers',
       'Guéliz',
       'Médina',
@@ -73,6 +74,22 @@ describe('LeaderboardPage', () => {
       'Massira',
       'Sidi Youssef Ben Ali',
     ]);
+    expect(options).toContain('Agdal');
+    expect(options).toContain('Hivernage');
+  });
+
+  it('affiche le classement d’un quartier hors pilotes', async () => {
+    signInAs('DONOR');
+    renderPage();
+    await screen.findByText('Association Al Amal');
+
+    await userEvent.selectOptions(screen.getByLabelText('Quartier'), 'Agdal');
+
+    // Le faux serveur accepte le quartier (pas d'erreur) et n'a personne dedans
+    expect(
+      await screen.findByText("Personne n'a encore de points ce mois-ci."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('navigue entre les mois sans dépasser le mois en cours', async () => {

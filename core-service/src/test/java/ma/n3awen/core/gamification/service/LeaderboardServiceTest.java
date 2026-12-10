@@ -20,6 +20,7 @@ import ma.n3awen.core.gamification.dto.LeaderboardEntry;
 import ma.n3awen.core.gamification.repository.LeaderboardRepository;
 import ma.n3awen.core.shared.exception.BusinessException;
 import ma.n3awen.core.shared.exception.ErrorCode;
+import ma.n3awen.core.shared.geo.Quartiers;
 import org.junit.jupiter.api.Test;
 
 class LeaderboardServiceTest {
@@ -48,11 +49,11 @@ class LeaderboardServiceTest {
         assertThat(board.scope()).isEqualTo("global");
         assertThat(board.month()).isEqualTo("2026-12");
         assertThat(board.entries()).hasSize(1);
-        assertThat(board.quartiers()).containsExactly("Guéliz", "Médina", "Daoudiate", "Massira", "Sidi Youssef Ben Ali");
+        assertThat(board.quartiers()).isEqualTo(Quartiers.ALL);
     }
 
     @Test
-    void a_pilot_quartier_is_matched_ignoring_case_and_returned_with_its_canonical_name() {
+    void a_quartier_is_matched_ignoring_case_and_accents_and_returned_with_its_canonical_name() {
         when(repository.topAndMe(any(), any(), any(), anyInt(), any())).thenReturn(List.of());
 
         var board = service.monthly("  guéliz ", "2026-11", user);
@@ -60,6 +61,17 @@ class LeaderboardServiceTest {
         verify(repository).topAndMe(utc("2026-11-01T00:00:00Z"), utc("2026-12-01T00:00:00Z"), "Guéliz", 10, user);
         assertThat(board.scope()).isEqualTo("Guéliz");
         assertThat(board.month()).isEqualTo("2026-11");
+    }
+
+    @Test
+    void every_quartier_of_the_list_has_its_ranking_not_only_the_pilots() {
+        when(repository.topAndMe(any(), any(), any(), anyInt(), any())).thenReturn(List.of());
+
+        for (String quartier : Quartiers.ALL) {
+            assertThat(service.monthly(quartier, null, user).scope()).isEqualTo(quartier);
+        }
+        assertThat(service.monthly("agdal", null, user).scope()).isEqualTo("Agdal");
+        assertThat(service.monthly("gueliz", null, user).scope()).isEqualTo("Guéliz");
     }
 
     @Test
@@ -103,7 +115,7 @@ class LeaderboardServiceTest {
 
     @Test
     void an_unknown_quartier_is_rejected() {
-        assertThatThrownBy(() -> service.monthly("Agdal", null, user))
+        assertThatThrownBy(() -> service.monthly("Paris", null, user))
                 .isInstanceOfSatisfying(BusinessException.class,
                         e -> assertThat(e.code()).isEqualTo(ErrorCode.VALIDATION_ERROR));
         verify(repository, never()).topAndMe(any(), any(), any(), anyInt(), any());

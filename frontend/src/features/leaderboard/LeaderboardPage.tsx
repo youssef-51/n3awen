@@ -4,6 +4,7 @@ import { Navigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { getLeaderboard, type LeaderboardEntry } from '../../shared/api/leaderboard';
 import { useSession } from '../../shared/auth/session';
+import { quartierName } from '../../shared/i18n/quartier';
 import { formatNumber } from '../dashboard/format';
 
 const GLOBAL = 'global';
@@ -31,7 +32,7 @@ function monthTitle(month: string, locale: string) {
   }).format(new Date(Date.UTC(year, m - 1, 1)));
 }
 
-/** Classement du mois, global ou par quartier pilote (US-26). Remis à zéro le 1er : chaque mois a son classement. */
+/** Classement du mois, global ou par quartier (US-26). Remis à zéro le 1er : chaque mois a son classement. */
 export default function LeaderboardPage() {
   const { t, i18n } = useTranslation();
   const role = useSession((s) => s.role);
@@ -98,7 +99,7 @@ export default function LeaderboardPage() {
             <option value={GLOBAL}>{t('leaderboard.global')}</option>
             {data.quartiers.map((q) => (
               <option key={q} value={q}>
-                {q}
+                {quartierName(t, q)}
               </option>
             ))}
           </select>
@@ -144,7 +145,9 @@ function Row({ entry, locale }: { entry: LeaderboardEntry; locale: string }) {
         {entry.name}
         {entry.me && <span className="ms-2 text-sm text-brand">({t('leaderboard.you')})</span>}
         <span className="block text-sm font-normal text-gray-600">
-          {[t(`leaderboard.type.${entry.type}`), entry.quartier].filter(Boolean).join(' · ')}
+          {[t(`leaderboard.type.${entry.type}`), entry.quartier && quartierName(t, entry.quartier)]
+            .filter(Boolean)
+            .join(' · ')}
         </span>
       </span>
       <span>{t('leaderboard.points', { count: entry.points })}</span>

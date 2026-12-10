@@ -8,6 +8,7 @@ import { register as registerAccount } from '../../shared/api/auth';
 import { apiErrorCode } from '../../shared/api/errors';
 import { Button } from '../../shared/ui/Button';
 import { Field } from '../../shared/ui/Field';
+import { QuartierSelect } from '../../shared/ui/QuartierSelect';
 
 /** Centre de Marrakech, utilisé tant que la position n'est pas choisie (la carte arrive avec N3W-19). */
 const MARRAKECH = { latitude: 31.6295, longitude: -7.9811 };
@@ -20,6 +21,7 @@ const schema = z
     password: z.string().min(8, 'errors.password').max(72, 'errors.password'),
     legalName: z.string().optional(),
     registrationNumber: z.string().optional(),
+    quartier: z.string().optional(),
   })
   .refine((v) => v.type !== 'ASSOCIATION' || !!v.legalName?.trim(), {
     path: ['legalName'],
@@ -108,6 +110,7 @@ export default function RegisterPage() {
         error={errors.password && t(errors.password.message ?? '')}
         {...register('password')}
       />
+      <QuartierSelect label={t('profile.quartier')} {...register('quartier')} />
       {isAssociation && (
         <>
           <Field
