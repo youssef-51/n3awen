@@ -554,5 +554,25 @@
       "REVENTE_SUSPECTEE": "Revente suspectée",
       "AUTRE": "Autre motif"
     }
+  },
+  "leaderboard": {
+    "nav": "Classement",
+    "title": "Classement du mois",
+    "previousMonth": "Mois précédent",
+    "nextMonth": "Mois suivant",
+    "scope": "Quartier",
+    "global": "Tous les quartiers",
+    "hint": "Points gagnés pendant le mois ; le classement repart de zéro le 1er de chaque mois.",
+    "empty": "Personne n'a encore de points ce mois-ci.",
+    "myPosition": "Votre position",
+    "notRanked": "Vous n'avez pas encore de points ce mois-ci : une collecte vous fera entrer au classement.",
+    "you": "vous",
+    "points_one": "{{count}} point",
+    "points_other": "{{count}} points",
+    "type": {
+      "DONOR": "Donateur",
+      "ASSOCIATION": "Association"
+    },
+    "loadError": "Impossible de charger le classement."
   }
 }

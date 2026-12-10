@@ -85,6 +85,7 @@ const REFRESHED_QUERIES = [
   'reservation',
   'notifications',
   'my-stats',
+  'leaderboard', // classement du mois : les points bougent à chaque collecte
   'profile', // bannière de blocage sur la carte
 ];
 

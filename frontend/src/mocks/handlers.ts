@@ -706,6 +706,53 @@ export const handlers = [
     });
   }),
 
+  /**
+   * Classement du mois simulé (US-26). Mois en cours : cinq comptes (le vôtre au rang 4, « Restaurant Al Baraka ») ;
+   * le mois précédent : un seul ; tout autre mois : vide. Un mois futur ou un quartier inconnu donne 400.
+   */
+  http.get('/api/leaderboard', ({ request }) => {
+    const quartiers = ['Guéliz', 'Médina', 'Daoudiate', 'Massira', 'Sidi Youssef Ben Ali'];
+    const url = new URL(request.url);
+    const scope = url.searchParams.get('scope') ?? 'global';
+    const now = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const current = `${now.getUTCFullYear()}-${pad(now.getUTCMonth() + 1)}`;
+    const previousDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
+    const previous = `${previousDate.getUTCFullYear()}-${pad(previousDate.getUTCMonth() + 1)}`;
+    const month = url.searchParams.get('month') ?? current;
+    if (month > current || (scope !== 'global' && !quartiers.includes(scope))) {
+      return HttpResponse.json(
+        { code: 'VALIDATION_ERROR', message: 'Paramètre invalide' },
+        { status: 400 },
+      );
+    }
+    const all =
+      month === current
+        ? [
+            { name: 'Boulangerie Guéliz', quartier: 'Guéliz', type: 'DONOR', points: 120 },
+            { name: 'Association Al Amal', quartier: 'Massira', type: 'ASSOCIATION', points: 95 },
+            { name: 'Restaurant Médina', quartier: 'Médina', type: 'DONOR', points: 80 },
+            { name: 'Restaurant Al Baraka', quartier: 'Guéliz', type: 'DONOR', points: 60 },
+            { name: 'Traiteur Daoudiate', quartier: 'Daoudiate', type: 'DONOR', points: 25 },
+          ]
+        : month === previous
+          ? [{ name: 'Boulangerie Guéliz', quartier: 'Guéliz', type: 'DONOR', points: 200 }]
+          : [];
+    const kept = all.filter((e) => scope === 'global' || e.quartier === scope);
+    const entries = kept.map((e, i) => ({
+      ...e,
+      rank: i + 1,
+      me: e.name === 'Restaurant Al Baraka',
+    }));
+    return HttpResponse.json({
+      scope,
+      month,
+      entries,
+      me: entries.find((e) => e.me) ?? null,
+      quartiers,
+    });
+  }),
+
   http.get('/api/admin/stats', ({ request }) => {
     const url = new URL(request.url);
     const to = url.searchParams.get('to') ?? new Date().toISOString().slice(0, 10);

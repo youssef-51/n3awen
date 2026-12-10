@@ -577,5 +577,29 @@
       "REVENTE_SUSPECTEE": "اشتباه في إعادة البيع",
       "AUTRE": "سبب آخر"
     }
+  },
+  "leaderboard": {
+    "nav": "الترتيب",
+    "title": "ترتيب الشهر",
+    "previousMonth": "الشهر السابق",
+    "nextMonth": "الشهر التالي",
+    "scope": "الحي",
+    "global": "كل الأحياء",
+    "hint": "النقاط المكتسبة خلال الشهر؛ يبدأ الترتيب من الصفر في الأول من كل شهر.",
+    "empty": "لا أحد لديه نقاط هذا الشهر بعد.",
+    "myPosition": "ترتيبك",
+    "notRanked": "ليس لديك نقاط هذا الشهر بعد: عملية جمع واحدة تُدخلك في الترتيب.",
+    "you": "أنت",
+    "points_zero": "{{count}} نقطة",
+    "points_one": "نقطة واحدة",
+    "points_two": "نقطتان",
+    "points_few": "{{count}} نقاط",
+    "points_many": "{{count}} نقطة",
+    "points_other": "{{count}} نقطة",
+    "type": {
+      "DONOR": "متبرع",
+      "ASSOCIATION": "جمعية"
+    },
+    "loadError": "تعذّر تحميل الترتيب."
   }
 }
