@@ -71,17 +71,6 @@ export default function ProfilePage() {
     isError,
   } = useQuery({ queryKey: ['profile'], queryFn: getProfile, enabled: Boolean(role) });
 
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors },
-  } = useForm<FormValues>({ resolver: zodResolver(schema) });
-
-  useEffect(() => {
-    if (profile) reset(toForm(profile));
-  }, [profile, reset]);
-
   const message = (e: unknown) => {
     const code = apiErrorCode(e);
     return (code && t(`apiErrors.${code}`, { defaultValue: '' })) || t('apiErrors.UNKNOWN');
@@ -251,10 +240,12 @@ export default function ProfilePage() {
         <p className="pt-1 text-sm text-gray-500">{t('profile.fixedHint')}</p>
       </dl>
 
-      <form
-        className="space-y-4"
-        noValidate
-        onSubmit={handleSubmit((values) => {
+      <ProfileForm
+        profile={profile}
+        saving={save.isPending}
+        error={error}
+        notice={notice}
+        onSubmit={(values) => {
           setNotice(null);
           // Un champ vidé part en chaîne vide : le serveur l'efface.
           save.mutate({
@@ -265,64 +256,95 @@ export default function ProfilePage() {
             locale: values.locale,
             geolocationConsent: values.geolocationConsent,
           });
-        })}
-      >
-        <Field
-          label={t('profile.name')}
-          error={errors.name && t(errors.name.message ?? '')}
-          {...register('name')}
-        />
-        <Field
-          label={t('profile.phone')}
-          type="tel"
-          inputMode="tel"
-          error={errors.phone && t(errors.phone.message ?? '')}
-          {...register('phone')}
-        />
-        <QuartierSelect
-          label={t('profile.quartier')}
-          current={profile.quartier}
-          {...register('quartier')}
-        />
-        <Field label={t('profile.address')} {...register('address')} />
-
-        <fieldset className="space-y-2">
-          <legend className="text-base font-medium">{t('profile.language')}</legend>
-          <label className="flex items-center gap-3 text-base">
-            <input type="radio" value="fr" {...register('locale')} />
-            Français
-          </label>
-          <label className="flex items-center gap-3 text-base">
-            <input type="radio" value="ar" {...register('locale')} />
-            العربية
-          </label>
-        </fieldset>
-
-        <div className="space-y-1">
-          <label className="flex items-start gap-3 text-base">
-            <input type="checkbox" className="mt-1 h-5 w-5" {...register('geolocationConsent')} />
-            <span>{t('profile.geoConsent')}</span>
-          </label>
-          <p className="text-sm text-gray-600">{t('profile.geoConsentHelp')}</p>
-        </div>
-
-        {error && (
-          <p role="alert" className="text-base text-red-600">
-            {error}
-          </p>
-        )}
-        {notice && (
-          <p role="status" className="text-base font-semibold text-green-800">
-            {notice}
-          </p>
-        )}
-        <Button type="submit" disabled={save.isPending}>
-          {save.isPending ? t('profile.saving') : t('profile.save')}
-        </Button>
-      </form>
+        }}
+      />
 
       {profile.type !== 'ADMIN' && <DeleteAccount message={message} />}
     </section>
+  );
+}
+
+interface ProfileFormProps {
+  profile: UserProfile;
+  saving: boolean;
+  error: string | null;
+  notice: string | null;
+  onSubmit: (values: FormValues) => void;
+}
+
+/**
+ * Formulaire du profil. Ses valeurs de départ sont posées dès le premier rendu (defaultValues) : le champ quartier
+ * attend sa liste et s'enregistre plus tard, ce qui ne doit pas vider les autres champs.
+ */
+function ProfileForm({ profile, saving, error, notice, onSubmit }: ProfileFormProps) {
+  const { t } = useTranslation();
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<FormValues>({ resolver: zodResolver(schema), defaultValues: toForm(profile) });
+
+  // Après un enregistrement, le profil est rechargé : le formulaire reprend les valeurs du serveur.
+  useEffect(() => {
+    reset(toForm(profile));
+  }, [profile, reset]);
+
+  return (
+    <form className="space-y-4" noValidate onSubmit={handleSubmit(onSubmit)}>
+      <Field
+        label={t('profile.name')}
+        error={errors.name && t(errors.name.message ?? '')}
+        {...register('name')}
+      />
+      <Field
+        label={t('profile.phone')}
+        type="tel"
+        inputMode="tel"
+        error={errors.phone && t(errors.phone.message ?? '')}
+        {...register('phone')}
+      />
+      <QuartierSelect
+        label={t('profile.quartier')}
+        current={profile.quartier}
+        {...register('quartier')}
+      />
+      <Field label={t('profile.address')} {...register('address')} />
+
+      <fieldset className="space-y-2">
+        <legend className="text-base font-medium">{t('profile.language')}</legend>
+        <label className="flex items-center gap-3 text-base">
+          <input type="radio" value="fr" {...register('locale')} />
+          Français
+        </label>
+        <label className="flex items-center gap-3 text-base">
+          <input type="radio" value="ar" {...register('locale')} />
+          العربية
+        </label>
+      </fieldset>
+
+      <div className="space-y-1">
+        <label className="flex items-start gap-3 text-base">
+          <input type="checkbox" className="mt-1 h-5 w-5" {...register('geolocationConsent')} />
+          <span>{t('profile.geoConsent')}</span>
+        </label>
+        <p className="text-sm text-gray-600">{t('profile.geoConsentHelp')}</p>
+      </div>
+
+      {error && (
+        <p role="alert" className="text-base text-red-600">
+          {error}
+        </p>
+      )}
+      {notice && (
+        <p role="status" className="text-base font-semibold text-green-800">
+          {notice}
+        </p>
+      )}
+      <Button type="submit" disabled={saving}>
+        {saving ? t('profile.saving') : t('profile.save')}
+      </Button>
+    </form>
   );
 }
 
