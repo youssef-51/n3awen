@@ -164,8 +164,8 @@ public class AccountNotificationService {
     @Transactional
     public void onBadgeEarned(EventEnvelope<BadgeEarned> event) {
         BadgeEarned b = data(event);
-        if (b.badgeCode() == null || b.badgeCode().isBlank()) {
-            throw new IllegalArgumentException("Badge sans code");
+        if (b.badgeCode() == null || b.badgeCode().isBlank() || b.thresholdKg() == null) {
+            throw new IllegalArgumentException("Badge sans code ou sans seuil");
         }
         String name = b.badgeName() == null ? b.badgeCode() : b.badgeName();
         var message = new Message(b.userId(), "Nouveau badge !",

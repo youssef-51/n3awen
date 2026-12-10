@@ -8,7 +8,7 @@ public final class GamificationEvents {
 
     /** Un badge vient d'être débloqué. Un événement par badge. */
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record BadgeEarned(UUID userId, String badgeCode, String badgeName, int thresholdKg) {
+    public record BadgeEarned(UUID userId, String badgeCode, String badgeName, Integer thresholdKg) {
     }
 
     private GamificationEvents() {
