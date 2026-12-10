@@ -32,7 +32,8 @@ public class KafkaTopicsConfig {
                 topic(Topics.RESERVATION_DISPUTED),
                 topic(Topics.RESERVATION_DISPUTE_RESOLVED),
                 topic(Topics.DONATION_MODERATED),
-                topic(Topics.REPORT_DECIDED));
+                topic(Topics.REPORT_DECIDED),
+                topic(Topics.BADGE_EARNED));
     }
 
     private static NewTopic topic(String name) {

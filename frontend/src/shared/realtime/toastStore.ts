@@ -13,7 +13,8 @@ export type ModerationType =
  * un changement de statut d'un don (réservé, libéré, collecté, expiré, annulé),
  * le blocage des réservations de l'association (until : fin du blocage),
  * une réclamation « j'étais sur place » déposée (pour le donateur) ou tranchée (N3W-51),
- * ou la modération d'un don signalé (don masqué, rétabli, supprimé ; signalement retenu ou non).
+ * la modération d'un don signalé (don masqué, rétabli, supprimé ; signalement retenu ou non),
+ * ou un badge débloqué (US-26).
  * title est vide pour un don antérieur au service : on affiche alors le texte français du serveur (message).
  */
 export type Toast =
@@ -25,6 +26,12 @@ export type Toast =
       kind: 'dispute';
       event: 'disputed' | 'resolved';
       audience: 'donor' | 'association';
+    }
+  | {
+      id: string;
+      kind: 'badge';
+      code: string;
+      message: string;
     }
   | {
       id: string;

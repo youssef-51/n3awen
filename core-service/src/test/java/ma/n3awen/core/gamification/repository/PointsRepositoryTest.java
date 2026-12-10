@@ -277,6 +277,10 @@ class PointsRepositoryTest {
                 .orElseThrow().latest()).isTrue();
     }
 
+    private static java.util.List<String> codes(java.util.List<ma.n3awen.core.gamification.dto.BadgeAward> awards) {
+        return awards.stream().map(ma.n3awen.core.gamification.dto.BadgeAward::code).toList();
+    }
+
     private static java.util.List<String> badges(UUID user) {
         return jdbc.sql("SELECT badge_code FROM user_badges WHERE user_id = ? ORDER BY badge_code")
                 .param(user).query(String.class).list();
@@ -301,7 +305,7 @@ class PointsRepositoryTest {
         assertThat(badges(association)).isEmpty();
 
         collect(association, "0.1");
-        assertThat(repository.awardBadges(association, NOW)).containsExactly("HERO");
+        assertThat(codes(repository.awardBadges(association, NOW))).containsExactly("HERO");
         assertThat(badges(association)).containsExactly("HERO");
     }
 
@@ -314,11 +318,11 @@ class PointsRepositoryTest {
 
         collect(association, "400"); // 520 kg
         var later = NOW.plusDays(3);
-        assertThat(repository.awardBadges(association, later)).containsExactly("LEGEND");
+        assertThat(codes(repository.awardBadges(association, later))).containsExactly("LEGEND");
         assertThat(repository.awardBadges(association, later)).isEmpty(); // rien de nouveau : idempotent
 
         collect(association, "500"); // 1 020 kg
-        assertThat(repository.awardBadges(association, later.plusDays(1))).containsExactly("AMBASSADOR");
+        assertThat(codes(repository.awardBadges(association, later.plusDays(1)))).containsExactly("AMBASSADOR");
 
         assertThat(badges(association)).containsExactly("AMBASSADOR", "HERO", "LEGEND");
         assertThat(earnedAt(association, "HERO").toInstant()).isEqualTo(heroDate.toInstant()); // date d'origine gardée
@@ -330,7 +334,11 @@ class PointsRepositoryTest {
         UUID donor = insertUser("DONOR");
         collect(donor, "1200");
 
-        assertThat(repository.awardBadges(donor, NOW)).containsExactlyInAnyOrder("HERO", "LEGEND", "AMBASSADOR");
+        var awarded = repository.awardBadges(donor, NOW);
+        assertThat(codes(awarded)).containsExactly("HERO", "LEGEND", "AMBASSADOR"); // du plus petit seuil au plus grand
+        assertThat(awarded.get(0).name()).isEqualTo("Héros Anti-Gaspillage");
+        assertThat(awarded.get(0).thresholdKg()).isEqualTo(100);
+        assertThat(awarded.get(2).name()).isEqualTo("Ambassadeur N3awen");
     }
 
     @Test

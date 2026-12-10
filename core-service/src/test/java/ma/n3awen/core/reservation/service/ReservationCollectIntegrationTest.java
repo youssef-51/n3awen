@@ -84,7 +84,7 @@ class ReservationCollectIntegrationTest {
         reservationService = new ReservationService(mock(UserService.class), donationState,
                 new ReservationRepository(jdbc), outbox, encoder, properties, clock);
         collectService = new ReservationCollectService(new ReservationCollectRepository(jdbc), donationState,
-                new PointsService(new PointsRepository(jdbc)), encoder, QR, outbox, clock);
+                new PointsService(new PointsRepository(jdbc), outbox), encoder, QR, outbox, clock);
         myDonations = new MyDonationsRepository(jdbc);
     }
 

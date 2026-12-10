@@ -68,6 +68,10 @@ channels:
     address: report.decided
     messages:
       reportDecided: { $ref: '#/components/messages/ReportDecided' }
+  badgeEarned:
+    address: badge.earned
+    messages:
+      badgeEarned: { $ref: '#/components/messages/BadgeEarned' }
 
 operations:
   publishDonationCreated:   { action: send,    channel: { $ref: '#/channels/donationCreated' } }
@@ -84,6 +88,7 @@ operations:
   publishReservationDisputeResolved: { action: send, channel: { $ref: '#/channels/reservationDisputeResolved' } }
   publishDonationModerated:          { action: send, channel: { $ref: '#/channels/donationModerated' } }
   publishReportDecided:              { action: send, channel: { $ref: '#/channels/reportDecided' } }
+  publishBadgeEarned:                { action: send, channel: { $ref: '#/channels/badgeEarned' } }
 
 components:
   schemas:
@@ -320,3 +325,16 @@ components:
                   donationTitle: { type: string }
                   reporterId: { $ref: '#/components/schemas/Uuid' }
                   decision: { type: string, enum: [ACCEPTED, REJECTED] }
+    BadgeEarned:
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/Envelope'
+          - type: object
+            properties:
+              data:
+                type: object
+                properties:
+                  userId: { $ref: '#/components/schemas/Uuid' }
+                  badgeCode: { type: string, enum: [HERO, LEGEND, AMBASSADOR] }
+                  badgeName: { type: string }
+                  thresholdKg: { type: integer, description: Seuil de kilos collectés qui a débloqué le badge }

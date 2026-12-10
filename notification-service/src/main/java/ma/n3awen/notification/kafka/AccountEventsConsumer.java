@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import ma.n3awen.notification.event.AdminEvents.AdminAlert;
 import ma.n3awen.notification.event.AssociationEvents.AssociationBlocked;
 import ma.n3awen.notification.event.EventEnvelope;
+import ma.n3awen.notification.event.GamificationEvents.BadgeEarned;
 import ma.n3awen.notification.event.ModerationEvents.DonationModerated;
 import ma.n3awen.notification.event.ModerationEvents.ReportDecided;
 import ma.n3awen.notification.event.ReservationEvents.DisputeResolved;
@@ -76,6 +77,14 @@ public class AccountEventsConsumer {
         EventEnvelope<ReportDecided> event = read(payload, ReportDecided.class);
         if (supported(event)) {
             service.onReportDecided(event);
+        }
+    }
+
+    @KafkaListener(topics = Topics.BADGE_EARNED)
+    public void onBadgeEarned(String payload) {
+        EventEnvelope<BadgeEarned> event = read(payload, BadgeEarned.class);
+        if (supported(event)) {
+            service.onBadgeEarned(event);
         }
     }
 

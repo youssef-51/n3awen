@@ -377,7 +377,9 @@
       "deleted": "Votre don « {{title}} » a été supprimé par un administrateur.",
       "reportAccepted": "Merci : votre signalement concernant « {{title}} » a été retenu.",
       "reportRejected": "Votre signalement concernant « {{title}} » a été examiné : il n'a pas été retenu."
-    }
+    },
+    "badgeEarned": "Bravo ! Vous avez débloqué le badge « {{badge}} ».",
+    "viewProfile": "Voir mon profil"
   },
   "dashboard": {
     "nav": "Tableau de bord",

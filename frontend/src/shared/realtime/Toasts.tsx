@@ -37,6 +37,14 @@ function ToastItem({ toast }: { toast: Toast }) {
       toast.audience === 'donor'
         ? t('notifications.viewMyDonations')
         : t('notifications.viewMyCollections');
+  } else if (toast.kind === 'badge') {
+    // Nom traduit du badge ; un code inconnu garde le texte français du serveur.
+    const known = i18n.exists(`dashboard.badge.${toast.code}`);
+    text = known
+      ? t('notifications.badgeEarned', { badge: t(`dashboard.badge.${toast.code}`) })
+      : toast.message;
+    href = '/profile';
+    linkLabel = t('notifications.viewProfile');
   } else if (toast.kind === 'moderation') {
     // Titre inconnu : le texte français du serveur reste lisible.
     text =

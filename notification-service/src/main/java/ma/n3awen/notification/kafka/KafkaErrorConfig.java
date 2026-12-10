@@ -47,7 +47,7 @@ public class KafkaErrorConfig {
             Topics.DONATION_WIDENED,
             Topics.ASSOCIATION_BLOCKED, Topics.ADMIN_ALERT,
             Topics.RESERVATION_DISPUTED, Topics.RESERVATION_DISPUTE_RESOLVED,
-            Topics.DONATION_MODERATED, Topics.REPORT_DECIDED);
+            Topics.DONATION_MODERATED, Topics.REPORT_DECIDED, Topics.BADGE_EARNED);
 
     /** n3awen.kafka.retry.* : les valeurs par défaut sont celles du CDC ; les tests raccourcissent les délais. */
     @ConfigurationProperties("n3awen.kafka.retry")

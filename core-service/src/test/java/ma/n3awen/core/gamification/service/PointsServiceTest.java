@@ -9,7 +9,17 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.UUID;
 import ma.n3awen.core.gamification.model.PointReason;
+import ma.n3awen.core.gamification.dto.BadgeAward;
 import ma.n3awen.core.gamification.repository.PointsRepository;
+import ma.n3awen.core.shared.event.GamificationEvents.BadgeEarned;
+import ma.n3awen.core.shared.event.Topics;
+import ma.n3awen.core.shared.outbox.OutboxService;
+import java.util.List;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 import org.junit.jupiter.api.Test;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,7 +29,8 @@ class PointsServiceTest {
     private static final Instant NOW = Instant.parse("2026-12-06T10:00:00Z");
 
     private final PointsRepository repository = mock(PointsRepository.class);
-    private final PointsService service = new PointsService(repository);
+    private final OutboxService outbox = mock(OutboxService.class);
+    private final PointsService service = new PointsService(repository, outbox);
 
     private final UUID donor = UUID.randomUUID();
     private final UUID association = UUID.randomUUID();
@@ -44,11 +55,48 @@ class PointsServiceTest {
     }
 
     @Test
+    void every_badge_earned_by_a_collection_is_announced_to_its_owner() {
+        var at = NOW.atOffset(ZoneOffset.UTC);
+        when(repository.awardBadges(donor, at)).thenReturn(List.of(
+                new BadgeAward("HERO", "Héros Anti-Gaspillage", 100), new BadgeAward("LEGEND", "Légende", 500)));
+
+        service.creditCollection(donor, association, donation, new BigDecimal("600"), NOW);
+
+        verify(outbox).publish(eq(Topics.BADGE_EARNED), eq(donor),
+                eq(new BadgeEarned(donor, "HERO", "Héros Anti-Gaspillage", 100)));
+        verify(outbox).publish(eq(Topics.BADGE_EARNED), eq(donor),
+                eq(new BadgeEarned(donor, "LEGEND", "Légende", 500)));
+        verify(outbox, org.mockito.Mockito.times(2)).publish(eq(Topics.BADGE_EARNED), org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void the_association_is_announced_its_own_badge() {
+        var at = NOW.atOffset(ZoneOffset.UTC);
+        when(repository.awardBadges(association, at))
+                .thenReturn(List.of(new BadgeAward("HERO", "Héros Anti-Gaspillage", 100)));
+
+        service.creditCollection(donor, association, donation, new BigDecimal("100"), NOW);
+
+        verify(outbox).publish(eq(Topics.BADGE_EARNED), eq(association),
+                eq(new BadgeEarned(association, "HERO", "Héros Anti-Gaspillage", 100)));
+    }
+
+    @Test
+    void nothing_is_published_when_no_new_badge_is_earned() {
+        service.creditCollection(donor, association, donation, new BigDecimal("5"), NOW);
+
+        verify(outbox, never()).publish(eq(Topics.BADGE_EARNED), org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
     void a_penalty_never_awards_a_badge() {
         service.penalize(association, donation, 20, NOW);
 
         org.mockito.Mockito.verify(repository, org.mockito.Mockito.never())
                 .awardBadges(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+        verifyNoInteractions(outbox);
     }
 
     @Test

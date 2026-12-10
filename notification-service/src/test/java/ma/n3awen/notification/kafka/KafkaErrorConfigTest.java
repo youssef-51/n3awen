@@ -52,7 +52,7 @@ class KafkaErrorConfigTest {
                 "donation.widened.DLT",
                 "association.blocked.DLT", "admin.alert.DLT",
                 "reservation.disputed.DLT", "reservation.dispute_resolved.DLT",
-                "donation.moderated.DLT", "report.decided.DLT");
+                "donation.moderated.DLT", "report.decided.DLT", "badge.earned.DLT");
         assertThat(topics).allSatisfy(topic -> assertThat(topic.numPartitions()).isEqualTo(3));
     }
 }
