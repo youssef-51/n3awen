@@ -11,6 +11,7 @@ import java.util.UUID;
 import ma.n3awen.notification.event.AdminEvents.AdminAlert;
 import ma.n3awen.notification.event.AssociationEvents.AssociationBlocked;
 import ma.n3awen.notification.event.EventEnvelope;
+import ma.n3awen.notification.event.GamificationEvents.BadgeEarned;
 import ma.n3awen.notification.event.ModerationEvents.DonationModerated;
 import ma.n3awen.notification.event.ModerationEvents.ReportDecided;
 import ma.n3awen.notification.event.ReservationEvents.DisputeResolved;
@@ -156,11 +157,27 @@ class AccountEventsConsumerTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
+    void a_badge_event_is_read_and_given_to_the_service() {
+        consumer.onBadgeEarned(envelope(1, "badge.earned", """
+                {"userId":"00000000-0000-0000-0000-000000000102","badgeCode":"HERO",
+                 "badgeName":"Héros Anti-Gaspillage","thresholdKg":100,"nouveau":1}"""));
+
+        var captor = ArgumentCaptor.forClass(EventEnvelope.class);
+        verify(service).onBadgeEarned(captor.capture());
+        var data = ((EventEnvelope<BadgeEarned>) captor.getValue()).data();
+        assertThat(data.badgeCode()).isEqualTo("HERO");
+        assertThat(data.thresholdKg()).isEqualTo(100);
+    }
+
+    @Test
     void moderation_events_in_an_unsupported_version_are_ignored() {
         consumer.onDonationModerated(envelope(2, "donation.moderated", "{}"));
         consumer.onReportDecided(envelope(2, "report.decided", "{}"));
+        consumer.onBadgeEarned(envelope(2, "badge.earned", "{}"));
 
         verify(service, never()).onDonationModerated(any());
         verify(service, never()).onReportDecided(any());
+        verify(service, never()).onBadgeEarned(any());
     }
 }

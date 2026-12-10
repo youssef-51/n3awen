@@ -19,6 +19,7 @@ import ma.n3awen.notification.entity.Notification;
 import ma.n3awen.notification.event.AdminEvents.AdminAlert;
 import ma.n3awen.notification.event.AssociationEvents.AssociationBlocked;
 import ma.n3awen.notification.event.EventEnvelope;
+import ma.n3awen.notification.event.GamificationEvents.BadgeEarned;
 import ma.n3awen.notification.event.ModerationEvents.DonationModerated;
 import ma.n3awen.notification.event.ModerationEvents.ReportDecided;
 import ma.n3awen.notification.event.ReservationEvents.DisputeResolved;
@@ -298,6 +299,47 @@ class AccountNotificationServiceTest {
 
         service.onDonationModerated(event("donation.moderated", new DonationModerated(donationId, "Couscous", donor,
                 "RESTORED", "ADMIN", List.of())));
+
+        verify(notifications, never()).saveAll(any());
+    }
+
+    @Test
+    void a_new_badge_congratulates_its_owner_with_one_type_per_badge() {
+        service.onBadgeEarned(event("badge.earned", new BadgeEarned(donor, "HERO", "Héros Anti-Gaspillage", 100)));
+
+        var list = saved();
+        assertThat(list).hasSize(1);
+        var notification = list.get(0);
+        assertThat(notification.getUserId()).isEqualTo(donor);
+        assertThat(notification.getType()).isEqualTo("badge.hero");
+        assertThat(notification.getTitle()).isEqualTo("Nouveau badge !");
+        assertThat(notification.getMessage()).isEqualTo(
+                "Bravo ! Vous avez débloqué le badge « Héros Anti-Gaspillage » : 100 kg collectés.");
+        assertThat(notification.getDonationId()).isNull();
+        verify(pusher).pushToUser(eq(donor), any(NotificationPush.class));
+    }
+
+    @Test
+    void an_association_gets_its_badge_notification_too() {
+        service.onBadgeEarned(event("badge.earned", new BadgeEarned(association, "AMBASSADOR", "Ambassadeur N3awen", 1000)));
+
+        assertThat(saved().get(0).getType()).isEqualTo("badge.ambassador");
+        assertThat(saved().get(0).getUserId()).isEqualTo(association);
+    }
+
+    @Test
+    void a_badge_event_without_code_is_rejected_so_it_goes_to_the_dead_letter_topic() {
+        assertThatThrownBy(() -> service.onBadgeEarned(event("badge.earned", new BadgeEarned(donor, " ", "x", 100))))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        verify(notifications, never()).saveAll(any());
+    }
+
+    @Test
+    void the_same_badge_event_delivered_twice_notifies_once() {
+        when(processedEvents.markProcessed(eventId)).thenReturn(false);
+
+        service.onBadgeEarned(event("badge.earned", new BadgeEarned(donor, "HERO", "Héros Anti-Gaspillage", 100)));
 
         verify(notifications, never()).saveAll(any());
     }

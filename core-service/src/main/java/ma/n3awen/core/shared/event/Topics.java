@@ -17,6 +17,7 @@ public final class Topics {
     public static final String RESERVATION_DISPUTE_RESOLVED = "reservation.dispute_resolved";
     public static final String DONATION_MODERATED = "donation.moderated";
     public static final String REPORT_DECIDED = "report.decided";
+    public static final String BADGE_EARNED = "badge.earned";
 
     private Topics() {
     }

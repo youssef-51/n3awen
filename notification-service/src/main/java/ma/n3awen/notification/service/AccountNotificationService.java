@@ -15,6 +15,7 @@ import ma.n3awen.notification.entity.Notification;
 import ma.n3awen.notification.event.AdminEvents.AdminAlert;
 import ma.n3awen.notification.event.AssociationEvents.AssociationBlocked;
 import ma.n3awen.notification.event.EventEnvelope;
+import ma.n3awen.notification.event.GamificationEvents.BadgeEarned;
 import ma.n3awen.notification.event.ModerationEvents.DonationModerated;
 import ma.n3awen.notification.event.ModerationEvents.ReportDecided;
 import ma.n3awen.notification.event.ReservationEvents.DisputeResolved;
@@ -154,6 +155,22 @@ public class AccountNotificationService {
         }
         // Un type par action (donation.hidden, donation.restored, donation.deleted) : l'écran choisit son texte dessus.
         deliver(event, "donation." + d.action().toLowerCase(Locale.ROOT), null, messages);
+    }
+
+    /**
+     * Un badge débloqué par la collecte (US-26) : un message de félicitations à son propriétaire, donateur ou
+     * association. Un type par badge (badge.hero, badge.legend, badge.ambassador) : l'écran choisit son texte dessus.
+     */
+    @Transactional
+    public void onBadgeEarned(EventEnvelope<BadgeEarned> event) {
+        BadgeEarned b = data(event);
+        if (b.badgeCode() == null || b.badgeCode().isBlank() || b.thresholdKg() == null) {
+            throw new IllegalArgumentException("Badge sans code ou sans seuil");
+        }
+        String name = b.badgeName() == null ? b.badgeCode() : b.badgeName();
+        var message = new Message(b.userId(), "Nouveau badge !",
+                "Bravo ! Vous avez débloqué le badge « " + name + " » : " + b.thresholdKg() + " kg collectés.");
+        deliver(event, "badge." + b.badgeCode().toLowerCase(Locale.ROOT), null, List.of(message));
     }
 
     /** Décision de l'admin sur un signalement : merci à celui qui avait signalé, sans lien vers le don. */

@@ -337,6 +337,48 @@ describe('temps réel des associations et des donateurs', () => {
     );
   });
 
+  it('félicite l’utilisateur qui vient de gagner un badge', async () => {
+    signInAs('DONOR');
+    renderRealtime();
+    const client = await connectClient();
+
+    act(() =>
+      client.subscriptions.get('/user/queue/notifications')!(
+        push({ type: 'badge.hero', donationId: null, donationTitle: null, distanceM: null }),
+      ),
+    );
+
+    expect(
+      await screen.findByText('Bravo ! Vous avez débloqué le badge « Héros Anti-Gaspillage ».'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Voir mon profil' })).toHaveAttribute(
+      'href',
+      '/profile',
+    );
+  });
+
+  it('garde le texte du serveur pour un badge inconnu de l’écran', async () => {
+    signInAs('ASSOCIATION');
+    renderRealtime();
+    const client = await connectClient();
+
+    act(() =>
+      client.subscriptions.get('/user/queue/notifications')!(
+        push({
+          type: 'badge.titan',
+          message: 'Bravo ! Vous avez débloqué le badge « Titan ».',
+          donationId: null,
+          donationTitle: null,
+          distanceM: null,
+        }),
+      ),
+    );
+
+    expect(
+      await screen.findByText('Bravo ! Vous avez débloqué le badge « Titan ».'),
+    ).toBeInTheDocument();
+  });
+
   it('prévient le donateur que l’association a annulé sa réservation', async () => {
     signInAs('DONOR');
     renderRealtime();

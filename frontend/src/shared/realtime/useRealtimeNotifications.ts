@@ -142,6 +142,14 @@ export function useRealtimeNotifications() {
               event: push.type === 'reservation.disputed' ? 'disputed' : 'resolved',
               audience: isAssociation ? 'association' : 'donor',
             });
+          } else if (push.type.startsWith('badge.')) {
+            // badge.hero, badge.legend, badge.ambassador : le code du badge est la fin du type
+            addToast({
+              id: push.id,
+              kind: 'badge',
+              code: push.type.slice('badge.'.length).toUpperCase(),
+              message: push.message ?? '',
+            });
           } else if (moderation) {
             addToast({
               id: push.id,

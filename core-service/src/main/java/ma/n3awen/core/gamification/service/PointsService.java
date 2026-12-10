@@ -10,13 +10,17 @@ import lombok.extern.slf4j.Slf4j;
 import ma.n3awen.core.gamification.dto.CollectionPoints;
 import ma.n3awen.core.gamification.model.PointReason;
 import ma.n3awen.core.gamification.repository.PointsRepository;
+import ma.n3awen.core.shared.event.GamificationEvents.BadgeEarned;
+import ma.n3awen.core.shared.event.Topics;
+import ma.n3awen.core.shared.outbox.OutboxService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
  * US-25 (N3W-34) : crédite les points au moment de la collecte, et seulement là.
- * US-26 (N3W-35) : la même transaction attribue les badges dont le seuil de kilos est atteint (100, 500, 1000 kg).
+ * US-26 (N3W-35) : la même transaction attribue les badges dont le seuil de kilos est atteint (100, 500, 1000 kg),
+ * et (N3W-67) publie un événement par badge gagné pour prévenir son propriétaire.
  * MANDATORY : l'appel échoue s'il n'y a pas de transaction en cours. Les points doivent être écrits ou annulés
  * avec la collecte, jamais seuls.
  */
@@ -26,6 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class PointsService {
 
     private final PointsRepository repository;
+    private final OutboxService outbox;
 
     /**
      * Le donateur reçoit poids × 10, l'association poids × 5 ; les deux voient leur total de kilos augmenter, et
@@ -45,9 +50,10 @@ public class PointsService {
     }
 
     private void award(UUID userId, java.time.OffsetDateTime at) {
-        var earned = repository.awardBadges(userId, at);
-        if (!earned.isEmpty()) {
-            log.info("Utilisateur {} : badges obtenus {}", userId, earned);
+        for (var badge : repository.awardBadges(userId, at)) {
+            outbox.publish(Topics.BADGE_EARNED, userId,
+                    new BadgeEarned(userId, badge.code(), badge.name(), badge.thresholdKg()));
+            log.info("Utilisateur {} : badge {} obtenu", userId, badge.code());
         }
     }
 

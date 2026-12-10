@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import ma.n3awen.core.gamification.dto.BadgeAward;
 import ma.n3awen.core.gamification.model.PointReason;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -53,21 +54,26 @@ public class PointsRepository {
      * n'a pas encore. À appeler après {@link #credit} : le total est déjà à jour dans la même transaction. Un badge
      * déjà obtenu garde sa date (ON CONFLICT DO NOTHING), et deux collectes simultanées ne l'attribuent qu'une fois.
      *
-     * @return les codes des badges gagnés à cet appel (liste vide si rien de nouveau)
+     * @return les badges gagnés à cet appel, du plus petit seuil au plus grand (liste vide si rien de nouveau)
      */
-    public List<String> awardBadges(UUID userId, OffsetDateTime now) {
+    public List<BadgeAward> awardBadges(UUID userId, OffsetDateTime now) {
         return jdbc.sql("""
-                INSERT INTO user_badges (user_id, badge_code, earned_at)
-                SELECT u.id, b.code, :now
-                FROM users u JOIN badges b ON b.threshold_kg <= u.total_kg
-                WHERE u.id = :user
+                WITH earned AS (
+                    INSERT INTO user_badges (user_id, badge_code, earned_at)
+                    SELECT u.id, b.code, :now
+                    FROM users u JOIN badges b ON b.threshold_kg <= u.total_kg
+                    WHERE u.id = :user
+                    ON CONFLICT (user_id, badge_code) DO NOTHING
+                    RETURNING badge_code
+                )
+                SELECT b.code, b.name, b.threshold_kg
+                FROM earned e JOIN badges b ON b.code = e.badge_code
                 ORDER BY b.threshold_kg
-                ON CONFLICT (user_id, badge_code) DO NOTHING
-                RETURNING badge_code
                 """)
                 .param("user", userId)
                 .param("now", now)
-                .query(String.class)
+                .query((rs, i) -> new BadgeAward(rs.getString("code"), rs.getString("name"),
+                        rs.getInt("threshold_kg")))
                 .list();
     }
 

@@ -94,7 +94,7 @@ class ReservationReleaseIntegrationTest {
         reservationService = new ReservationService(mock(UserService.class), donationState, reservationRepository,
                 outbox, new BCryptPasswordEncoder(4), properties, clock);
         userBlocks = new UserBlockService(new UserBlockRepository(jdbc));
-        noShowService = new NoShowService(releaseRepository, new PointsService(new PointsRepository(jdbc)), userBlocks,
+        noShowService = new NoShowService(releaseRepository, new PointsService(new PointsRepository(jdbc), outbox), userBlocks,
                 outbox, properties);
         releaseService = new ReservationReleaseService(releaseRepository, donationState, outbox, noShowService, clock);
     }
