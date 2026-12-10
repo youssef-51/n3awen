@@ -115,7 +115,7 @@ class LeaderboardServiceTest {
 
     @Test
     void an_unknown_quartier_is_rejected() {
-        assertThatThrownBy(() -> service.monthly("Agdal", null, user))
+        assertThatThrownBy(() -> service.monthly("Paris", null, user))
                 .isInstanceOfSatisfying(BusinessException.class,
                         e -> assertThat(e.code()).isEqualTo(ErrorCode.VALIDATION_ERROR));
         verify(repository, never()).topAndMe(any(), any(), any(), anyInt(), any());

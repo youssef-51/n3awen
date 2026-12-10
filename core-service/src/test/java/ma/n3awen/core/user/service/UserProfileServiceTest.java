@@ -128,12 +128,18 @@ class UserProfileServiceTest {
     }
 
     @Test
-    void update_lets_an_old_free_text_quartier_stay_as_it_is_but_not_be_replaced_by_another_free_text() {
+    void update_lets_an_old_free_text_quartier_stay_as_it_is() {
         when(repository.update(any(), any(), any(), any(), any(), any(), any(), anyBoolean(), any(), any())).thenReturn(true);
         when(repository.find(user)).thenReturn(Optional.of(profileWithQuartier("Hay Mohammadi")));
 
         service.update(user, quartierRequest("Hay Mohammadi"));
+
         verify(repository).update(user, null, null, "Hay Mohammadi", null, null, null, false, null, NOW);
+    }
+
+    @Test
+    void update_does_not_let_an_old_free_text_quartier_be_replaced_by_another_free_text() {
+        when(repository.find(user)).thenReturn(Optional.of(profileWithQuartier("Hay Mohammadi")));
 
         assertValidation(() -> service.update(user, quartierRequest("Hay Hassani")));
     }
