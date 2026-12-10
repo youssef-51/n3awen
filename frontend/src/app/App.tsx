@@ -10,6 +10,7 @@ import DisputesPage from '../features/admin/DisputesPage';
 import ReportsPage from '../features/admin/ReportsPage';
 import UsersPage from '../features/admin/UsersPage';
 import DashboardPage from '../features/dashboard/DashboardPage';
+import LeaderboardPage from '../features/leaderboard/LeaderboardPage';
 import ProfilePage from '../features/profile/ProfilePage';
 import DonationDetailPage from '../features/donations/DonationDetailPage';
 import MyDonationsPage from '../features/donations/MyDonationsPage';
@@ -93,6 +94,11 @@ export default function App() {
           </Link>
         )}
         {role && (
+          <Link to="/leaderboard" className="text-sm font-medium text-brand">
+            {t('leaderboard.nav')}
+          </Link>
+        )}
+        {role && (
           <Link to="/profile" className="text-sm font-medium text-brand">
             {t('profile.nav')}
           </Link>
@@ -168,6 +174,7 @@ export default function App() {
             element={role ? <NotificationsPage /> : <Navigate to="/login" replace />}
           />
           <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/leaderboard" element={<LeaderboardPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route
             path="/admin/associations"

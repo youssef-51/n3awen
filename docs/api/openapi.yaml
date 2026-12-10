@@ -661,19 +661,27 @@ paths:
   /leaderboard:
     get:
       tags: [leaderboard]
-      summary: Classement du mois (US-26)
-      x-status: 'planned (N3W-36)'
+      summary: Classement du mois, global ou par quartier (US-26)
+      x-status: 'implemented (N3W-36)'
+      description: |
+        Utilisateurs connectés (tous rôles). Classe les donateurs et associations **actifs** par points gagnés
+        pendant le mois demandé (UTC) : la somme des lignes de l'historique de points du mois, pénalités comprises.
+        Le classement repart donc de zéro le 1er de chaque mois, et les mois passés restent consultables. Seuls les
+        comptes avec plus de 0 point net ce mois-ci y figurent. `entries` : le top 10 (les ex æquo partagent le rang,
+        une égalité au dixième rang peut donc dépasser 10 lignes). `me` : la position de l'appelant, même hors du
+        top 10, `null` s'il n'est pas classé. Aucune donnée de contact n'est exposée.
+        `scope` : `global` (défaut) ou un des quartiers pilotes listés dans `quartiers` (casse ignorée).
+        400 pour un quartier inconnu, un mois mal formé ou un mois futur.
       parameters:
-        - { name: scope, in: query, schema: { type: string, enum: [global, quartier], default: global } }
+        - { name: scope, in: query, description: "global ou un quartier pilote (Guéliz, Médina, Daoudiate, Massira, Sidi Youssef Ben Ali)", schema: { type: string, default: global } }
         - { name: month, in: query, description: 'Mois au format AAAA-MM (défaut : mois courant)', schema: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$' } }
       responses:
         '200':
           description: Classement
           content:
             application/json:
-              schema:
-                type: array
-                items: { $ref: '#/components/schemas/LeaderboardEntry' }
+              schema: { $ref: '#/components/schemas/Leaderboard' }
+        '400': { $ref: '#/components/responses/ValidationError' }
         '401': { $ref: '#/components/responses/Unauthorized' }
 
   /notifications:
@@ -1481,15 +1489,34 @@ components:
             properties:
               month: { type: string, example: 2026-12 }
               kg: { type: number }
+    Leaderboard:
+      type: object
+      required: [scope, month, entries, quartiers]
+      properties:
+        scope: { type: string, description: "global ou le nom du quartier pilote" }
+        month: { type: string, example: 2026-12 }
+        entries:
+          type: array
+          items: { $ref: '#/components/schemas/LeaderboardEntry' }
+        me:
+          nullable: true
+          description: Position de l'appelant, même hors du top 10 ; null s'il n'est pas classé ce mois-ci
+          allOf:
+            - $ref: '#/components/schemas/LeaderboardEntry'
+        quartiers:
+          type: array
+          items: { type: string }
+          description: Quartiers pilotes, pour le sélecteur
     LeaderboardEntry:
       type: object
+      required: [rank, name, type, points, me]
       properties:
-        rank: { type: integer }
-        userId: { type: string, format: uuid }
+        rank: { type: integer, minimum: 1, description: Ex æquo = même rang }
         name: { type: string }
-        quartier: { type: string }
-        points: { type: integer }
-        totalKg: { type: number }
+        quartier: { type: string, nullable: true }
+        type: { type: string, enum: [DONOR, ASSOCIATION] }
+        points: { type: integer, description: Points gagnés dans le mois }
+        me: { type: boolean, description: true pour la ligne de l'appelant }
 
     NotificationPage:
       type: object

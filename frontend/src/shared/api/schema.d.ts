@@ -1300,11 +1300,22 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Classement du mois (US-26) */
+        /**
+         * Classement du mois, global ou par quartier (US-26)
+         * @description Utilisateurs connectés (tous rôles). Classe les donateurs et associations **actifs** par points gagnés
+         *     pendant le mois demandé (UTC) : la somme des lignes de l'historique de points du mois, pénalités comprises.
+         *     Le classement repart donc de zéro le 1er de chaque mois, et les mois passés restent consultables. Seuls les
+         *     comptes avec plus de 0 point net ce mois-ci y figurent. `entries` : le top 10 (les ex æquo partagent le rang,
+         *     une égalité au dixième rang peut donc dépasser 10 lignes). `me` : la position de l'appelant, même hors du
+         *     top 10, `null` s'il n'est pas classé. Aucune donnée de contact n'est exposée.
+         *     `scope` : `global` (défaut) ou un des quartiers pilotes listés dans `quartiers` (casse ignorée).
+         *     400 pour un quartier inconnu, un mois mal formé ou un mois futur.
+         */
         get: {
             parameters: {
                 query?: {
-                    scope?: "global" | "quartier";
+                    /** @description global ou un quartier pilote (Guéliz, Médina, Daoudiate, Massira, Sidi Youssef Ben Ali) */
+                    scope?: string;
                     /** @description Mois au format AAAA-MM (défaut : mois courant) */
                     month?: string;
                 };
@@ -1320,9 +1331,10 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["LeaderboardEntry"][];
+                        "application/json": components["schemas"]["Leaderboard"];
                     };
                 };
+                400: components["responses"]["ValidationError"];
                 401: components["responses"]["Unauthorized"];
             };
         };
@@ -2620,14 +2632,28 @@ export interface components {
                 kg?: number;
             }[];
         };
+        Leaderboard: {
+            /** @description global ou le nom du quartier pilote */
+            scope: string;
+            /** @example 2026-12 */
+            month: string;
+            entries: components["schemas"]["LeaderboardEntry"][];
+            /** @description Position de l'appelant, même hors du top 10 ; null s'il n'est pas classé ce mois-ci */
+            me?: components["schemas"]["LeaderboardEntry"] | null;
+            /** @description Quartiers pilotes, pour le sélecteur */
+            quartiers: string[];
+        };
         LeaderboardEntry: {
-            rank?: number;
-            /** Format: uuid */
-            userId?: string;
-            name?: string;
-            quartier?: string;
-            points?: number;
-            totalKg?: number;
+            /** @description Ex æquo = même rang */
+            rank: number;
+            name: string;
+            quartier?: string | null;
+            /** @enum {string} */
+            type: "DONOR" | "ASSOCIATION";
+            /** @description Points gagnés dans le mois */
+            points: number;
+            /** @description true pour la ligne de l'appelant */
+            me: boolean;
         };
         NotificationPage: {
             content?: {
