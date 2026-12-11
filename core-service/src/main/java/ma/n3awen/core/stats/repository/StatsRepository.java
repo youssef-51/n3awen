@@ -141,6 +141,36 @@ public class StatsRepository {
         return result;
     }
 
+    /** Dons publiés dans la période, par quartier du donateur (null = sans quartier). */
+    public record QuartierCount(String quartier, int donations) {
+    }
+
+    /** Kilos collectés dans la période, par quartier du donateur (null = sans quartier). */
+    public record QuartierKg(String quartier, BigDecimal kg) {
+    }
+
+    public List<QuartierCount> donationsPerQuartier(Instant from, Instant to) {
+        return jdbc.sql("""
+                SELECT u.quartier, count(*) AS n
+                FROM donations d JOIN users u ON u.id = d.donor_id
+                WHERE d.created_at >= :from AND d.created_at < :to
+                GROUP BY u.quartier
+                """).param("from", utc(from)).param("to", utc(to))
+                .query((rs, i) -> new QuartierCount(rs.getString("quartier"), rs.getInt("n"))).list();
+    }
+
+    public List<QuartierKg> collectedKgPerQuartier(Instant from, Instant to) {
+        return jdbc.sql("""
+                SELECT u.quartier, sum(d.weight_kg) AS kg
+                FROM reservations r
+                JOIN donations d ON d.id = r.donation_id
+                JOIN users u ON u.id = d.donor_id
+                WHERE r.status = 'COLLECTED' AND r.collected_at >= :from AND r.collected_at < :to
+                GROUP BY u.quartier
+                """).param("from", utc(from)).param("to", utc(to))
+                .query((rs, i) -> new QuartierKg(rs.getString("quartier"), rs.getBigDecimal("kg"))).list();
+    }
+
     public List<TopDonor> topDonors(Instant from, Instant to, int limit) {
         return jdbc.sql("""
                 SELECT u.name, sum(d.weight_kg) AS kg, count(*) AS n

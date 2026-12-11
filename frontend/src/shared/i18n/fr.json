@@ -423,7 +423,17 @@
     "pendingAssociations": "associations à valider",
     "openReports": "signalements ouverts",
     "topDonors": "Top donateurs",
-    "noDonors": "Aucune collecte sur la période."
+    "noDonors": "Aucune collecte sur la période.",
+    "quartierTitle": "Activité par quartier",
+    "quartierHint": "Dons publiés pendant la période, selon le quartier du donateur.",
+    "quartierNone": "Non précisé",
+    "quartierOthers": "Autres quartiers",
+    "quartierEmpty": "Aucun don publié sur la période.",
+    "quartierColumn": "Quartier",
+    "quartierDonations": "Dons",
+    "quartierDonationsUnit": "dons",
+    "quartierShare": "Part",
+    "quartierDetail": "Détail par quartier : dons publiés et kilos collectés"
   },
   "profile": {
     "nav": "Profil",

@@ -171,6 +171,14 @@ describe('DashboardPage : admin', () => {
     expect(screen.getByText(/Boulangerie Atlas/)).toBeInTheDocument();
   });
 
+  it('montre le diagramme de l’activité par quartier dans le dashboard admin', async () => {
+    signInAs('ADMIN');
+    renderPage();
+
+    expect(await screen.findByText('Activité par quartier')).toBeInTheDocument();
+    expect(await screen.findByRole('row', { name: /Autres quartiers/ })).toBeInTheDocument();
+  });
+
   it('signale un taux sous l’objectif de 70 %', async () => {
     signInAs('ADMIN');
     server.use(

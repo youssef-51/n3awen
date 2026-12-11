@@ -8,6 +8,8 @@ import java.time.YearMonth;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -16,10 +18,12 @@ import ma.n3awen.core.reservation.service.NoShowService;
 import ma.n3awen.core.shared.config.N3awenProperties;
 import ma.n3awen.core.shared.exception.BusinessException;
 import ma.n3awen.core.shared.exception.ErrorCode;
+import ma.n3awen.core.shared.geo.Quartiers;
 import ma.n3awen.core.stats.dto.StatsDtos.AdminStats;
 import ma.n3awen.core.stats.dto.StatsDtos.DayStats;
 import ma.n3awen.core.stats.dto.StatsDtos.MonthlyKg;
 import ma.n3awen.core.stats.dto.StatsDtos.MyStats;
+import ma.n3awen.core.stats.dto.StatsDtos.QuartierStats;
 import ma.n3awen.core.stats.dto.StatsDtos.PublicImpact;
 import ma.n3awen.core.stats.repository.StatsRepository;
 import ma.n3awen.core.stats.repository.StatsRepository.Totals;
@@ -97,7 +101,41 @@ public class StatsService {
                 stats.activeUsersBetween(lower, upper),
                 finished == 0 ? null : (double) outcomes.collected() / finished,
                 stats.averageMinutesToCollect(lower, upper),
-                stats.pendingAssociations(), stats.openReports(), perDay, stats.topDonors(lower, upper, TOP_DONORS));
+                stats.pendingAssociations(), stats.openReports(), perDay, stats.topDonors(lower, upper, TOP_DONORS),
+                perQuartier(lower, upper));
+    }
+
+    /**
+     * Activité par quartier : un quartier saisi librement avant la liste déroulante (« gueliz ») est rattaché à son
+     * nom officiel pour ne pas faire deux parts ; un quartier vide ou inconnu de la liste reste tel quel, vide = null.
+     * Du plus actif (dons, puis kilos) au moins actif ; « sans quartier » (null) en dernier à égalité.
+     */
+    private List<QuartierStats> perQuartier(Instant lower, Instant upper) {
+        record Total(int[] donations, BigDecimal[] kg) {
+        }
+        Map<String, Total> merged = new LinkedHashMap<>();
+        for (var row : stats.donationsPerQuartier(lower, upper)) {
+            merged.computeIfAbsent(quartierKey(row.quartier()), k -> new Total(new int[1], new BigDecimal[] {BigDecimal.ZERO}))
+                    .donations()[0] += row.donations();
+        }
+        for (var row : stats.collectedKgPerQuartier(lower, upper)) {
+            var total = merged.computeIfAbsent(quartierKey(row.quartier()),
+                    k -> new Total(new int[1], new BigDecimal[] {BigDecimal.ZERO}));
+            total.kg()[0] = total.kg()[0].add(row.kg());
+        }
+        return merged.entrySet().stream()
+                .map(e -> new QuartierStats(e.getKey(), e.getValue().donations()[0], e.getValue().kg()[0]))
+                .sorted(Comparator.comparingInt(QuartierStats::donations).reversed()
+                        .thenComparing(Comparator.comparing(QuartierStats::kg).reversed())
+                        .thenComparing(QuartierStats::quartier, Comparator.nullsLast(Comparator.naturalOrder())))
+                .toList();
+    }
+
+    private static String quartierKey(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        return Quartiers.canonical(raw).orElse(raw.trim());
     }
 
     /** Compteurs cumulés depuis le début, sans aucune donnée personnelle. */

@@ -1656,6 +1656,18 @@ components:
               name: { type: string }
               kg: { type: number }
               donationsCount: { type: integer }
+        perQuartier:
+          type: array
+          description: |
+            Activité par quartier du donateur sur la période (N3W-69) : dons publiés et kilos collectés, du plus actif
+            au moins actif. Un quartier saisi librement avant la liste déroulante est rattaché à son nom officiel.
+            `quartier` null = donateurs sans quartier. Aucune donnée personnelle.
+          items:
+            type: object
+            properties:
+              quartier: { type: string, nullable: true }
+              donations: { type: integer }
+              kg: { type: number }
 
     PublicImpact:
       type: object

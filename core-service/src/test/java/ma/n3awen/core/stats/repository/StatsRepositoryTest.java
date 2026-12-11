@@ -89,7 +89,7 @@ class StatsRepositoryTest {
                     + "VALUES ('" + ASSO_1 + "', 'Asso 1', 'RC-1', 'PENDING'), ('" + ASSO_2 + "', 'Asso 2', 'RC-2', 'APPROVED')");
             exec(c, "INSERT INTO reports (id, donation_id, reporter_id, reason) VALUES ('" + UUID.randomUUID() + "', '"
                     + d1 + "', '" + ASSO_1 + "', 'AUTRE')");
-            exec(c, "UPDATE users SET points = 30 WHERE id = '" + ALICE + "'");
+            exec(c, "UPDATE users SET points = 30, quartier = 'Guéliz' WHERE id = '" + ALICE + "'");
             exec(c, "INSERT INTO user_badges (user_id, badge_code) VALUES ('" + ALICE + "', 'HERO')");
         }
     }
@@ -229,6 +229,30 @@ class StatsRepositoryTest {
         assertThat(top.get(0).donationsCount()).isEqualTo(2);
         assertThat(repository.topDonors(Instant.EPOCH, DEC, 1)).as("limite").hasSize(1);
         assertThat(repository.topDonors(Instant.EPOCH, DEC, 5)).extracting("name").containsExactly("Alice", "Bob");
+    }
+
+    @Test
+    void donations_are_counted_per_quartier_of_the_donor_with_a_null_quartier_kept_apart() {
+        var rows = repository.donationsPerQuartier(NOV, DEC);
+
+        // Alice (Guéliz) : d1 et d2 en novembre ; Bob (sans quartier) : d3 et d4 en novembre, d5 est d'octobre
+        assertThat(rows).extracting("quartier", "donations")
+                .containsExactlyInAnyOrder(org.assertj.core.groups.Tuple.tuple("Guéliz", 2),
+                        org.assertj.core.groups.Tuple.tuple(null, 2));
+        assertThat(repository.donationsPerQuartier(Instant.parse("2027-01-01T00:00:00Z"),
+                Instant.parse("2027-02-01T00:00:00Z"))).isEmpty();
+    }
+
+    @Test
+    void collected_kg_per_quartier_only_counts_collections_made_in_the_period() {
+        var rows = repository.collectedKgPerQuartier(NOV, DEC);
+
+        // Novembre : seul Alice (Guéliz) a été collectée (5 + 3 kg) ; la collecte de Bob date du 31 octobre
+        assertThat(rows).hasSize(1);
+        assertThat(rows.get(0).quartier()).isEqualTo("Guéliz");
+        assertThat(rows.get(0).kg()).isEqualByComparingTo("8");
+        var all = repository.collectedKgPerQuartier(Instant.EPOCH, DEC);
+        assertThat(all).hasSize(2); // Guéliz 8 kg et sans quartier 4 kg
     }
 
     @Test
