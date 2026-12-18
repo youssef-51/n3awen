@@ -8,6 +8,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
+import java.time.Instant;
 
 public interface NotificationRepository extends JpaRepository<Notification, UUID> {
 
@@ -28,4 +30,10 @@ public interface NotificationRepository extends JpaRepository<Notification, UUID
     @Modifying
     @Query("update Notification n set n.read = true where n.userId = :userId and n.read = false")
     int markAllRead(@Param("userId") UUID userId);
+
+    /** Rétention (loi 09-08, minimisation) : supprime les notifications créées avant cette date ; renvoie leur nombre. */
+    @Transactional
+    @Modifying
+    @Query("delete from Notification n where n.createdAt < :limit")
+    int deleteCreatedBefore(@Param("limit") Instant limit);
 }

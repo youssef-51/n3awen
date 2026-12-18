@@ -69,6 +69,10 @@ n3awen:
     widen-after: 10m
     # widen-delay: PT60S    # période du passage qui élargit le rayon des dons non réservés (défaut 60 secondes)
     # reindex-delay: PT5M    # reconstruction de l'index Redis Geo depuis PostgreSQL (défaut 5 minutes)
+  retention:               # loi 09-08 (N3W-45), passage chaque nuit à 3 h 15
+    outbox: 7d             # événements outbox déjà publiés
+    rejected-document: 30d # justificatif d'une association refusée
+    # cron: "0 15 3 * * *"
   impact:
     meals-per-kg: 2
     co2-per-kg: 2.5
