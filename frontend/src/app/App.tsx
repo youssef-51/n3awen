@@ -10,6 +10,7 @@ import DisputesPage from '../features/admin/DisputesPage';
 import ReportsPage from '../features/admin/ReportsPage';
 import UsersPage from '../features/admin/UsersPage';
 import DashboardPage from '../features/dashboard/DashboardPage';
+import HomePage from '../features/home/HomePage';
 import LeaderboardPage from '../features/leaderboard/LeaderboardPage';
 import ProfilePage from '../features/profile/ProfilePage';
 import DonationDetailPage from '../features/donations/DonationDetailPage';
@@ -21,67 +22,11 @@ import MyReservationsPage from '../features/reservations/MyReservationsPage';
 import { LogoutButton } from '../features/auth/LogoutButton';
 import { NotificationBell } from '../features/notifications/NotificationBell';
 import NotificationsPage from '../features/notifications/NotificationsPage';
+import { landingPath } from '../shared/auth/landing';
 import { RequireRole } from '../shared/auth/RequireRole';
 import { useSession } from '../shared/auth/session';
 import RealtimeNotifications from '../shared/realtime/RealtimeNotifications';
 import Toasts from '../shared/realtime/Toasts';
-
-/** Raccourcis de la page d'accueil d'un utilisateur connecté, selon son rôle (la barre du haut reste complète). */
-const HOME_LINKS = {
-  DONOR: [
-    { to: '/donations/new', label: 'myDonations.post' },
-    { to: '/me/donations', label: 'myDonations.title' },
-  ],
-  ASSOCIATION: [
-    { to: '/donations', label: 'home.donationMap' },
-    { to: '/me/reservations', label: 'myReservations.nav' },
-    { to: '/association/verification', label: 'home.verification' },
-  ],
-  ADMIN: [
-    { to: '/admin/associations', label: 'admin.navToValidate' },
-    { to: '/dashboard', label: 'dashboard.nav' },
-  ],
-} as const;
-
-function Home() {
-  const { t } = useTranslation();
-  const role = useSession((s) => s.role);
-  return (
-    <section className="mx-auto max-w-3xl p-6 text-center">
-      <h1 className="text-3xl font-bold text-brand">{t('app.title')}</h1>
-      <p className="mt-3 text-gray-600">{t('app.tagline')}</p>
-      <div className="mt-8 flex flex-wrap justify-center gap-3">
-        {role ? (
-          HOME_LINKS[role].map((link, index) => (
-            <Link
-              key={link.to}
-              to={link.to}
-              className={
-                index === 0
-                  ? 'rounded-lg bg-brand px-4 py-2 text-white hover:bg-brand-dark'
-                  : 'rounded-lg border border-brand px-4 py-2 text-brand'
-              }
-            >
-              {t(link.label)}
-            </Link>
-          ))
-        ) : (
-          <>
-            <Link
-              to="/login"
-              className="rounded-lg bg-brand px-4 py-2 text-white hover:bg-brand-dark"
-            >
-              {t('auth.login')}
-            </Link>
-            <Link to="/register" className="rounded-lg border border-brand px-4 py-2 text-brand">
-              {t('auth.register')}
-            </Link>
-          </>
-        )}
-      </div>
-    </section>
-  );
-}
 
 function Placeholder({ name }: { name: string }) {
   return <p className="p-6 text-center text-gray-500">{name} — à implémenter</p>;
@@ -90,6 +35,7 @@ function Placeholder({ name }: { name: string }) {
 export default function App() {
   const { t, i18n } = useTranslation();
   const role = useSession((s) => s.role);
+  const status = useSession((s) => s.status);
   const next = i18n.language === 'ar' ? 'fr' : 'ar';
 
   return (
@@ -151,7 +97,10 @@ export default function App() {
       {(role === 'ASSOCIATION' || role === 'DONOR') && <RealtimeNotifications />}
       <main>
         <Routes>
-          <Route path="/" element={<Home />} />
+          <Route
+            path="/"
+            element={role ? <Navigate to={landingPath(role, status)} replace /> : <HomePage />}
+          />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route

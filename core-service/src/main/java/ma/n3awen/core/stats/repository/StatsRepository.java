@@ -27,6 +27,10 @@ public class StatsRepository {
     public record Totals(BigDecimal kg, int count) {
     }
 
+    /** Ligne brute d'un don récent : le quartier est celui du donateur, tel qu'il est enregistré. */
+    public record LatestDonation(String title, String type, String quartier, Instant createdAt) {
+    }
+
     private final JdbcClient jdbc;
 
     private static OffsetDateTime utc(Instant instant) {
@@ -190,5 +194,22 @@ public class StatsRepository {
 
     public int openReports() {
         return jdbc.sql("SELECT count(*) FROM reports WHERE status = 'OPEN'").query(Integer.class).single();
+    }
+
+    /**
+     * Derniers dons publiés pour la page d'accueil : seulement ceux que les associations ont pu voir (disponibles,
+     * réservés, collectés), jamais un don masqué, annulé ou expiré, ni celui d'un compte qui n'est plus actif.
+     */
+    public List<LatestDonation> latestPublicDonations(int limit) {
+        return jdbc.sql("""
+                SELECT d.title, d.type, u.quartier, d.created_at
+                FROM donations d JOIN users u ON u.id = d.donor_id
+                WHERE d.status IN ('AVAILABLE', 'RESERVED', 'COLLECTED') AND u.status = 'ACTIVE'
+                ORDER BY d.created_at DESC, d.id
+                LIMIT :limit
+                """).param("limit", limit)
+                .query((rs, i) -> new LatestDonation(rs.getString("title"), rs.getString("type"),
+                        rs.getString("quartier"), rs.getObject("created_at", OffsetDateTime.class).toInstant()))
+                .list();
     }
 }

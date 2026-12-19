@@ -24,6 +24,7 @@ import ma.n3awen.core.stats.dto.StatsDtos.DayStats;
 import ma.n3awen.core.stats.dto.StatsDtos.MonthlyKg;
 import ma.n3awen.core.stats.dto.StatsDtos.MyStats;
 import ma.n3awen.core.stats.dto.StatsDtos.QuartierStats;
+import ma.n3awen.core.stats.dto.StatsDtos.PublicDonation;
 import ma.n3awen.core.stats.dto.StatsDtos.PublicImpact;
 import ma.n3awen.core.stats.repository.StatsRepository;
 import ma.n3awen.core.stats.repository.StatsRepository.Totals;
@@ -143,5 +144,23 @@ public class StatsService {
     public PublicImpact publicImpact() {
         Totals all = stats.collectedBetween(Instant.EPOCH, clock.instant().plus(1, ChronoUnit.DAYS));
         return new PublicImpact(all.kg(), impact.meals(all.kg()), impact.co2Kg(all.kg()), all.count());
+    }
+
+    /** Nombre de dons montrés sur la page d'accueil. */
+    static final int LATEST_DONATIONS = 3;
+
+    /** Les derniers dons, sans donnée personnelle (titre, type, quartier, date). */
+    @Transactional(readOnly = true)
+    public List<PublicDonation> latestDonations() {
+        return stats.latestPublicDonations(LATEST_DONATIONS).stream()
+                .map(d -> new PublicDonation(d.title(), d.type(), publicQuartier(d.quartier()), d.createdAt()))
+                .toList();
+    }
+
+    private static String publicQuartier(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        return Quartiers.canonical(raw).orElse(raw.trim());
     }
 }

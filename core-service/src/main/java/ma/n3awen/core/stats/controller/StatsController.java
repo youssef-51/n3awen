@@ -2,10 +2,12 @@ package ma.n3awen.core.stats.controller;
 
 import java.time.Duration;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import ma.n3awen.core.stats.dto.StatsDtos.AdminStats;
 import ma.n3awen.core.stats.dto.StatsDtos.MyStats;
+import ma.n3awen.core.stats.dto.StatsDtos.PublicDonation;
 import ma.n3awen.core.stats.dto.StatsDtos.PublicImpact;
 import ma.n3awen.core.stats.service.StatsService;
 import ma.n3awen.core.user.model.UserType;
@@ -48,5 +50,13 @@ public class StatsController {
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.maxAge(Duration.ofMinutes(1)).cachePublic())
                 .body(service.publicImpact());
+    }
+
+    /** Sans authentification (page d'accueil) : les trois derniers dons, sans donnée personnelle. Cache d'une minute. */
+    @GetMapping("/public/latest-donations")
+    public ResponseEntity<List<PublicDonation>> latestDonations() {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.maxAge(Duration.ofMinutes(1)).cachePublic())
+                .body(service.latestDonations());
     }
 }
