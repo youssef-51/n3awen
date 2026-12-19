@@ -1037,7 +1037,8 @@ paths:
     get:
       tags: [public]
       summary: Derniers dons (sans données personnelles)
-      x-status: 'planned (N3W-62)'
+      x-status: 'implemented (N3W-62)'
+      description: "Les 3 derniers dons visibles des associations (disponibles, réservés ou collectés ; jamais masqués, annulés ou expirés), du plus récent au plus ancien. Titre, type, quartier du donateur et date seulement : ni nom, ni adresse, ni position, ni photo. Cache public d'une minute."
       security: []
       responses:
         '200':
@@ -1681,5 +1682,5 @@ components:
       properties:
         title: { type: string }
         type: { $ref: '#/components/schemas/DonationType' }
-        quartier: { type: string }
+        quartier: { type: string, nullable: true, description: "Quartier du donateur ; absent s'il n'en a pas." }
         createdAt: { type: string, format: date-time }

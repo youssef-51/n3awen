@@ -831,6 +831,24 @@ export const handlers = [
     }),
   ),
 
+  http.get('/api/public/latest-donations', () =>
+    HttpResponse.json([
+      {
+        title: 'Couscous du vendredi',
+        type: 'PLAT',
+        quartier: 'Guéliz',
+        createdAt: '2026-12-18T09:30:00Z',
+      },
+      {
+        title: 'Pains de la veille',
+        type: 'PAIN',
+        quartier: 'Médina',
+        createdAt: '2026-12-18T07:10:00Z',
+      },
+      { title: 'Cageots de fruits', type: 'FRUIT', createdAt: '2026-12-17T16:45:00Z' },
+    ]),
+  ),
+
   http.post('/api/reservations/:id/dispute', async ({ params, request }) => {
     if (params.id !== DISPUTE_RESERVATION_ID) {
       return error(409, 'DISPUTE_NOT_ALLOWED', 'DISPUTE_NOT_ALLOWED', request.url);

@@ -2189,7 +2189,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Derniers dons (sans données personnelles) */
+        /**
+         * Derniers dons (sans données personnelles)
+         * @description Les 3 derniers dons visibles des associations (disponibles, réservés ou collectés ; jamais masqués, annulés ou expirés), du plus récent au plus ancien. Titre, type, quartier du donateur et date seulement : ni nom, ni adresse, ni position, ni photo. Cache public d'une minute.
+         */
         get: {
             parameters: {
                 query?: never;
@@ -2845,7 +2848,8 @@ export interface components {
         PublicDonation: {
             title?: string;
             type?: components["schemas"]["DonationType"];
-            quartier?: string;
+            /** @description Quartier du donateur ; absent s'il n'en a pas. */
+            quartier?: string | null;
             /** Format: date-time */
             createdAt?: string;
         };

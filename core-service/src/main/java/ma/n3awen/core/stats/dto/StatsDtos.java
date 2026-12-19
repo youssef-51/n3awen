@@ -1,6 +1,7 @@
 package ma.n3awen.core.stats.dto;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -66,6 +67,13 @@ public final class StatsDtos {
     }
 
     public record PublicImpact(BigDecimal totalKg, int mealsEstimate, BigDecimal co2SavedKg, int donationsCount) {
+    }
+
+    /**
+     * Un des derniers dons, pour la page d'accueil publique (N3W-62). Volontairement minimal : ni donateur, ni adresse,
+     * ni position, ni photo, ni identifiant. quartier est celui du donateur (null s'il n'en a pas).
+     */
+    public record PublicDonation(String title, String type, String quartier, Instant createdAt) {
     }
 
     private StatsDtos() {

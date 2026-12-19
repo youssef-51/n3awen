@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { login } from '../../shared/api/auth';
 import { apiErrorCode } from '../../shared/api/errors';
+import { landingPath } from '../../shared/auth/landing';
 import { useSession } from '../../shared/auth/session';
 import { Button } from '../../shared/ui/Button';
 import { Field } from '../../shared/ui/Field';
@@ -15,12 +16,6 @@ const schema = z.object({
   password: z.string().min(1, 'errors.required'),
 });
 type FormValues = z.infer<typeof schema>;
-
-const HOME_BY_ROLE = {
-  DONOR: '/donations/new',
-  ASSOCIATION: '/association/verification',
-  ADMIN: '/admin/associations',
-} as const;
 
 export default function LoginPage() {
   const { t } = useTranslation();
@@ -38,11 +33,7 @@ export default function LoginPage() {
     try {
       const tokens = await login(values);
       signIn(tokens);
-      const home =
-        tokens.role === 'ASSOCIATION' && tokens.status === 'ACTIVE'
-          ? '/donations'
-          : HOME_BY_ROLE[tokens.role ?? 'DONOR'];
-      navigate(home, { replace: true });
+      navigate(landingPath(tokens.role, tokens.status), { replace: true });
     } catch (error) {
       const code = apiErrorCode(error);
       setServerError(

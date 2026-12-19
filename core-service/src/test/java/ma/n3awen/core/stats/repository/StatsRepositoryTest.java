@@ -271,4 +271,36 @@ class StatsRepositoryTest {
         assertThat(repository.badges(BOB)).isEmpty();
     }
 
+
+    /**
+     * Dons en 2030 (hors de toutes les périodes des autres tests) : seuls ceux visibles des associations, d'un compte
+     * actif, remontent, du plus récent au plus ancien, dans la limite demandée.
+     */
+    @Test
+    void latest_public_donations_skip_hidden_cancelled_expired_and_inactive_donors() throws Exception {
+        UUID banned = UUID.randomUUID();
+        try (Connection c = dataSource.getConnection()) {
+            user(c, banned, "DONOR", "Banni");
+            exec(c, "UPDATE users SET status = 'BANNED' WHERE id = '" + banned + "'");
+            titled(c, donation(c, ALICE, 1, "AVAILABLE", "2030-01-01T10:00:00Z"), "Plus ancien");
+            titled(c, donation(c, ALICE, 1, "COLLECTED", "2030-01-02T10:00:00Z"), "Collecté");
+            titled(c, donation(c, BOB, 1, "RESERVED", "2030-01-03T10:00:00Z"), "Réservé");
+            titled(c, donation(c, ALICE, 1, "HIDDEN", "2030-01-04T10:00:00Z"), "Masqué");
+            titled(c, donation(c, ALICE, 1, "CANCELLED", "2030-01-05T10:00:00Z"), "Annulé");
+            titled(c, donation(c, ALICE, 1, "EXPIRED", "2030-01-06T10:00:00Z"), "Expiré");
+            titled(c, donation(c, banned, 1, "AVAILABLE", "2030-01-07T10:00:00Z"), "Compte banni");
+        }
+
+        var latest = repository.latestPublicDonations(3);
+
+        assertThat(latest).extracting(StatsRepository.LatestDonation::title)
+                .containsExactly("Réservé", "Collecté", "Plus ancien");
+        assertThat(latest.getFirst().type()).isEqualTo("PLAT");
+        assertThat(latest.getLast().quartier()).isEqualTo("Guéliz");
+        assertThat(repository.latestPublicDonations(1)).hasSize(1);
+    }
+
+    private static void titled(Connection c, UUID donation, String title) throws Exception {
+        exec(c, "UPDATE donations SET title = '" + title + "' WHERE id = '" + donation + "'");
+    }
 }

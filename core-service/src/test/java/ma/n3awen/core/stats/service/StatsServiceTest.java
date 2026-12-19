@@ -23,6 +23,7 @@ import ma.n3awen.core.reservation.service.NoShowService;
 import ma.n3awen.core.shared.config.N3awenProperties;
 import ma.n3awen.core.shared.exception.BusinessException;
 import ma.n3awen.core.shared.exception.ErrorCode;
+import ma.n3awen.core.stats.dto.StatsDtos;
 import ma.n3awen.core.stats.dto.StatsDtos.TopDonor;
 import ma.n3awen.core.stats.repository.StatsRepository;
 import ma.n3awen.core.stats.repository.StatsRepository.Outcomes;
@@ -203,5 +204,29 @@ class StatsServiceTest {
         assertThat(impact.mealsEstimate()).isEqualTo(2000);
         assertThat(impact.co2SavedKg()).isEqualByComparingTo("2500.0");
         assertThat(impact.donationsCount()).isEqualTo(240);
+    }
+
+    @Test
+    void the_latest_donations_show_the_official_quartier_and_nothing_personal() {
+        Instant created = Instant.parse("2026-12-10T10:00:00Z");
+        when(repository.latestPublicDonations(3)).thenReturn(List.of(
+                new StatsRepository.LatestDonation("Pain du jour", "PAIN", "gueliz", created),
+                new StatsRepository.LatestDonation("Plat", "PLAT", "  ", created),
+                new StatsRepository.LatestDonation("Fruits", "FRUIT", "Hay Mohammadi", created)));
+
+        var donations = service.latestDonations();
+
+        assertThat(donations).extracting(StatsDtos.PublicDonation::quartier)
+                .containsExactly("Guéliz", null, "Hay Mohammadi");
+        assertThat(donations.getFirst()).isEqualTo(new StatsDtos.PublicDonation("Pain du jour", "PAIN", "Guéliz", created));
+        assertThat(StatsDtos.PublicDonation.class.getRecordComponents()).extracting(c -> c.getName())
+                .containsExactly("title", "type", "quartier", "createdAt");
+    }
+
+    @Test
+    void the_latest_donations_are_empty_when_nothing_was_published() {
+        when(repository.latestPublicDonations(3)).thenReturn(List.of());
+
+        assertThat(service.latestDonations()).isEmpty();
     }
 }
