@@ -71,7 +71,7 @@ export default function LeaderboardPage() {
             type="button"
             onClick={() => setMonth(shiftMonth(month, -1))}
             aria-label={t('leaderboard.previousMonth')}
-            className="rounded border px-3 py-1 text-brand"
+            className="rounded-full border-2 border-ink bg-white px-4 py-1 text-ink"
           >
             ‹
           </button>
@@ -83,7 +83,7 @@ export default function LeaderboardPage() {
             onClick={() => setMonth(shiftMonth(month, 1))}
             disabled={month >= thisMonth}
             aria-label={t('leaderboard.nextMonth')}
-            className="rounded border px-3 py-1 text-brand disabled:opacity-40"
+            className="rounded-full border-2 border-ink bg-white px-4 py-1 text-ink disabled:opacity-40"
           >
             ›
           </button>
@@ -94,7 +94,7 @@ export default function LeaderboardPage() {
           <select
             value={scope}
             onChange={(e) => setScope(e.target.value)}
-            className="rounded border px-2 py-1"
+            className="rounded-xl border border-gray-300 bg-white px-3 py-1.5"
           >
             <option value={GLOBAL}>{t('leaderboard.global')}</option>
             {data.quartiers.map((q) => (
@@ -111,7 +111,7 @@ export default function LeaderboardPage() {
       {entries.length === 0 ? (
         <p className="py-6 text-center text-gray-600">{t('leaderboard.empty')}</p>
       ) : (
-        <ol className="divide-y rounded-lg border">
+        <ol className="divide-y divide-gray-200 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
           {entries.map((e) => (
             <Row key={`${e.rank}-${e.name}`} entry={e} locale={locale} />
           ))}
@@ -123,7 +123,7 @@ export default function LeaderboardPage() {
           <h2 className="mb-1 text-sm font-semibold text-gray-600">
             {t('leaderboard.myPosition')}
           </h2>
-          <ol className="rounded-lg border">
+          <ol className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
             <Row entry={outsideTop} locale={locale} />
           </ol>
         </div>
@@ -133,6 +133,12 @@ export default function LeaderboardPage() {
   );
 }
 
+const MEDALS: Record<number, string> = {
+  1: 'bg-marigold text-ink',
+  2: 'bg-gray-300 text-ink',
+  3: 'bg-amber-700 text-white',
+};
+
 function Row({ entry, locale }: { entry: LeaderboardEntry; locale: string }) {
   const { t } = useTranslation();
   return (
@@ -140,7 +146,11 @@ function Row({ entry, locale }: { entry: LeaderboardEntry; locale: string }) {
       className={`flex items-center gap-3 px-4 py-3 ${entry.me ? 'bg-brand/10 font-semibold' : ''}`}
       aria-current={entry.me ? 'true' : undefined}
     >
-      <span className="w-8 text-center text-lg">{formatNumber(entry.rank, locale, 0)}</span>
+      <span
+        className={`font-display flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-lg font-bold ${MEDALS[entry.rank] ?? 'bg-gray-100 text-gray-700'}`}
+      >
+        {formatNumber(entry.rank, locale, 0)}
+      </span>
       <span className="flex-1">
         {entry.name}
         {entry.me && <span className="ms-2 text-sm text-brand">({t('leaderboard.you')})</span>}

@@ -1,7 +1,8 @@
 {
   "app": {
     "title": "N3awen",
-    "tagline": "Donnez vos surplus alimentaires aux associations de Marrakech, en temps réel."
+    "tagline": "Donnez vos surplus alimentaires aux associations de Marrakech, en temps réel.",
+    "menu": "Menu principal"
   },
   "auth": {
     "login": "Se connecter",
@@ -16,7 +17,13 @@
     "registrationNumber": "Numéro d'enregistrement",
     "checkEmailTitle": "Vérifiez votre boîte mail",
     "checkEmailBody": "Un lien de confirmation vous a été envoyé. Cliquez dessus avant de vous connecter.",
-    "logout": "Se déconnecter"
+    "logout": "Se déconnecter",
+    "panelTitle": "Rejoignez ceux qui évitent le gaspillage à Marrakech.",
+    "panelPoint1": "Publiez un surplus en une minute.",
+    "panelPoint2": "Des associations vérifiées le récupèrent près de chez vous.",
+    "panelPoint3": "Suivez votre impact : repas, kilos, CO2.",
+    "noAccount": "Pas encore de compte ?",
+    "haveAccount": "Déjà un compte ?"
   },
   "donation": {
     "postTitle": "Poster un don",
@@ -35,7 +42,11 @@
     "storage": "Conservation",
     "storageClear": "Ne pas préciser",
     "allergens": "Allergènes",
-    "allergensHint": "Cochez ceux que le plat contient. Sans réponse, rien n'est annoncé aux associations."
+    "allergensHint": "Cochez ceux que le plat contient. Sans réponse, rien n'est annoncé aux associations.",
+    "tipsTitle": "Pour que votre don parte vite",
+    "tip1": "Une photo nette de la nourriture, sans personnes.",
+    "tip2": "Une heure limite réaliste : les associations ont 15 minutes pour venir après avoir réservé.",
+    "tip3": "Indiquez la conservation et les allergènes dans les options."
   },
   "errors": {
     "required": "Ce champ est obligatoire.",
@@ -649,5 +660,13 @@
     "finalTitle": "Un surplus aujourd'hui ?",
     "finalText": "Créez votre compte et publiez votre premier don en une minute.",
     "footer": "N3awen, Marrakech"
+  },
+  "banner": {
+    "donorTitle": "Merci de donner",
+    "donorText": "Chaque plat partagé est un repas de plus pour quelqu'un de votre quartier.",
+    "associationTitle": "Des repas près de chez vous",
+    "associationText": "Réservez un don en quelques secondes, puis passez le récupérer.",
+    "adminTitle": "Espace modération",
+    "adminText": "Validez les associations et traitez les signalements pour garder la confiance."
   }
 }

@@ -76,7 +76,7 @@ function DossierCard({ association: a }: { association: AdminAssociation }) {
   }
 
   return (
-    <article className="space-y-3 rounded-lg border p-4">
+    <article className="space-y-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
       <h2 className="text-lg font-semibold">{a.legalName}</h2>
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-base">
         <dt className="text-gray-600">{t('verification.registrationNumber')}</dt>

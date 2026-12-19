@@ -35,7 +35,7 @@ export function ReservationQr({ reservationId }: { reservationId: string }) {
   }
   if (!url) return null;
   return (
-    <div className="space-y-2 rounded-lg border p-4 text-center">
+    <div className="space-y-2 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm text-center">
       <p className="text-sm text-gray-600">{t('reservation.qrTitle')}</p>
       <img src={url} alt={t('reservation.qrAlt')} className="mx-auto h-56 w-56" />
       <p className="text-sm text-gray-600">{t('reservation.qrHelp')}</p>

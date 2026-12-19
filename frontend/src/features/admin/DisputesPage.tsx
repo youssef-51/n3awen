@@ -68,7 +68,7 @@ function DisputeCard({ dispute: d }: { dispute: PendingDispute }) {
   });
 
   return (
-    <article className="space-y-2 rounded-lg border p-4">
+    <article className="space-y-2 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
       <h2 className="text-lg font-semibold">{d.donationTitle}</h2>
       <p className="text-base">
         {t('admin.disputes.who', { association: d.associationName, donor: d.donorName })}

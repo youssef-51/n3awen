@@ -55,7 +55,7 @@ function BlockedCard({ association: a }: { association: BlockedAssociation }) {
   const recent = a.recentBlocks ?? 0;
 
   return (
-    <article className="space-y-2 rounded-lg border p-4">
+    <article className="space-y-2 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
       <h2 className="text-lg font-semibold">{a.name}</h2>
       <p className="text-base">{t('admin.blocked.until', { date })}</p>
       <p className="text-base text-gray-600">{t('admin.blocked.recent', { count: recent })}</p>
