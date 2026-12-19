@@ -18,6 +18,7 @@ import DonationMapPage from '../features/donations/DonationMapPage';
 import PostDonationPage from '../features/donations/PostDonationPage';
 import ReservationPage from '../features/reservations/ReservationPage';
 import MyReservationsPage from '../features/reservations/MyReservationsPage';
+import { LogoutButton } from '../features/auth/LogoutButton';
 import { NotificationBell } from '../features/notifications/NotificationBell';
 import NotificationsPage from '../features/notifications/NotificationsPage';
 import { RequireRole } from '../shared/auth/RequireRole';
@@ -25,19 +26,58 @@ import { useSession } from '../shared/auth/session';
 import RealtimeNotifications from '../shared/realtime/RealtimeNotifications';
 import Toasts from '../shared/realtime/Toasts';
 
+/** Raccourcis de la page d'accueil d'un utilisateur connecté, selon son rôle (la barre du haut reste complète). */
+const HOME_LINKS = {
+  DONOR: [
+    { to: '/donations/new', label: 'myDonations.post' },
+    { to: '/me/donations', label: 'myDonations.title' },
+  ],
+  ASSOCIATION: [
+    { to: '/donations', label: 'home.donationMap' },
+    { to: '/me/reservations', label: 'myReservations.nav' },
+    { to: '/association/verification', label: 'home.verification' },
+  ],
+  ADMIN: [
+    { to: '/admin/associations', label: 'admin.navToValidate' },
+    { to: '/dashboard', label: 'dashboard.nav' },
+  ],
+} as const;
+
 function Home() {
   const { t } = useTranslation();
+  const role = useSession((s) => s.role);
   return (
     <section className="mx-auto max-w-3xl p-6 text-center">
       <h1 className="text-3xl font-bold text-brand">{t('app.title')}</h1>
       <p className="mt-3 text-gray-600">{t('app.tagline')}</p>
-      <div className="mt-8 flex justify-center gap-3">
-        <Link to="/login" className="rounded-lg bg-brand px-4 py-2 text-white hover:bg-brand-dark">
-          {t('auth.login')}
-        </Link>
-        <Link to="/register" className="rounded-lg border border-brand px-4 py-2 text-brand">
-          {t('auth.register')}
-        </Link>
+      <div className="mt-8 flex flex-wrap justify-center gap-3">
+        {role ? (
+          HOME_LINKS[role].map((link, index) => (
+            <Link
+              key={link.to}
+              to={link.to}
+              className={
+                index === 0
+                  ? 'rounded-lg bg-brand px-4 py-2 text-white hover:bg-brand-dark'
+                  : 'rounded-lg border border-brand px-4 py-2 text-brand'
+              }
+            >
+              {t(link.label)}
+            </Link>
+          ))
+        ) : (
+          <>
+            <Link
+              to="/login"
+              className="rounded-lg bg-brand px-4 py-2 text-white hover:bg-brand-dark"
+            >
+              {t('auth.login')}
+            </Link>
+            <Link to="/register" className="rounded-lg border border-brand px-4 py-2 text-brand">
+              {t('auth.register')}
+            </Link>
+          </>
+        )}
       </div>
     </section>
   );
@@ -106,6 +146,7 @@ export default function App() {
         <button onClick={() => setLanguage(next)} className="text-sm text-gray-600">
           {next === 'ar' ? 'العربية' : 'Français'}
         </button>
+        {role && <LogoutButton />}
       </header>
       {(role === 'ASSOCIATION' || role === 'DONOR') && <RealtimeNotifications />}
       <main>
