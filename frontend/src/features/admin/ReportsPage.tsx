@@ -127,7 +127,7 @@ function ReportCard({ report: r }: { report: AdminReport }) {
   }
 
   return (
-    <article className="space-y-2 rounded-lg border p-4">
+    <article className="space-y-2 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
       <div className="flex items-start justify-between gap-2">
         <h2 className="text-lg font-semibold">{r.donationTitle}</h2>
         <span className="rounded-full bg-gray-100 px-3 py-1 text-sm font-medium">

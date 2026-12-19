@@ -5,6 +5,9 @@ import { useTranslation } from 'react-i18next';
 import { listMyReservations } from '../../shared/api/myReservations';
 import { Pager } from '../../shared/ui/Pager';
 import { DisputeButton } from './DisputeButton';
+import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { EmptyState } from '../../shared/ui/EmptyState';
+import { StepCollect } from '../home/illustrations';
 
 const PAGE_SIZE = 20;
 
@@ -41,19 +44,17 @@ export default function MyReservationsPage() {
         </div>
       )}
       {data && data.content?.length === 0 && (
-        <p className="text-gray-600">{t('myReservations.empty')}</p>
+        <EmptyState Art={StepCollect} message={t('myReservations.empty')} />
       )}
 
       <ul className="space-y-3">
         {data?.content?.map((r) => {
           const active = r.status === 'ACTIVE' && Date.parse(r.expiresAt!) > Date.now();
           return (
-            <li key={r.id} className="rounded-lg border p-3">
+            <li key={r.id} className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
               <div className="flex items-start justify-between gap-2">
                 <h2 className="text-lg font-semibold">{r.donationTitle}</h2>
-                <span className="shrink-0 rounded-full bg-gray-100 px-2 py-0.5 text-sm">
-                  {t(`reservation.status.${r.status}`)}
-                </span>
+                <StatusBadge status={r.status}>{t(`reservation.status.${r.status}`)}</StatusBadge>
               </div>
               <p className="text-sm text-gray-700">
                 {t('myReservations.donor', { name: r.donorName })} ·{' '}

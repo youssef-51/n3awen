@@ -1,6 +1,5 @@
-import { Link, Navigate, Route, Routes } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
-import { setLanguage } from '../shared/i18n/i18n';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { AppShell } from './AppShell';
 import LoginPage from '../features/auth/LoginPage';
 import RegisterPage from '../features/auth/RegisterPage';
 import VerificationPage from '../features/association/VerificationPage';
@@ -19,8 +18,6 @@ import DonationMapPage from '../features/donations/DonationMapPage';
 import PostDonationPage from '../features/donations/PostDonationPage';
 import ReservationPage from '../features/reservations/ReservationPage';
 import MyReservationsPage from '../features/reservations/MyReservationsPage';
-import { LogoutButton } from '../features/auth/LogoutButton';
-import { NotificationBell } from '../features/notifications/NotificationBell';
 import NotificationsPage from '../features/notifications/NotificationsPage';
 import { landingPath } from '../shared/auth/landing';
 import { RequireRole } from '../shared/auth/RequireRole';
@@ -33,67 +30,11 @@ function Placeholder({ name }: { name: string }) {
 }
 
 export default function App() {
-  const { t, i18n } = useTranslation();
   const role = useSession((s) => s.role);
   const status = useSession((s) => s.status);
-  const next = i18n.language === 'ar' ? 'fr' : 'ar';
 
   return (
-    <div className="min-h-screen bg-white">
-      <header className="flex items-center justify-between border-b px-4 py-3">
-        <Link to="/" className="text-xl font-bold text-brand">
-          N3awen
-        </Link>
-        {role === 'DONOR' && (
-          <Link to="/me/donations" className="text-sm font-medium text-brand">
-            {t('myDonations.title')}
-          </Link>
-        )}
-        {role === 'ASSOCIATION' && (
-          <Link to="/me/reservations" className="text-sm font-medium text-brand">
-            {t('myReservations.nav')}
-          </Link>
-        )}
-        {role === 'ADMIN' && (
-          <>
-            <Link to="/admin/associations" className="text-sm font-medium text-brand">
-              {t('admin.navToValidate')}
-            </Link>
-            <Link to="/admin/blocks" className="text-sm font-medium text-brand">
-              {t('admin.navBlocked')}
-            </Link>
-            <Link to="/admin/disputes" className="text-sm font-medium text-brand">
-              {t('admin.navDisputes')}
-            </Link>
-            <Link to="/admin/users" className="text-sm font-medium text-brand">
-              {t('admin.navUsers')}
-            </Link>
-            <Link to="/admin/reports" className="text-sm font-medium text-brand">
-              {t('admin.navReports')}
-            </Link>
-          </>
-        )}
-        {role && <NotificationBell />}
-        {role && (
-          <Link to="/dashboard" className="text-sm font-medium text-brand">
-            {t('dashboard.nav')}
-          </Link>
-        )}
-        {role && (
-          <Link to="/leaderboard" className="text-sm font-medium text-brand">
-            {t('leaderboard.nav')}
-          </Link>
-        )}
-        {role && (
-          <Link to="/profile" className="text-sm font-medium text-brand">
-            {t('profile.nav')}
-          </Link>
-        )}
-        <button onClick={() => setLanguage(next)} className="text-sm text-gray-600">
-          {next === 'ar' ? 'العربية' : 'Français'}
-        </button>
-        {role && <LogoutButton />}
-      </header>
+    <AppShell>
       {(role === 'ASSOCIATION' || role === 'DONOR') && <RealtimeNotifications />}
       <main>
         <Routes>
@@ -211,6 +152,6 @@ export default function App() {
         </Routes>
       </main>
       <Toasts />
-    </div>
+    </AppShell>
   );
 }

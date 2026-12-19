@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { createDonation, uploadDonationPhoto } from '../../shared/api/donations';
 import { apiErrorCode } from '../../shared/api/errors';
 import { Button } from '../../shared/ui/Button';
+import { StepPublish } from '../home/illustrations';
 import { Field } from '../../shared/ui/Field';
 import type { Storage } from './allergens';
 import { DonationOptionsFields } from './DonationOptionsFields';
@@ -101,116 +102,134 @@ export default function PostDonationPage() {
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="mx-auto max-w-md space-y-4 p-6" noValidate>
-      <h1 className="text-2xl font-bold">{t('donation.postTitle')}</h1>
-      {published && (
-        <p role="status" className="rounded-lg bg-green-50 p-3 text-base text-brand-dark">
-          {t('donation.published')}
-        </p>
-      )}
-      <Field
-        label={t('donation.title')}
-        error={errors.title && t(errors.title.message ?? '')}
-        {...register('title')}
-      />
-      <Field
-        label={t('donation.quantity')}
-        type="number"
-        inputMode="numeric"
-        min={1}
-        error={errors.quantity && t(errors.quantity.message ?? '')}
-        {...register('quantity')}
-      />
-      <Field
-        label={t('donation.expireAt')}
-        type="datetime-local"
-        error={errors.expireAt && t(errors.expireAt.message ?? '')}
-        {...register('expireAt')}
-      />
-      <div className="space-y-2">
-        <label htmlFor="photo" className="block text-base font-medium">
-          {t('donation.photo')}
-        </label>
-        <input
-          id="photo"
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          capture="environment"
-          aria-describedby="photo-hint"
-          className="w-full text-base"
-          onChange={onPhotoChange}
+    <div className="mx-auto grid max-w-4xl gap-6 p-4 py-8 md:grid-cols-[minmax(0,28rem)_1fr]">
+      <form
+        onSubmit={handleSubmit(onSubmit)}
+        className="space-y-4 rounded-3xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8"
+        noValidate
+      >
+        <h1 className="text-3xl font-bold">{t('donation.postTitle')}</h1>
+        {published && (
+          <p role="status" className="rounded-lg bg-green-50 p-3 text-base text-brand-dark">
+            {t('donation.published')}
+          </p>
+        )}
+        <Field
+          label={t('donation.title')}
+          error={errors.title && t(errors.title.message ?? '')}
+          {...register('title')}
         />
-        <p id="photo-hint" className="text-sm text-gray-600">
-          {t('donation.photoHint')}
-        </p>
-        {photoError && (
-          <p role="alert" className="text-sm text-red-600">
-            {photoError}
+        <Field
+          label={t('donation.quantity')}
+          type="number"
+          inputMode="numeric"
+          min={1}
+          error={errors.quantity && t(errors.quantity.message ?? '')}
+          {...register('quantity')}
+        />
+        <Field
+          label={t('donation.expireAt')}
+          type="datetime-local"
+          error={errors.expireAt && t(errors.expireAt.message ?? '')}
+          {...register('expireAt')}
+        />
+        <div className="space-y-2">
+          <label htmlFor="photo" className="block text-base font-medium">
+            {t('donation.photo')}
+          </label>
+          <input
+            id="photo"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            capture="environment"
+            aria-describedby="photo-hint"
+            className="w-full text-base"
+            onChange={onPhotoChange}
+          />
+          <p id="photo-hint" className="text-sm text-gray-600">
+            {t('donation.photoHint')}
+          </p>
+          {photoError && (
+            <p role="alert" className="text-sm text-red-600">
+              {photoError}
+            </p>
+          )}
+          {preview && (
+            <div className="space-y-2">
+              <img
+                src={preview}
+                alt={t('donation.photoPreview')}
+                className="max-h-48 rounded-lg object-cover"
+              />
+              <button
+                type="button"
+                className="text-base text-gray-700 underline"
+                onClick={() => {
+                  setPhoto(null);
+                  const input = document.getElementById('photo') as HTMLInputElement | null;
+                  if (input) input.value = '';
+                }}
+              >
+                {t('donation.photoRemove')}
+              </button>
+            </div>
+          )}
+        </div>
+        <div className="space-y-3">
+          <button
+            type="button"
+            aria-expanded={showOptions}
+            aria-controls="donation-options"
+            className="text-base font-medium text-brand underline"
+            onClick={() => setShowOptions((open) => !open)}
+          >
+            {showOptions ? t('donation.hideOptions') : t('donation.showOptions')}
+          </button>
+          {showOptions && (
+            <div id="donation-options">
+              <DonationOptionsFields
+                idPrefix="post"
+                storage={storage}
+                allergens={allergens}
+                onStorageChange={setStorage}
+                onAllergensChange={setAllergens}
+                allowClearStorage
+              />
+            </div>
+          )}
+        </div>
+        <div className="space-y-1">
+          <label className="flex items-start gap-3 text-base">
+            <input type="checkbox" className="mt-1 size-6" {...register('hygieneCertified')} />
+            <span>{t('donation.hygiene')}</span>
+          </label>
+          {errors.hygieneCertified && (
+            <p role="alert" className="text-sm text-red-600">
+              {t(errors.hygieneCertified.message ?? '')}
+            </p>
+          )}
+        </div>
+        {serverError && (
+          <p role="alert" className="text-base text-red-600">
+            {serverError}
           </p>
         )}
-        {preview && (
-          <div className="space-y-2">
-            <img
-              src={preview}
-              alt={t('donation.photoPreview')}
-              className="max-h-48 rounded-lg object-cover"
-            />
-            <button
-              type="button"
-              className="text-base text-gray-700 underline"
-              onClick={() => {
-                setPhoto(null);
-                const input = document.getElementById('photo') as HTMLInputElement | null;
-                if (input) input.value = '';
-              }}
-            >
-              {t('donation.photoRemove')}
-            </button>
-          </div>
-        )}
-      </div>
-      <div className="space-y-3">
-        <button
-          type="button"
-          aria-expanded={showOptions}
-          aria-controls="donation-options"
-          className="text-base font-medium text-brand underline"
-          onClick={() => setShowOptions((open) => !open)}
-        >
-          {showOptions ? t('donation.hideOptions') : t('donation.showOptions')}
-        </button>
-        {showOptions && (
-          <div id="donation-options">
-            <DonationOptionsFields
-              idPrefix="post"
-              storage={storage}
-              allergens={allergens}
-              onStorageChange={setStorage}
-              onAllergensChange={setAllergens}
-              allowClearStorage
-            />
-          </div>
-        )}
-      </div>
-      <div className="space-y-1">
-        <label className="flex items-start gap-3 text-base">
-          <input type="checkbox" className="mt-1 size-6" {...register('hygieneCertified')} />
-          <span>{t('donation.hygiene')}</span>
-        </label>
-        {errors.hygieneCertified && (
-          <p role="alert" className="text-sm text-red-600">
-            {t(errors.hygieneCertified.message ?? '')}
-          </p>
-        )}
-      </div>
-      {serverError && (
-        <p role="alert" className="text-base text-red-600">
-          {serverError}
-        </p>
-      )}
-      <Button type="submit" disabled={isSubmitting}>
-        {t('donation.publish')}
-      </Button>
-    </form>
+        <Button type="submit" disabled={isSubmitting}>
+          {t('donation.publish')}
+        </Button>
+      </form>
+      <aside className="h-fit space-y-4 rounded-3xl bg-ink p-6 text-white">
+        <StepPublish aria-hidden="true" className="h-24 w-24" />
+        <p className="font-display text-xl font-bold">{t('donation.tipsTitle')}</p>
+        <ul className="space-y-2 text-base text-white/90">
+          {['tip1', 'tip2', 'tip3'].map((key) => (
+            <li key={key} className="flex gap-2">
+              <span aria-hidden="true" className="mt-2 h-2 w-2 shrink-0 rounded-full bg-marigold" />
+              {t(`donation.${key}`)}
+            </li>
+          ))}
+        </ul>
+      </aside>
+    </div>
   );
 }

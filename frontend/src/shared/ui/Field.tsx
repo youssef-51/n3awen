@@ -14,7 +14,7 @@ export const Field = forwardRef<HTMLInputElement, FieldProps>(function Field(
   const inputId = id ?? props.name;
   return (
     <div className="space-y-1">
-      <label htmlFor={inputId} className="block text-base font-medium">
+      <label htmlFor={inputId} className="block text-base font-semibold text-ink">
         {label}
       </label>
       <input
@@ -22,7 +22,7 @@ export const Field = forwardRef<HTMLInputElement, FieldProps>(function Field(
         ref={ref}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${inputId}-error` : undefined}
-        className="min-h-12 w-full rounded-lg border border-gray-300 px-3 text-base"
+        className="min-h-12 w-full rounded-xl border border-gray-300 bg-white px-3 text-base focus-visible:border-brand focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-majorelle"
         {...props}
       />
       {error && (

@@ -34,16 +34,18 @@ export default function MyDashboard() {
       </h1>
 
       <div className="grid grid-cols-2 gap-3">
-        <StatTile label={t('dashboard.kg')} value={n(data.totalKg)} />
-        <StatTile label={t('dashboard.meals')} value={n(data.mealsEstimate, 0)} />
-        <StatTile label={t('dashboard.co2')} value={n(data.co2SavedKg)} />
+        <StatTile index={0} label={t('dashboard.kg')} value={n(data.totalKg)} />
+        <StatTile index={1} label={t('dashboard.meals')} value={n(data.mealsEstimate, 0)} />
+        <StatTile index={2} label={t('dashboard.co2')} value={n(data.co2SavedKg)} />
         <StatTile
+          index={3}
           label={t(isAssociation ? 'dashboard.collections' : 'dashboard.donations')}
           value={n(data.donationsCount, 0)}
         />
-        <StatTile label={t('dashboard.points')} value={n(data.points, 0)} />
+        <StatTile index={4} label={t('dashboard.points')} value={n(data.points, 0)} />
         {isAssociation && (
           <StatTile
+            index={5}
             label={t('dashboard.noShows')}
             value={`${n(data.noShowCount, 0)}/${n(data.noShowLimit, 0)}`}
             hint={t('dashboard.noShowsHint')}

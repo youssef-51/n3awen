@@ -22,7 +22,10 @@
 }
 
 /* L'arabe garde la police arabe : Bricolage n'a pas ces glyphes. */
-html[dir='rtl'] .font-display {
+html[dir='rtl'] .font-display,
+html[dir='rtl'] h1,
+html[dir='rtl'] h2,
+html[dir='rtl'] h3 {
   font-family: 'Noto Sans Arabic', system-ui, sans-serif;
 }
 
@@ -37,4 +40,13 @@ body {
     'Segoe UI',
     Roboto,
     sans-serif;
+}
+
+@layer base {
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    color: var(--color-ink);
+  }
 }

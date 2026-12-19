@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { register as registerAccount } from '../../shared/api/auth';
 import { apiErrorCode } from '../../shared/api/errors';
 import { Button } from '../../shared/ui/Button';
+import { AuthLayout } from './AuthLayout';
 import { Field } from '../../shared/ui/Field';
 import { QuartierSelect } from '../../shared/ui/QuartierSelect';
 
@@ -64,75 +65,85 @@ export default function RegisterPage() {
 
   if (done) {
     return (
-      <section className="mx-auto max-w-md space-y-4 p-6 text-center">
-        <h1 className="text-2xl font-bold">{t('auth.checkEmailTitle')}</h1>
-        <p>{t('auth.checkEmailBody')}</p>
-        <Link to="/login" className="block text-brand underline">
-          {t('auth.login')}
-        </Link>
-      </section>
+      <AuthLayout>
+        <section className="space-y-4 text-center">
+          <h1 className="text-3xl font-bold">{t('auth.checkEmailTitle')}</h1>
+          <p>{t('auth.checkEmailBody')}</p>
+          <Link to="/login" className="block text-brand underline">
+            {t('auth.login')}
+          </Link>
+        </section>
+      </AuthLayout>
     );
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="mx-auto max-w-md space-y-4 p-6" noValidate>
-      <h1 className="text-2xl font-bold">{t('auth.register')}</h1>
-      <div className="space-y-1">
-        <label htmlFor="type" className="block text-base font-medium">
-          {t('auth.accountType')}
-        </label>
-        <select
-          id="type"
-          className="min-h-12 w-full rounded-lg border border-gray-300 px-3 text-base"
-          {...register('type')}
-        >
-          <option value="DONOR">{t('auth.donor')}</option>
-          <option value="ASSOCIATION">{t('auth.association')}</option>
-        </select>
-      </div>
-      <Field
-        label={t('auth.name')}
-        autoComplete="name"
-        error={errors.name && t(errors.name.message ?? '')}
-        {...register('name')}
-      />
-      <Field
-        label={t('auth.email')}
-        type="email"
-        autoComplete="email"
-        error={errors.email && t(errors.email.message ?? '')}
-        {...register('email')}
-      />
-      <Field
-        label={t('auth.password')}
-        type="password"
-        autoComplete="new-password"
-        error={errors.password && t(errors.password.message ?? '')}
-        {...register('password')}
-      />
-      <QuartierSelect label={t('profile.quartier')} {...register('quartier')} />
-      {isAssociation && (
-        <>
-          <Field
-            label={t('auth.legalName')}
-            error={errors.legalName && t(errors.legalName.message ?? '')}
-            {...register('legalName')}
-          />
-          <Field
-            label={t('auth.registrationNumber')}
-            error={errors.registrationNumber && t(errors.registrationNumber.message ?? '')}
-            {...register('registrationNumber')}
-          />
-        </>
-      )}
-      {serverError && (
-        <p role="alert" className="text-base text-red-600">
-          {serverError}
+    <AuthLayout>
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+        <h1 className="text-3xl font-bold">{t('auth.register')}</h1>
+        <div className="space-y-1">
+          <label htmlFor="type" className="block text-base font-medium">
+            {t('auth.accountType')}
+          </label>
+          <select
+            id="type"
+            className="min-h-12 w-full rounded-lg border border-gray-300 px-3 text-base"
+            {...register('type')}
+          >
+            <option value="DONOR">{t('auth.donor')}</option>
+            <option value="ASSOCIATION">{t('auth.association')}</option>
+          </select>
+        </div>
+        <Field
+          label={t('auth.name')}
+          autoComplete="name"
+          error={errors.name && t(errors.name.message ?? '')}
+          {...register('name')}
+        />
+        <Field
+          label={t('auth.email')}
+          type="email"
+          autoComplete="email"
+          error={errors.email && t(errors.email.message ?? '')}
+          {...register('email')}
+        />
+        <Field
+          label={t('auth.password')}
+          type="password"
+          autoComplete="new-password"
+          error={errors.password && t(errors.password.message ?? '')}
+          {...register('password')}
+        />
+        <QuartierSelect label={t('profile.quartier')} {...register('quartier')} />
+        {isAssociation && (
+          <>
+            <Field
+              label={t('auth.legalName')}
+              error={errors.legalName && t(errors.legalName.message ?? '')}
+              {...register('legalName')}
+            />
+            <Field
+              label={t('auth.registrationNumber')}
+              error={errors.registrationNumber && t(errors.registrationNumber.message ?? '')}
+              {...register('registrationNumber')}
+            />
+          </>
+        )}
+        {serverError && (
+          <p role="alert" className="text-base text-red-600">
+            {serverError}
+          </p>
+        )}
+        <Button type="submit" disabled={isSubmitting}>
+          {t('auth.register')}
+        </Button>
+        <p className="text-center text-base text-gray-700">
+          {t('auth.haveAccount')}{' '}
+          <Link to="/login" className="font-semibold text-brand underline">
+            {t('auth.login')}
+          </Link>
         </p>
-      )}
-      <Button type="submit" disabled={isSubmitting}>
-        {t('auth.register')}
-      </Button>
-    </form>
+      </form>
+    </AuthLayout>
   );
 }

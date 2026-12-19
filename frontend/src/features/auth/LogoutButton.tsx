@@ -31,7 +31,7 @@ export function LogoutButton() {
     <button
       type="button"
       onClick={() => void signOutNow()}
-      className="text-sm font-medium text-red-700"
+      className="rounded-full border border-red-700 px-3 whitespace-nowrap py-1.5 text-sm font-medium text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-majorelle"
     >
       {t('auth.logout')}
     </button>

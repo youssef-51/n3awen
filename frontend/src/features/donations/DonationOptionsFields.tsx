@@ -26,7 +26,7 @@ export function DonationOptionsFields({
   const extras = allergens.filter((a) => !known.includes(a));
 
   return (
-    <div className="space-y-4 rounded-lg border p-3">
+    <div className="space-y-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
       <fieldset className="space-y-1">
         <legend className="text-base font-medium">{t('donation.storage')}</legend>
         {STORAGES.map((value) => (

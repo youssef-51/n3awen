@@ -149,10 +149,10 @@ export default function ProfilePage() {
     profile.earnedBadges ?? (profile.badges ?? []).map((code) => ({ code }));
 
   return (
-    <section className="mx-auto max-w-md space-y-6 p-6">
+    <section className="mx-auto max-w-xl space-y-6 p-6">
       <h1 className="text-2xl font-bold">{t('profile.title')}</h1>
 
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-4 rounded-3xl border border-gray-200 bg-white p-5 shadow-sm">
         {profile.photoUrl ? (
           <img
             src={profile.photoUrl}
@@ -194,11 +194,11 @@ export default function ProfilePage() {
       </div>
 
       <div className="grid grid-cols-2 gap-3">
-        <div className="rounded-xl border border-gray-200 p-3">
-          <p className="text-2xl font-bold text-brand-dark">{profile.points ?? 0}</p>
+        <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+          <p className="font-display text-4xl font-bold text-ink">{profile.points ?? 0}</p>
           <p className="text-base text-gray-700">{t('dashboard.points')}</p>
         </div>
-        <div className="rounded-xl border border-gray-200 p-3">
+        <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
           <p className="text-base font-semibold">{t('dashboard.badges')}</p>
           {earnedBadges.length === 0 ? (
             <p className="text-sm text-gray-600">{t('profile.noBadges')}</p>

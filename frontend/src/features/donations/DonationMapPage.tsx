@@ -12,6 +12,8 @@ import {
 } from '../../shared/api/donations';
 import { Button } from '../../shared/ui/Button';
 import { useTimeLeft } from './useTimeLeft';
+import { EmptyState } from '../../shared/ui/EmptyState';
+import { StepReserve } from '../home/illustrations';
 
 /** Centre de Marrakech tant que l'association n'a pas autorisé sa géolocalisation. */
 const MARRAKECH: [number, number] = [31.6295, -7.9811];
@@ -162,7 +164,11 @@ export default function DonationMapPage() {
       </MapContainer>
 
       <ul className="space-y-2" aria-label={t('map.title')}>
-        {donations.length === 0 && <li className="text-base text-gray-600">{t('map.empty')}</li>}
+        {donations.length === 0 && (
+          <li>
+            <EmptyState Art={StepReserve} message={t('map.empty')} />
+          </li>
+        )}
         {donations.map((d) => (
           <DonationRow key={d.id} donation={d} timeLeft={timeLeft} />
         ))}
@@ -209,7 +215,7 @@ function DonationRow({
 }) {
   const { t } = useTranslation();
   return (
-    <li className="flex items-center justify-between gap-3 rounded-lg border p-3">
+    <li className="flex items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
       <div>
         <Link to={`/donations/${d.id}`} className="text-base font-semibold text-brand underline">
           {d.title}

@@ -107,7 +107,7 @@ export default function NotificationsPage() {
                 type="button"
                 data-unread={!n.read}
                 onClick={() => open(n.id!, Boolean(n.read), target)}
-                className={`w-full rounded-lg border p-3 text-start ${
+                className={`w-full rounded-2xl border border-gray-200 bg-white p-4 shadow-sm text-start ${
                   n.read ? 'bg-white text-gray-700' : 'border-brand bg-green-50 font-bold'
                 }`}
               >
