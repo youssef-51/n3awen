@@ -12,7 +12,8 @@ RUN mvn -B -q package -DskipTests
 
 # --- Étape 2 : exécution ---
 FROM eclipse-temurin:25-jre-alpine
-RUN addgroup -S app && adduser -S app -G app
+RUN addgroup -S app && adduser -S app -G app \
+ && mkdir -p /var/log/n3awen && chown app:app /var/log/n3awen
 WORKDIR /app
 COPY --from=build /app/target/notification-service-*.jar app.jar
 USER app

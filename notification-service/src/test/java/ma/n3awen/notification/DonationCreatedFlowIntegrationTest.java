@@ -340,6 +340,28 @@ class DonationCreatedFlowIntegrationTest {
         assertThat(processed(recent)).isEqualTo(1);
     }
 
+    @Test
+    void notifications_older_than_90_days_are_deleted_and_recent_ones_are_kept() {
+        UUID user = UUID.randomUUID();
+        UUID old = UUID.randomUUID();
+        UUID recent = UUID.randomUUID();
+        insertNotification(old, user, "91 days");
+        insertNotification(recent, user, "89 days");
+
+        cleanupJob.purge();
+
+        assertThat(jdbc.sql("SELECT count(*) FROM notifications WHERE id = :id").param("id", old)
+                .query(Long.class).single()).isZero();
+        assertThat(jdbc.sql("SELECT count(*) FROM notifications WHERE id = :id").param("id", recent)
+                .query(Long.class).single()).isEqualTo(1);
+    }
+
+    private void insertNotification(UUID id, UUID user, String age) {
+        jdbc.sql("INSERT INTO notifications (id, user_id, type, title, message, created_at) "
+                        + "VALUES (:id, :user, 'TEST', 't', 'm', now() - CAST(:age AS interval))")
+                .param("id", id).param("user", user).param("age", age).update();
+    }
+
     // --- N3W-31 : cycle de vie d'un don en temps réel ----------------------------------------------------
 
     private String donationReserved(UUID eventId, UUID donationId, Instant at) {

@@ -9,6 +9,18 @@ x-spring-db: &spring-db
   POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
   KAFKA_BOOTSTRAP: kafka:29092
 
+# Logs : la sortie console reste lue par Docker (rotation par taille) ; en plus, un fichier par jour est gardé
+# 30 jours dans un volume (N3W-45, loi 09-08).
+x-logs: &logs
+  LOGGING_LOGBACK_ROLLINGPOLICY_MAX_HISTORY: 30
+  LOGGING_LOGBACK_ROLLINGPOLICY_TOTAL_SIZE_CAP: 2GB
+  LOGGING_STRUCTURED_FORMAT_FILE: ecs
+x-docker-logs: &docker-logs
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
 services:
   caddy:
     image: ghcr.io/${GHCR_OWNER}/n3awen-frontend:${FRONTEND_TAG:-latest}
@@ -25,7 +37,8 @@ services:
     image: ghcr.io/${GHCR_OWNER}/n3awen-core:${CORE_TAG:-latest}
     restart: unless-stopped
     environment:
-      <<: *spring-db
+      <<: [*spring-db, *logs]
+      LOGGING_FILE_NAME: /var/log/n3awen/core-service.log
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
       REDIS_HOST: redis
       MINIO_ENDPOINT: http://minio:9000
@@ -35,14 +48,20 @@ services:
       JWT_PRIVATE_KEY: file:/keys/private.pem
     volumes:
       - ../keys:/keys:ro
+      - core-logs:/var/log/n3awen
+    logging: *docker-logs
     depends_on: [postgres, kafka, redis, minio]
 
   notification-service:
     image: ghcr.io/${GHCR_OWNER}/n3awen-notification:${NOTIFICATION_TAG:-latest}
     restart: unless-stopped
     environment:
-      <<: *spring-db
+      <<: [*spring-db, *logs]
+      LOGGING_FILE_NAME: /var/log/n3awen/notification-service.log
       CORE_JWKS_URI: http://core-service:8081/.well-known/jwks.json
+    volumes:
+      - notification-logs:/var/log/n3awen
+    logging: *docker-logs
     depends_on: [postgres, kafka, core-service]
 
   postgres:
@@ -95,3 +114,5 @@ volumes:
   kafka-data:
   minio-data:
   caddy-data:
+  core-logs:
+  notification-logs:
