@@ -15,7 +15,8 @@
     "legalName": "الاسم القانوني للجمعية",
     "registrationNumber": "رقم التسجيل",
     "checkEmailTitle": "تحقّقوا من بريدكم",
-    "checkEmailBody": "أُرسل إليكم رابط التأكيد. اضغطوا عليه قبل تسجيل الدخول."
+    "checkEmailBody": "أُرسل إليكم رابط التأكيد. اضغطوا عليه قبل تسجيل الدخول.",
+    "logout": "تسجيل الخروج"
   },
   "donation": {
     "postTitle": "نشر تبرّع",
@@ -633,5 +634,9 @@
     "Semlalia": "السملالية",
     "Sidi Ghanem": "سيدي غانم",
     "Targa": "تارگة"
+  },
+  "home": {
+    "donationMap": "خريطة التبرعات",
+    "verification": "ملفي"
   }
 }

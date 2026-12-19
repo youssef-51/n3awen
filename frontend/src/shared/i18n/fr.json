@@ -15,7 +15,8 @@
     "legalName": "Nom légal de l'association",
     "registrationNumber": "Numéro d'enregistrement",
     "checkEmailTitle": "Vérifiez votre boîte mail",
-    "checkEmailBody": "Un lien de confirmation vous a été envoyé. Cliquez dessus avant de vous connecter."
+    "checkEmailBody": "Un lien de confirmation vous a été envoyé. Cliquez dessus avant de vous connecter.",
+    "logout": "Se déconnecter"
   },
   "donation": {
     "postTitle": "Poster un don",
@@ -606,5 +607,9 @@
     "Semlalia": "Semlalia",
     "Sidi Ghanem": "Sidi Ghanem",
     "Targa": "Targa"
+  },
+  "home": {
+    "donationMap": "Carte des dons",
+    "verification": "Mon dossier"
   }
 }
