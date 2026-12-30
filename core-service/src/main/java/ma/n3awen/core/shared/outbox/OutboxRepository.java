@@ -35,6 +35,13 @@ public class OutboxRepository {
                 .list();
     }
 
+    /** Événements écrits mais pas encore publiés sur Kafka (métrique n3awen.outbox.pending). */
+    public long countUnpublished() {
+        return jdbc.sql("SELECT count(*) FROM outbox_events WHERE published_at IS NULL")
+                .query(Long.class)
+                .single();
+    }
+
     public void markPublished(UUID id) {
         jdbc.sql("UPDATE outbox_events SET published_at = :now WHERE id = :id")
                 .param("now", OffsetDateTime.ofInstant(clock.instant(), ZoneOffset.UTC))

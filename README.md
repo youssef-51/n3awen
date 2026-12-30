@@ -63,8 +63,11 @@ cd frontend && npm install && npm run dev
 | notification-service | http://localhost:8082 |
 | kafka-ui | http://localhost:8090 |
 | Console MinIO | http://localhost:9001 |
+| Grafana (`make monitoring`) | http://localhost:3000 |
+| Prometheus (`make monitoring`) | http://localhost:9090 |
 
 Tout lancer dans Docker (y compris les services Java) : `make up-all`.
+Supervision (latence, erreurs, retard Kafka, WebSocket) : `make monitoring`, voir [`docs/observabilite.md`](docs/observabilite.md).
 Mode démo (réservation de 1 minute, données de démonstration) : `make demo`, puis ouvrir http://localhost:8080.
 La commande crée `.env` et les clés JWT si elles manquent, construit les images et lance toute la pile (PostgreSQL, Kafka, Redis, MinIO, les deux services et l'interface web). Comptes et scénario : [`infra/seed/README.md`](infra/seed/README.md).
 

@@ -1,0 +1,16 @@
+# Prometheus (profil "monitoring") : lit les métriques des deux services toutes les 5 secondes.
+# Les noms ci-dessous sont ceux des services du docker-compose : lancer aussi le profil "apps".
+global:
+  scrape_interval: 5s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: core-service
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ['core-service:8081']
+
+  - job_name: notification-service
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ['notification-service:8082']

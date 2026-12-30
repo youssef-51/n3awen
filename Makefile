@@ -1,6 +1,6 @@
 COMPOSE = docker compose --env-file .env -f infra/docker-compose.yml
 
-.PHONY: help up up-all down logs test test-back test-core test-notification test-front run-core run-notification demo demo-offline demo-reset keys clean
+.PHONY: help up up-all monitoring down logs test test-back test-core test-notification test-front run-core run-notification demo demo-offline demo-reset keys clean
 
 help: ## affiche cette aide
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -10,6 +10,9 @@ up: ## lance l'infrastructure locale (PostgreSQL, Kafka, Redis, MinIO, kafka-ui)
 
 up-all: ## lance aussi core-service et notification-service dans Docker
 	$(COMPOSE) --profile apps up -d --build
+
+monitoring: ## lance les services dans Docker + Prometheus et Grafana (http://localhost:3000)
+	$(COMPOSE) --profile apps --profile monitoring up -d --build
 
 # Premier lancement : crée .env et les clés JWT s'ils manquent
 .env:

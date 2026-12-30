@@ -15,6 +15,7 @@ x-logs: &logs
   LOGGING_LOGBACK_ROLLINGPOLICY_MAX_HISTORY: 30
   LOGGING_LOGBACK_ROLLINGPOLICY_TOTAL_SIZE_CAP: 2GB
   LOGGING_STRUCTURED_FORMAT_FILE: ecs
+  LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs   # docker logs : une ligne JSON par événement, avec traceId
 x-docker-logs: &docker-logs
   driver: json-file
   options:

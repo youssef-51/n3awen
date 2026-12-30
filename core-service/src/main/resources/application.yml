@@ -112,9 +112,26 @@ management:
     health:
       probes:
         enabled: true
+  info:
+    env:
+      enabled: true
+    java:
+      enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}      # étiquette « application » sur toutes les métriques
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true                  # permet le p95 de latence dans Grafana
   tracing:
     sampling:
       probability: 1.0
+
+# Réponse de /actuator/info
+info:
+  app:
+    name: N3awen core-service
+    description: API métier (comptes, dons, réservations, matching, gamification, modération)
 
 springdoc:
   swagger-ui:
