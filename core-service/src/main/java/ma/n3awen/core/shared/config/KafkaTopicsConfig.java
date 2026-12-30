@@ -1,5 +1,6 @@
 package ma.n3awen.core.shared.config;
 
+import java.util.List;
 import ma.n3awen.core.shared.event.Topics;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.springframework.context.annotation.Bean;
@@ -18,7 +19,12 @@ public class KafkaTopicsConfig {
 
     @Bean
     KafkaAdmin.NewTopics n3awenTopics() {
-        return new KafkaAdmin.NewTopics(
+        return new KafkaAdmin.NewTopics(topicDefinitions().toArray(NewTopic[]::new));
+    }
+
+    /** Les topics du contrat docs/events (un par type d'événement). */
+    static List<NewTopic> topicDefinitions() {
+        return List.of(
                 topic(Topics.DONATION_CREATED),
                 topic(Topics.DONATION_RESERVED),
                 topic(Topics.DONATION_RELEASED),

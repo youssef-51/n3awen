@@ -4,9 +4,9 @@ name: frontend
 on:
   push:
     branches: [main]
-    paths: ['frontend/**', '.github/workflows/frontend.yml', '.github/workflows/_deploy-service.yml']
+    paths: ['frontend/**', 'docs/api/**', '.github/workflows/frontend.yml', '.github/workflows/_deploy-service.yml']
   pull_request:
-    paths: ['frontend/**', '.github/workflows/frontend.yml']
+    paths: ['frontend/**', 'docs/api/**', '.github/workflows/frontend.yml']
   workflow_dispatch:
 
 permissions:

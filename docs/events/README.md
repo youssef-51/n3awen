@@ -7,6 +7,20 @@ Les services sont indépendants : **chacun a sa propre copie** des classes d'év
 Ce dossier est la **référence**. Le vrai contrat est le JSON qui passe dans Kafka, pas les classes Java.
 Le détail formel est dans [`asyncapi.yaml`](asyncapi.yaml) (AsyncAPI = l'équivalent d'OpenAPI pour Kafka).
 
+## Tests de contrat (N3W-43)
+
+Le dossier [`examples/`](examples/) contient **un exemple JSON par topic** (`<topic>.v1.json`, 15 fichiers). C'est la référence
+que les deux services lisent dans leurs tests, sans en garder de copie :
+
+- core-service (`EventContractTest`) : le JSON réellement produit a les mêmes champs et les mêmes types que l'exemple ;
+- notification-service (`EventContractTest`) : l'exemple se lit avec ses classes, et ces classes connaissent chaque champ ;
+- chaque topic a un exemple, une classe dans chaque service, et (`KafkaTopicsConfigTest`) un topic Kafka de 3 partitions ;
+- aucun champ ne ressemble à un téléphone ou un email ;
+- la clé Kafka est l'identifiant du don (`OutboxRelayTest`).
+
+Ces tests tournent sur toute pull request qui touche `docs/events/`. Ajouter un champ fait échouer les tests tant que
+l'exemple et les deux copies des classes ne sont pas mis à jour (c'est voulu : règle 3 ci-dessous).
+
 ## Règles d'évolution
 
 1. **Ajouter** un champ : autorisé, sans changer la version. Le consommateur l'ignore tant qu'il ne l'utilise pas (`@JsonIgnoreProperties(ignoreUnknown = true)`).

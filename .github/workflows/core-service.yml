@@ -4,9 +4,9 @@ name: core-service
 on:
   push:
     branches: [main]
-    paths: ['core-service/**', '.github/workflows/core-service.yml', '.github/workflows/_deploy-service.yml']
+    paths: ['core-service/**', 'docs/events/**', '.github/workflows/core-service.yml', '.github/workflows/_deploy-service.yml']
   pull_request:
-    paths: ['core-service/**', '.github/workflows/core-service.yml']
+    paths: ['core-service/**', 'docs/events/**', '.github/workflows/core-service.yml']
   workflow_dispatch:
 
 permissions:

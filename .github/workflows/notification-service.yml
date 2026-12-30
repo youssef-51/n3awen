@@ -4,9 +4,9 @@ name: notification-service
 on:
   push:
     branches: [main]
-    paths: ['notification-service/**', '.github/workflows/notification-service.yml', '.github/workflows/_deploy-service.yml']
+    paths: ['notification-service/**', 'docs/events/**', '.github/workflows/notification-service.yml', '.github/workflows/_deploy-service.yml']
   pull_request:
-    paths: ['notification-service/**', '.github/workflows/notification-service.yml']
+    paths: ['notification-service/**', 'docs/events/**', '.github/workflows/notification-service.yml']
   workflow_dispatch:
 
 permissions:
