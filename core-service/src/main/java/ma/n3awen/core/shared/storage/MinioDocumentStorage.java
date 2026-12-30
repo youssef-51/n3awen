@@ -16,15 +16,25 @@ import org.springframework.stereotype.Component;
 @Component
 public class MinioDocumentStorage implements DocumentStorage {
 
+    /** Région fixe : la signature d'une URL se fait alors sans appeler MinIO (qui n'est pas joignable depuis l'extérieur). */
+    static final String REGION = "us-east-1";
+
     private final MinioClient client;
+    /** Sert uniquement à signer les liens donnés au navigateur : son adresse est celle que le navigateur peut atteindre. */
+    private final MinioClient signingClient;
     private final String bucket;
     private volatile boolean bucketReady;
 
     public MinioDocumentStorage(@Value("${n3awen.minio.endpoint}") String endpoint,
                                 @Value("${n3awen.minio.access-key}") String accessKey,
                                 @Value("${n3awen.minio.secret-key}") String secretKey,
-                                @Value("${n3awen.minio.documents-bucket}") String bucket) {
+                                @Value("${n3awen.minio.documents-bucket}") String bucket,
+                                @Value("${n3awen.minio.public-endpoint}") String publicEndpoint) {
         this.client = MinioClient.builder().endpoint(endpoint).credentials(accessKey, secretKey).build();
+        // La signature inclut l'hôte : le lien doit être signé avec l'adresse publique (http://localhost:9000 en local,
+        // https://files.<domaine> en production), pas avec le nom interne Docker « minio:9000 ».
+        this.signingClient = MinioClient.builder().endpoint(publicEndpoint).credentials(accessKey, secretKey)
+                .region(REGION).build();
         this.bucket = bucket;
     }
 
@@ -47,7 +57,7 @@ public class MinioDocumentStorage implements DocumentStorage {
     @Override
     public String presignedUrl(String key, Duration validity) {
         try {
-            return client.getPresignedObjectUrl(GetPresignedObjectUrlArgs.builder()
+            return signingClient.getPresignedObjectUrl(GetPresignedObjectUrlArgs.builder()
                     .method(Method.GET)
                     .bucket(bucket)
                     .object(key)
