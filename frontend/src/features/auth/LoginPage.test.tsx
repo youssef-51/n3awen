@@ -53,6 +53,15 @@ describe('LoginPage', () => {
     expect(sentTo).toBe('nonconfirme@n3awen.ma');
   });
 
+  it('propose le lien « Mot de passe oublié ? » vers la page de réinitialisation', () => {
+    renderLogin();
+
+    expect(screen.getByRole('link', { name: 'Mot de passe oublié ?' })).toHaveAttribute(
+      'href',
+      '/forgot-password',
+    );
+  });
+
   it("ne propose pas de renvoi quand c'est le mot de passe qui est faux", async () => {
     renderLogin();
     await userEvent.type(screen.getByLabelText('Adresse email'), 'donateur@n3awen.ma');

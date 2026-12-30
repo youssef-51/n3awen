@@ -35,8 +35,9 @@ public class RateLimitFilter implements WebFilter {
 
     static final String CODE = "RATE_LIMITED";
     static final String LOGIN_PATH = "/api/auth/login";
-    /** Envoie un vrai email : même compteur strict que la connexion. */
-    static final String RESEND_PATH = "/api/auth/resend-confirmation";
+    /** Envoient un vrai email ou vérifient un mot de passe : même compteur strict que la connexion. */
+    static final java.util.Set<String> STRICT_PATHS = java.util.Set.of(LOGIN_PATH, "/api/auth/resend-confirmation",
+            "/api/auth/forgot-password", "/api/auth/reset-password", "/api/users/me/password");
     private static final Duration WINDOW = Duration.ofMinutes(1);
     private static final Logger log = LoggerFactory.getLogger(RateLimitFilter.class);
 
@@ -99,7 +100,7 @@ public class RateLimitFilter implements WebFilter {
 
     private static boolean isLogin(ServerHttpRequest request) {
         String path = request.getPath().value();
-        return HttpMethod.POST.equals(request.getMethod()) && (LOGIN_PATH.equals(path) || RESEND_PATH.equals(path));
+        return HttpMethod.POST.equals(request.getMethod()) && STRICT_PATHS.contains(path);
     }
 
     /**

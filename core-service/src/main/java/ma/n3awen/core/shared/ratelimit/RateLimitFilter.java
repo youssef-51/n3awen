@@ -33,8 +33,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
     static final String CODE = "RATE_LIMITED";
     static final String LOGIN_PATH = "/api/auth/login";
-    /** Envoie un vrai email : même compteur strict que la connexion. */
-    static final String RESEND_PATH = "/api/auth/resend-confirmation";
+    /** Envoient un vrai email ou vérifient un mot de passe : même compteur strict que la connexion. */
+    static final java.util.Set<String> STRICT_PATHS = java.util.Set.of(LOGIN_PATH, "/api/auth/resend-confirmation",
+            "/api/auth/forgot-password", "/api/auth/reset-password", "/api/users/me/password");
     private static final Duration WINDOW = Duration.ofMinutes(1);
 
     private final RateLimitProperties props;
@@ -83,7 +84,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
     private static boolean isLogin(HttpServletRequest request) {
         String path = request.getRequestURI();
-        return "POST".equals(request.getMethod()) && (LOGIN_PATH.equals(path) || RESEND_PATH.equals(path));
+        return "POST".equals(request.getMethod()) && STRICT_PATHS.contains(path);
     }
 
     /**

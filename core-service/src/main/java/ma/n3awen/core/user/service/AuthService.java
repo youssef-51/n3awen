@@ -87,7 +87,8 @@ public class AuthService {
         refreshTokens.findByTokenHash(TokenHasher.hash(refreshToken)).ifPresent(RefreshToken::revoke);
     }
 
-    private TokenResponse issue(User user) {
+    /** Ouvre une session (access JWT + refresh token) : aussi utilisée par PasswordService après un changement de mot de passe. */
+    TokenResponse issue(User user) {
         Instant now = clock.instant();
         Duration accessTtl = props.jwt().accessTokenTtl();
         Duration refreshTtl = props.jwt().refreshTokenTtl();

@@ -30,7 +30,23 @@
     "confirmEmailFailedTitle": "Lien invalide ou expiré",
     "confirmEmailFailedBody": "Ce lien de confirmation n'est plus valable : il a peut-être déjà été utilisé, ou il a plus de 24 heures. Connectez-vous : si votre adresse n'est pas encore confirmée, vous pourrez recevoir un nouveau lien.",
     "resendConfirmation": "Renvoyer le lien de confirmation",
-    "resendSent": "Si cette adresse attend une confirmation, un nouveau lien vient d'être envoyé (un par minute au maximum). Les liens précédents ne fonctionnent plus."
+    "resendSent": "Si cette adresse attend une confirmation, un nouveau lien vient d'être envoyé (un par minute au maximum). Les liens précédents ne fonctionnent plus.",
+    "forgotLink": "Mot de passe oublié ?",
+    "forgotTitle": "Mot de passe oublié",
+    "forgotHelp": "Saisissez l'adresse de votre compte : si elle est connue, vous recevrez un lien pour choisir un nouveau mot de passe.",
+    "forgotSubmit": "Recevoir le lien",
+    "forgotSentTitle": "Vérifiez votre boîte mail",
+    "forgotSentBody": "Si cette adresse correspond à un compte, un lien valable 1 heure vient d'être envoyé (un par minute au maximum). Pensez à regarder dans les courriers indésirables.",
+    "backToLogin": "Retour à la connexion",
+    "resetTitle": "Choisir un nouveau mot de passe",
+    "resetSubmit": "Enregistrer le mot de passe",
+    "resetDoneTitle": "Mot de passe modifié",
+    "resetDoneBody": "Votre nouveau mot de passe est enregistré. Vous pouvez vous connecter.",
+    "resetInvalidTitle": "Lien invalide ou expiré",
+    "resetInvalidBody": "Ce lien n'est plus valable : il a plus d'1 heure, a déjà servi, ou une demande plus récente l'a remplacé.",
+    "resetAskAgain": "Demander un nouveau lien",
+    "newPassword": "Nouveau mot de passe",
+    "confirmPassword": "Confirmer le mot de passe"
   },
   "donation": {
     "postTitle": "Poster un don",
@@ -67,7 +83,8 @@
     "dateFuture": "La date ne peut pas être dans le futur.",
     "photoType": "La photo doit être au format JPG, PNG ou WebP.",
     "photoSize": "La photo ne doit pas dépasser 5 Mo.",
-    "phone": "Numéro de téléphone invalide (8 à 20 chiffres)."
+    "phone": "Numéro de téléphone invalide (8 à 20 chiffres).",
+    "passwordMismatch": "Les deux mots de passe ne sont pas identiques."
   },
   "apiErrors": {
     "INVALID_CREDENTIALS": "Email ou mot de passe incorrect.",
@@ -103,7 +120,8 @@
     "USER_NOT_FOUND": "Compte introuvable.",
     "REPORT_ALREADY_FILED": "Vous avez déjà signalé ce don.",
     "REPORT_NOT_FOUND": "Signalement introuvable.",
-    "RATE_LIMITED": "Trop de requêtes. Patientez une minute puis réessayez."
+    "RATE_LIMITED": "Trop de requêtes. Patientez une minute puis réessayez.",
+    "CURRENT_PASSWORD_INVALID": "Le mot de passe actuel est incorrect."
   },
   "verification": {
     "title": "Vérification de votre association",
@@ -492,7 +510,14 @@
       "confirm": "Oui, supprimer définitivement"
     },
     "badgeEarned": "obtenu le {{date}}",
-    "quartierNone": "Non précisé"
+    "quartierNone": "Non précisé",
+    "password": {
+      "title": "Mot de passe",
+      "help": "Pour votre sécurité, vos autres appareils seront déconnectés.",
+      "current": "Mot de passe actuel",
+      "submit": "Changer le mot de passe",
+      "done": "Mot de passe modifié. Vos autres appareils ont été déconnectés."
+    }
   },
   "noShowWarning": "Attention : {{count}} non-collectes sur {{limit}}. La prochaine bloquerait vos réservations et vous ferait perdre des points.",
   "notificationCenter": {

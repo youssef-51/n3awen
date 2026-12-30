@@ -6,9 +6,12 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import ma.n3awen.core.donation.dto.PhotoUploadResponse;
 import ma.n3awen.core.donation.service.DonationPhotoService;
+import ma.n3awen.core.user.dto.ChangePasswordRequest;
+import ma.n3awen.core.user.dto.TokenResponse;
 import ma.n3awen.core.user.dto.UpdateProfileRequest;
 import ma.n3awen.core.user.dto.UserProfileResponse;
 import ma.n3awen.core.user.service.AccountDeletionService;
+import ma.n3awen.core.user.service.PasswordService;
 import ma.n3awen.core.user.service.UserProfileService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -34,6 +37,7 @@ public class UserProfileController {
     private final UserProfileService service;
     private final DonationPhotoService photos;
     private final AccountDeletionService deletion;
+    private final PasswordService passwords;
 
     @GetMapping
     public UserProfileResponse get(@AuthenticationPrincipal Jwt jwt) {
@@ -43,6 +47,15 @@ public class UserProfileController {
     @PatchMapping
     public UserProfileResponse update(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody UpdateProfileRequest request) {
         return service.update(UUID.fromString(jwt.getSubject()), request);
+    }
+
+    /**
+     * Change le mot de passe (ancien mot de passe exigé). Les autres appareils sont déconnectés ; la réponse contient
+     * une nouvelle session pour celui-ci.
+     */
+    @PostMapping("/password")
+    public TokenResponse changePassword(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ChangePasswordRequest request) {
+        return passwords.change(UUID.fromString(jwt.getSubject()), request.currentPassword(), request.newPassword());
     }
 
     /** US-06 : suppression du compte (données anonymisées, historique conservé sans nom). */

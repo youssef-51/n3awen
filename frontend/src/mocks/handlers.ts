@@ -397,6 +397,35 @@ export const handlers = [
 
   http.post('/api/auth/resend-confirmation', () => new HttpResponse(null, { status: 204 })),
 
+  http.post('/api/auth/forgot-password', () => new HttpResponse(null, { status: 204 })),
+
+  http.post('/api/auth/reset-password', async ({ request }) => {
+    const { token } = (await request.json()) as { token: string };
+    if (token === 'expire') {
+      return error(401, 'INVALID_TOKEN', 'Lien expiré ou déjà utilisé', '/api/auth/reset-password');
+    }
+    return new HttpResponse(null, { status: 204 });
+  }),
+
+  http.post('/api/users/me/password', async ({ request }) => {
+    const { currentPassword } = (await request.json()) as { currentPassword: string };
+    if (currentPassword !== 'secret123') {
+      return error(
+        400,
+        'CURRENT_PASSWORD_INVALID',
+        'Mot de passe actuel incorrect',
+        '/api/users/me/password',
+      );
+    }
+    return HttpResponse.json({
+      accessToken: 'mock-access-token-2',
+      refreshToken: 'mock-refresh-token-2',
+      expiresInSeconds: 900,
+      role: 'DONOR',
+      status: 'ACTIVE',
+    });
+  }),
+
   http.post('/api/auth/login', async ({ request }) => {
     const { email, password } = (await request.json()) as { email: string; password: string };
     if (password !== 'secret123') {

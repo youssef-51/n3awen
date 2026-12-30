@@ -85,6 +85,11 @@ export default function LoginPage() {
           error={errors.password && t(errors.password.message ?? '')}
           {...register('password')}
         />
+        <p className="text-end text-base">
+          <Link to="/forgot-password" className="text-brand underline">
+            {t('auth.forgotLink')}
+          </Link>
+        </p>
         {serverError && (
           <p role="alert" className="text-base text-red-600">
             {serverError}

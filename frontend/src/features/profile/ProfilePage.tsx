@@ -21,6 +21,7 @@ import { Button } from '../../shared/ui/Button';
 import { Field } from '../../shared/ui/Field';
 import { DonorCategorySelect, type DonorCategory } from '../../shared/ui/DonorCategorySelect';
 import { QuartierSelect } from '../../shared/ui/QuartierSelect';
+import { ChangePasswordSection } from './ChangePasswordSection';
 
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
@@ -264,6 +265,7 @@ export default function ProfilePage() {
         }}
       />
 
+      <ChangePasswordSection />
       {profile.type !== 'ADMIN' && <DeleteAccount message={message} />}
     </section>
   );

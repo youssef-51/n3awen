@@ -11,19 +11,16 @@ import static org.mockito.Mockito.when;
 
 import jakarta.mail.Session;
 import jakarta.mail.internet.MimeMessage;
-import ma.n3awen.core.user.event.EmailVerificationRequested;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.mail.MailSendException;
 import org.springframework.mail.javamail.JavaMailSender;
 
-class VerificationEmailSenderTest {
+/** Remise des emails : envoi normal, SMTP absent (logs), SMTP en panne (jamais d'exception). */
+class MailDeliveryTest {
 
-    private static final EmailVerificationRequested EVENT = new EmailVerificationRequested("karim@test.ma", "Karim",
-            "fr", "https://n3awen.ma/confirm-email?token=abc");
-
-    private final JavaMailSender javaMailSender = mock(JavaMailSender.class);
+        private final JavaMailSender javaMailSender = mock(JavaMailSender.class);
     @SuppressWarnings("unchecked")
     private final ObjectProvider<JavaMailSender> provider = mock(ObjectProvider.class);
 
@@ -32,20 +29,20 @@ class VerificationEmailSenderTest {
         when(provider.getIfAvailable()).thenReturn(javaMailSender);
         when(javaMailSender.createMimeMessage()).thenReturn(new MimeMessage((Session) null));
 
-        new VerificationEmailSender(provider, "N3awen <no-reply@n3awen.ma>").send(EVENT);
+        new MailDelivery(provider, "N3awen <no-reply@n3awen.ma>").deliver("karim@test.ma", "Confirmez votre adresse", "texte", "<p>html</p>");
 
         var captor = ArgumentCaptor.forClass(MimeMessage.class);
         verify(javaMailSender).send(captor.capture());
         MimeMessage sent = captor.getValue();
         assertThat(sent.getAllRecipients()[0].toString()).isEqualTo("karim@test.ma");
-        assertThat(sent.getSubject()).contains("Confirmez");
+        assertThat(sent.getSubject()).isEqualTo("Confirmez votre adresse");
     }
 
     @Test
     void sans_serveur_smtp_rien_n_est_envoye_et_rien_ne_plante() {
         when(provider.getIfAvailable()).thenReturn(null);
 
-        assertThatCode(() -> new VerificationEmailSender(provider, "x@n3awen.ma").send(EVENT)).doesNotThrowAnyException();
+        assertThatCode(() -> new MailDelivery(provider, "x@n3awen.ma").deliver("karim@test.ma", "Sujet", "texte", "<p>html</p>")).doesNotThrowAnyException();
         verify(javaMailSender, never()).send(any(MimeMessage.class));
     }
 
@@ -55,6 +52,6 @@ class VerificationEmailSenderTest {
         when(javaMailSender.createMimeMessage()).thenReturn(new MimeMessage((Session) null));
         doThrow(new MailSendException("connexion refusée")).when(javaMailSender).send(any(MimeMessage.class));
 
-        assertThatCode(() -> new VerificationEmailSender(provider, "x@n3awen.ma").send(EVENT)).doesNotThrowAnyException();
+        assertThatCode(() -> new MailDelivery(provider, "x@n3awen.ma").deliver("karim@test.ma", "Sujet", "texte", "<p>html</p>")).doesNotThrowAnyException();
     }
 }
