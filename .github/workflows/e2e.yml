@@ -46,6 +46,9 @@ jobs:
           mkdir -p keys
           openssl genrsa -out keys/private.pem 2048
           openssl rsa -in keys/private.pem -pubout -out keys/public.pem
+          # openssl crée la clé privée en mode 600 ; le conteneur core-service tourne avec un autre utilisateur (app)
+          # et ne pourrait pas la lire. Clés jetables du runner : on les ouvre en lecture.
+          chmod 644 keys/*.pem
           SPRING_PROFILES_ACTIVE=demo docker compose --env-file .env -f infra/docker-compose.yml --profile apps up -d --build --wait --wait-timeout 420
           echo "BASE_URL=http://localhost:8088" >> "$GITHUB_ENV"
 
@@ -90,7 +93,9 @@ jobs:
 
       - name: Journaux des services (en cas d'échec)
         if: failure() && inputs.base_url == ''
-        run: docker compose --env-file .env -f infra/docker-compose.yml --profile apps logs --no-color --tail=200 core-service notification-service frontend
+        run: |
+          docker compose --env-file .env -f infra/docker-compose.yml --profile apps ps -a
+          docker compose --env-file .env -f infra/docker-compose.yml --profile apps logs --no-color --tail=200 core-service notification-service frontend
 
       - name: Arrêter la pile
         if: always() && inputs.base_url == ''
