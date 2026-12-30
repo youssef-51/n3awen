@@ -2917,9 +2917,15 @@ export interface components {
                 "application/json": components["schemas"]["ErrorResponse"];
             };
         };
-        /** @description Quota dépassé (DONATION_RATE_LIMIT, PICKUP_CODE_LOCKED, limite IP de la gateway) */
+        /**
+         * @description Quota dépassé. Codes possibles : RATE_LIMITED (limite par IP : 5 connexions par minute, 60 requêtes par
+         *     minute sur /api ; réponse avec l'en-tête Retry-After et details.retryAfterSeconds), DONATION_RATE_LIMIT
+         *     (10 dons par heure et par donateur), PICKUP_CODE_LOCKED (5 codes faux de suite, blocage de 5 minutes).
+         */
         TooManyRequests: {
             headers: {
+                /** @description Secondes à attendre avant de réessayer (limite par IP seulement) */
+                "Retry-After"?: number;
                 [name: string]: unknown;
             };
             content: {

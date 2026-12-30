@@ -5,6 +5,11 @@ n3awen:
   matching:
     widen-after: 2m
 
+  # Toute la démo (4 navigateurs + tests E2E) part de la même IP : limites très larges, mais présentes
+  rate-limit:
+    api-per-minute: 3000
+    login-per-minute: 120
+
 spring:
   flyway:
     # ajoute les données de démo (comptes, associations validées, dons à Marrakech)
