@@ -6,6 +6,7 @@ import { LogoutButton } from '../features/auth/LogoutButton';
 import { NotificationBell } from '../features/notifications/NotificationBell';
 import { setLanguage } from '../shared/i18n/i18n';
 import { useSession } from '../shared/auth/session';
+import logoMark from '../assets/brand/logo-mark.png';
 import { RoleBanner } from './RoleBanner';
 
 interface NavItem {
@@ -68,8 +69,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2.5">
           <Link
             to="/"
-            className={clsx('font-display text-2xl font-bold tracking-tight text-brand', FOCUS)}
+            className={clsx(
+              'font-display flex items-center gap-2 text-2xl font-bold tracking-tight text-brand',
+              FOCUS,
+            )}
           >
+            <img src={logoMark} alt="" className="h-9 w-auto" />
             N3awen
           </Link>
           <div className="ms-auto flex items-center gap-1 sm:gap-3">

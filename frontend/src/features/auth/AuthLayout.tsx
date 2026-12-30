@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import logo from '../../assets/brand/logo.png';
 import { HeroScene, ZelligeWatermark } from '../home/illustrations';
 
 /**
@@ -34,7 +35,8 @@ export function AuthLayout({ children }: { children: ReactNode }) {
       </aside>
       <div className="flex items-start justify-center bg-mist px-4 py-8 sm:items-center sm:py-12">
         <div className="w-full max-w-md">
-          <p className="font-display mb-4 text-lg font-semibold text-ink md:hidden">
+          <img src={logo} alt="N3awen" className="mx-auto mb-5 h-28 w-auto" />
+          <p className="font-display mb-4 text-center text-lg font-semibold text-ink md:hidden">
             {t('auth.panelTitle')}
           </p>
           <div className="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
