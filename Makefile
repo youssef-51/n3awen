@@ -1,6 +1,6 @@
 COMPOSE = docker compose --env-file .env -f infra/docker-compose.yml
 
-.PHONY: help up up-all down logs test test-back test-core test-notification test-front run-core run-notification demo keys clean
+.PHONY: help up up-all down logs test test-back test-core test-notification test-front run-core run-notification demo demo-offline demo-reset keys clean
 
 help: ## affiche cette aide
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -11,8 +11,25 @@ up: ## lance l'infrastructure locale (PostgreSQL, Kafka, Redis, MinIO, kafka-ui)
 up-all: ## lance aussi core-service et notification-service dans Docker
 	$(COMPOSE) --profile apps up -d --build
 
-demo: ## lance tout avec le profil demo (TTL 1 min)
+# Premier lancement : crée .env et les clés JWT s'ils manquent
+.env:
+	cp .env.example .env
+
+keys/private.pem:
+	openssl genrsa -out keys/private.pem 2048
+
+keys/public.pem: keys/private.pem
+	openssl rsa -in keys/private.pem -pubout -out keys/public.pem
+
+demo: .env keys/public.pem ## lance tout avec le profil demo (données de démo, réservation de 1 min) : http://localhost:8080
 	SPRING_PROFILES_ACTIVE=demo $(COMPOSE) --profile apps up -d --build
+
+demo-offline: .env keys/public.pem ## relance la démo sans rien construire ni télécharger (plan B, sans Internet)
+	SPRING_PROFILES_ACTIVE=demo $(COMPOSE) --profile apps up -d
+
+demo-reset: ## repart de zéro : efface la base et recharge les données de démo
+	$(COMPOSE) --profile apps down -v
+	$(MAKE) demo
 
 down: ## arrête les conteneurs
 	$(COMPOSE) --profile apps down
