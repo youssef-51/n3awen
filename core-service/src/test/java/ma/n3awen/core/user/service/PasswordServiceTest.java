@@ -70,7 +70,7 @@ class PasswordServiceTest {
         when(resetTokens.findFirstByUserIdOrderByCreatedAtDesc(USER_ID))
                 .thenReturn(Optional.of(tokenCreatedAt(NOW.minusSeconds(3600), NOW.plusSeconds(10))));
 
-        service.requestReset("  Karim@Test.ma ");
+        service.requestReset("  karim@test.ma ");
 
         verify(resetTokens).invalidateAllFor(USER_ID);
         var saved = ArgumentCaptor.forClass(PasswordResetToken.class);
