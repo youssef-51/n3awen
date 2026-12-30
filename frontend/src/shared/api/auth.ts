@@ -20,6 +20,28 @@ export async function resendConfirmation(email: string) {
   await http.post('/auth/resend-confirmation', { email });
 }
 
+/** Mot de passe oublié : 204 que l'adresse ait un compte ou non. Un lien par minute au maximum. */
+export async function forgotPassword(email: string) {
+  await http.post('/auth/forgot-password', { email });
+}
+
+/** Nouveau mot de passe avec le lien reçu par email (401 INVALID_TOKEN s'il est expiré ou déjà utilisé). */
+export async function resetPassword(token: string, newPassword: string) {
+  await http.post('/auth/reset-password', { token, newPassword });
+}
+
+/**
+ * Changement depuis le profil. Les autres appareils sont déconnectés ; la réponse est la nouvelle session de
+ * celui-ci (400 CURRENT_PASSWORD_INVALID si l'ancien mot de passe est faux).
+ */
+export async function changePassword(currentPassword: string, newPassword: string) {
+  const { data } = await http.post<TokenResponse>('/users/me/password', {
+    currentPassword,
+    newPassword,
+  });
+  return data;
+}
+
 /** Lien reçu par email à l'inscription. Le jeton ne sert qu'une fois (erreur 401 INVALID_TOKEN sinon). */
 export async function confirmEmail(token: string) {
   await http.get('/auth/confirm-email', { params: { token } });

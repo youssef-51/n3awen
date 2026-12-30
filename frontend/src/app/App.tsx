@@ -3,6 +3,8 @@ import { AppShell } from './AppShell';
 import LoginPage from '../features/auth/LoginPage';
 import RegisterPage from '../features/auth/RegisterPage';
 import ConfirmEmailPage from '../features/auth/ConfirmEmailPage';
+import ForgotPasswordPage from '../features/auth/ForgotPasswordPage';
+import ResetPasswordPage from '../features/auth/ResetPasswordPage';
 import VerificationPage from '../features/association/VerificationPage';
 import AssociationsToValidatePage from '../features/admin/AssociationsToValidatePage';
 import BlockedAssociationsPage from '../features/admin/BlockedAssociationsPage';
@@ -46,6 +48,8 @@ export default function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/confirm-email" element={<ConfirmEmailPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route
             path="/association/verification"
             element={

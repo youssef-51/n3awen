@@ -49,6 +49,10 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     int updateStatus(@Param("id") UUID id, @Param("status") AccountStatus status, @Param("now") Instant now);
 
     @Modifying
+    @Query("update User u set u.passwordHash = :hash, u.updatedAt = :now where u.id = :id")
+    int updatePassword(@Param("id") UUID id, @Param("hash") String hash, @Param("now") Instant now);
+
+    @Modifying
     @Query("update User u set u.emailVerified = true, u.updatedAt = :now where u.id = :id")
     int markEmailVerified(@Param("id") UUID id, @Param("now") Instant now);
 

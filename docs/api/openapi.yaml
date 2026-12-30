@@ -87,6 +87,48 @@ paths:
         '204': { description: Demande prise en compte }
         '400': { $ref: '#/components/responses/ValidationError' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
+  /auth/forgot-password:
+    post:
+      tags: [auth]
+      summary: Mot de passe oublié (lien par email, valable 1 heure)
+      description: 'Répond toujours 204, que l''adresse ait un compte ou non (pas d''énumération de comptes). Un lien par minute au maximum pour un compte ; le nouveau lien remplace les précédents. Un compte dont l''email n''est pas confirmé n''est pas concerné.'
+      x-status: implemented
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email, maxLength: 255 }
+      responses:
+        '204': { description: Demande prise en compte }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /auth/reset-password:
+    post:
+      tags: [auth]
+      summary: Choisir un nouveau mot de passe avec le lien reçu par email
+      description: 'Le lien ne sert qu''une fois. Toutes les sessions ouvertes du compte sont fermées.'
+      x-status: implemented
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, newPassword]
+              properties:
+                token: { type: string, maxLength: 200 }
+                newPassword: { type: string, minLength: 8, maxLength: 72 }
+      responses:
+        '204': { description: Mot de passe modifié }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
   /auth/login:
     post:
       tags: [auth]
@@ -142,6 +184,31 @@ paths:
       responses:
         '204': { description: Déconnecté }
 
+  /users/me/password:
+    post:
+      tags: [users]
+      summary: Changer son mot de passe
+      description: 'L''ancien mot de passe est exigé. Les autres appareils sont déconnectés ; la réponse est une nouvelle session pour l''appareil courant.'
+      x-status: implemented
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currentPassword, newPassword]
+              properties:
+                currentPassword: { type: string, maxLength: 128 }
+                newPassword: { type: string, minLength: 8, maxLength: 72 }
+      responses:
+        '200':
+          description: Mot de passe changé, nouvelle session
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TokenResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
   /users/me:
     get:
       tags: [users]
