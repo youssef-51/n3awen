@@ -14,3 +14,7 @@ spring:
   flyway:
     # ajoute les données de démo (comptes, associations validées, dons à Marrakech)
     locations: classpath:db/migration, classpath:db/demo
+    # Les données de démo ont les versions 1000 et 1001 : une migration ordinaire ajoutée plus tard (V10, V11...)
+    # porte un numéro plus petit que celles déjà appliquées sur une base de démo existante. Sans cette option,
+    # Flyway refuse de démarrer (« Detected resolved migration not applied to database »).
+    out-of-order: true
