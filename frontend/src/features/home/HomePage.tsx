@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import logo from '../../assets/brand/logo.png';
 import { getLatestDonations, getPublicImpact } from '../../shared/api/stats';
 import { quartierName } from '../../shared/i18n/quartier';
 import {
@@ -279,7 +280,10 @@ export default function HomePage() {
         </div>
       </section>
 
-      <footer className="px-6 py-8 text-center text-sm text-gray-600">{t('home.footer')}</footer>
+      <footer className="flex flex-col items-center gap-2 px-6 py-8 text-center text-sm text-gray-600">
+        <img src={logo} alt="N3awen" className="h-24 w-auto" />
+        {t('home.footer')}
+      </footer>
     </div>
   );
 }
