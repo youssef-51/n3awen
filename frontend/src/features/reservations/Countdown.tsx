@@ -21,7 +21,12 @@ export function Countdown({ expiresAt }: { expiresAt: string }) {
   return (
     <div className="rounded-lg border border-orange-300 bg-orange-50 p-4 text-center">
       <p className="text-sm text-orange-800">{t('reservation.timeLeft')}</p>
-      <p role="timer" aria-live="off" className="text-4xl font-bold tabular-nums text-orange-700">
+      <p
+        role="timer"
+        aria-live="off"
+        dir="ltr"
+        className="text-4xl font-bold tabular-nums text-orange-700"
+      >
         {formatRemaining(remainingMs)}
       </p>
     </div>

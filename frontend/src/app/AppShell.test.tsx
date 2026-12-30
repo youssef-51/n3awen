@@ -1,4 +1,8 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+import { server } from '../mocks/server';
+import { setLanguage } from '../shared/i18n/i18n';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import '../shared/i18n/i18n';
@@ -76,5 +80,44 @@ describe('AppShell', () => {
 
     renderShell('/profile');
     expect(screen.queryByText('Merci de donner')).not.toBeInTheDocument();
+  });
+
+  it("le bouton de langue bascule en arabe (droite à gauche) et le mémorise dans le profil d'un utilisateur connecté", async () => {
+    const patches: unknown[] = [];
+    server.use(
+      http.patch('/api/users/me', async ({ request }) => {
+        patches.push(await request.json());
+        return HttpResponse.json({});
+      }),
+    );
+    useSession.setState({ role: 'DONOR', status: 'ACTIVE', accessToken: 't' });
+    try {
+      renderShell('/me/donations');
+      await userEvent.click(screen.getByRole('button', { name: 'العربية' }));
+
+      expect(document.documentElement.dir).toBe('rtl');
+      await waitFor(() => expect(patches).toEqual([{ locale: 'ar' }]));
+      expect(screen.getByRole('button', { name: 'Français' })).toBeInTheDocument();
+    } finally {
+      setLanguage('fr');
+    }
+  });
+
+  it('un visiteur change de langue sans rien envoyer au serveur', async () => {
+    let called = false;
+    server.use(
+      http.patch('/api/users/me', () => {
+        called = true;
+        return HttpResponse.json({});
+      }),
+    );
+    try {
+      renderShell('/');
+      await userEvent.click(screen.getByRole('button', { name: 'العربية' }));
+      expect(document.documentElement.dir).toBe('rtl');
+      expect(called).toBe(false);
+    } finally {
+      setLanguage('fr');
+    }
   });
 });

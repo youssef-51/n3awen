@@ -5,6 +5,8 @@ import { z } from 'zod';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { login } from '../../shared/api/auth';
+import { getProfile } from '../../shared/api/profile';
+import { setLanguage } from '../../shared/i18n/i18n';
 import { apiErrorCode } from '../../shared/api/errors';
 import { landingPath } from '../../shared/auth/landing';
 import { useSession } from '../../shared/auth/session';
@@ -34,6 +36,7 @@ export default function LoginPage() {
     try {
       const tokens = await login(values);
       signIn(tokens);
+      await applyProfileLanguage();
       navigate(landingPath(tokens.role, tokens.status), { replace: true });
     } catch (error) {
       const code = apiErrorCode(error);
@@ -78,4 +81,17 @@ export default function LoginPage() {
       </form>
     </AuthLayout>
   );
+}
+
+/**
+ * La langue est mémorisée dans le profil (locale fr ou ar) : à la connexion, on la retrouve, quel que soit
+ * l'appareil. Si le profil ne répond pas (association en attente, réseau), la langue du navigateur reste.
+ */
+async function applyProfileLanguage() {
+  try {
+    const profile = await getProfile();
+    if (profile.locale === 'fr' || profile.locale === 'ar') setLanguage(profile.locale);
+  } catch {
+    /* on garde la langue actuelle */
+  }
 }

@@ -55,4 +55,9 @@ describe('Countdown', () => {
 
     expect(screen.getByRole('timer')).toHaveTextContent('15:00');
   });
+
+  it("se lit toujours de gauche à droite, même dans une page arabe (sinon 1:00 s'afficherait 00:1)", () => {
+    render(<Countdown expiresAt="2026-12-05T10:01:00Z" />);
+    expect(screen.getByRole('timer')).toHaveAttribute('dir', 'ltr');
+  });
 });

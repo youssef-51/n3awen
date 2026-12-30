@@ -90,7 +90,9 @@ export default function ReservationPage() {
         (pickupCode ? (
           <div className="space-y-1 rounded-lg border-2 border-brand p-4 text-center">
             <p className="text-sm text-gray-600">{t('reservation.code')}</p>
-            <p className="text-4xl font-bold tracking-widest">{pickupCode}</p>
+            <p dir="ltr" className="text-4xl font-bold tracking-widest">
+              {pickupCode}
+            </p>
             <p className="text-sm text-gray-600">{t('reservation.codeHelp')}</p>
           </div>
         ) : (
@@ -130,6 +132,7 @@ export default function ReservationPage() {
               <dt className="text-sm text-gray-600">{t('reservation.phone')}</dt>
               <dd>
                 <a
+                  dir="ltr"
                   href={`tel:${donation.donorPhone}`}
                   className="font-semibold text-brand underline"
                 >
