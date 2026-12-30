@@ -1,6 +1,7 @@
 # Environnement local
 #   make up       → infrastructure seule (vous lancez les services depuis l'IDE)
-#   make up-all   → infrastructure + core-service + notification-service (profil "apps")
+#   make up-all   → infrastructure + core-service + notification-service + interface web (profil "apps")
+#   make demo     → tout, avec le profil demo (données de démonstration, réservation de 1 minute)
 name: n3awen
 
 services:
@@ -103,6 +104,21 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
       core-service: { condition: service_healthy }
+
+  # Interface web + routage /api et /ws (même Caddyfile que la production), en HTTP simple sur le port 8080 :
+  # http://localhost:8080, ou http://<IP du portable>:8080 depuis les téléphones d'un point d'accès local.
+  frontend:
+    profiles: ["apps"]
+    build:
+      context: ../frontend
+    environment:
+      DOMAIN: ":80"
+    ports: ["8088:80"]
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      - core-service
+      - notification-service
 
 volumes:
   pg-data:
