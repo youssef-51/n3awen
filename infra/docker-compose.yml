@@ -77,6 +77,7 @@ services:
       KAFKA_BOOTSTRAP: kafka:29092
       REDIS_HOST: redis
       MINIO_ENDPOINT: http://minio:9000
+      MINIO_PUBLIC_URL: ${MINIO_PUBLIC_URL:-http://localhost:9000}   # lien ouvert par le navigateur (récépissés)
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-n3awen}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-changeme-min-8-caracteres}
       JWT_PUBLIC_KEY: file:/keys/public.pem

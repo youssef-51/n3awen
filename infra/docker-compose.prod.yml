@@ -28,6 +28,7 @@ services:
     restart: unless-stopped
     environment:
       DOMAIN: ${DOMAIN}
+      FILES_DOMAIN: files.${DOMAIN}
     ports: ["80:80", "443:443"]
     volumes:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
@@ -63,6 +64,7 @@ services:
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
       REDIS_HOST: redis
       MINIO_ENDPOINT: http://minio:9000
+      MINIO_PUBLIC_URL: https://files.${DOMAIN}   # lien signé des récépissés, servi par Caddy
       MINIO_ROOT_USER: ${MINIO_ROOT_USER}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
       JWT_PUBLIC_KEY: file:/keys/public.pem

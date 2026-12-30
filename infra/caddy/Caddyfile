@@ -35,3 +35,11 @@
 		Referrer-Policy "strict-origin-when-cross-origin"
 	}
 }
+
+# Liens signés vers les récépissés (bucket privé, URL valable quelques minutes) : le navigateur les ouvre
+# directement. La signature porte sur l'hôte, donc Caddy transmet la requête telle quelle à MinIO.
+# Production : FILES_DOMAIN=files.<domaine> (enregistrement DNS à créer). En local, MinIO est joint directement
+# sur http://localhost:9000 : ce bloc écoute alors sur un port interne inutilisé.
+{$FILES_DOMAIN::9099} {
+	reverse_proxy minio:9000
+}
