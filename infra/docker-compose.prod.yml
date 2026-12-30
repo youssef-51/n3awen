@@ -72,6 +72,15 @@ services:
       # Les limites par IP (N3W-54) sont appliquées par l'api-gateway, qui voit la vraie IP du client
       RATE_LIMIT_ENABLED: "false"
       CORS_ALLOWED_ORIGINS: https://${DOMAIN}
+      # Envoi des emails (confirmation d'adresse) : serveur SMTP d'un fournisseur (Brevo, Mailjet, Gmail...).
+      SPRING_MAIL_HOST: ${MAIL_HOST:?MAIL_HOST est requis (serveur SMTP)}
+      SPRING_MAIL_PORT: ${MAIL_PORT:-587}
+      SPRING_MAIL_USERNAME: ${MAIL_USERNAME:?MAIL_USERNAME est requis}
+      SPRING_MAIL_PASSWORD: ${MAIL_PASSWORD:?MAIL_PASSWORD est requis}
+      MAIL_SMTP_AUTH: "true"
+      MAIL_STARTTLS: "true"
+      MAIL_FROM: ${MAIL_FROM:?MAIL_FROM est requis (ex. N3awen <no-reply@votre-domaine>)}
+      PUBLIC_BASE_URL: https://${DOMAIN}
     volumes:
       - ../keys:/keys:ro
       - core-logs:/var/log/n3awen

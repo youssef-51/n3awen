@@ -14,3 +14,13 @@ export async function login(body: LoginRequest) {
 export async function logout(refreshToken: string) {
   await http.post('/auth/logout', { refreshToken });
 }
+
+/** Demande un nouveau lien de confirmation. Même réponse (204) que l'adresse existe ou non. */
+export async function resendConfirmation(email: string) {
+  await http.post('/auth/resend-confirmation', { email });
+}
+
+/** Lien reçu par email à l'inscription. Le jeton ne sert qu'une fois (erreur 401 INVALID_TOKEN sinon). */
+export async function confirmEmail(token: string) {
+  await http.get('/auth/confirm-email', { params: { token } });
+}

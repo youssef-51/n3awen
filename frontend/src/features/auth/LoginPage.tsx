@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { login } from '../../shared/api/auth';
+import { login, resendConfirmation } from '../../shared/api/auth';
 import { getProfile } from '../../shared/api/profile';
 import { setLanguage } from '../../shared/i18n/i18n';
 import { apiErrorCode } from '../../shared/api/errors';
@@ -25,14 +25,20 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const signIn = useSession((s) => s.signIn);
   const [serverError, setServerError] = useState<string | null>(null);
+  // Compte non confirmé : on propose de renvoyer le lien (« idle » → « sending » → « sent »).
+  const [unconfirmed, setUnconfirmed] = useState(false);
+  const [resend, setResend] = useState<'idle' | 'sending' | 'sent'>('idle');
   const {
     register,
+    getValues,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({ resolver: zodResolver(schema) });
 
   async function onSubmit(values: FormValues) {
     setServerError(null);
+    setUnconfirmed(false);
+    setResend('idle');
     try {
       const tokens = await login(values);
       signIn(tokens);
@@ -40,9 +46,24 @@ export default function LoginPage() {
       navigate(landingPath(tokens.role, tokens.status), { replace: true });
     } catch (error) {
       const code = apiErrorCode(error);
+      setUnconfirmed(code === 'EMAIL_NOT_CONFIRMED');
       setServerError(
         (code && t(`apiErrors.${code}`, { defaultValue: '' })) || t('apiErrors.UNKNOWN'),
       );
+    }
+  }
+
+  async function onResend() {
+    setResend('sending');
+    try {
+      await resendConfirmation(getValues('email'));
+      setResend('sent');
+    } catch (error) {
+      const code = apiErrorCode(error);
+      setServerError(
+        (code && t(`apiErrors.${code}`, { defaultValue: '' })) || t('apiErrors.UNKNOWN'),
+      );
+      setResend('idle');
     }
   }
 
@@ -69,6 +90,21 @@ export default function LoginPage() {
             {serverError}
           </p>
         )}
+        {unconfirmed &&
+          (resend === 'sent' ? (
+            <p role="status" className="text-base text-brand-dark">
+              {t('auth.resendSent')}
+            </p>
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={resend === 'sending'}
+              onClick={onResend}
+            >
+              {t('auth.resendConfirmation')}
+            </Button>
+          ))}
         <Button type="submit" disabled={isSubmitting}>
           {t('auth.login')}
         </Button>

@@ -67,6 +67,26 @@ paths:
       responses:
         '204': { description: Email confirmé }
         '401': { $ref: '#/components/responses/Unauthorized' }
+  /auth/resend-confirmation:
+    post:
+      tags: [auth]
+      summary: Renvoyer le lien de confirmation d'adresse
+      description: 'Répond toujours 204, que l''adresse ait un compte ou non (pas d''énumération de comptes). Un lien par minute au maximum pour un compte ; le nouveau lien remplace les précédents.'
+      x-status: implemented
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email, maxLength: 255 }
+      responses:
+        '204': { description: Demande prise en compte }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
   /auth/login:
     post:
       tags: [auth]

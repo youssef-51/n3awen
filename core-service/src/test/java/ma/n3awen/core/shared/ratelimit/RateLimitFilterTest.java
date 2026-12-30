@@ -62,6 +62,16 @@ class RateLimitFilterTest {
     }
 
     @Test
+    void resending_the_confirmation_email_shares_the_strict_login_limit() throws Exception {
+        var filter = filter(false, NOW);
+        for (int i = 0; i < 5; i++) {
+            assertThat(call(filter, "POST", "/api/auth/resend-confirmation", "10.0.0.1").getStatus()).isEqualTo(200);
+        }
+
+        assertThat(call(filter, "POST", "/api/auth/resend-confirmation", "10.0.0.1").getStatus()).isEqualTo(429);
+    }
+
+    @Test
     void the_sixty_first_api_request_in_a_minute_is_refused() throws Exception {
         var filter = filter(false, NOW);
         for (int i = 0; i < 60; i++) {

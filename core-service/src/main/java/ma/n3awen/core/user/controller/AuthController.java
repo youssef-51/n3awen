@@ -6,6 +6,7 @@ import ma.n3awen.core.user.dto.LoginRequest;
 import ma.n3awen.core.user.dto.RefreshRequest;
 import ma.n3awen.core.user.dto.RegisterRequest;
 import ma.n3awen.core.user.dto.RegisterResponse;
+import ma.n3awen.core.user.dto.ResendConfirmationRequest;
 import ma.n3awen.core.user.dto.TokenResponse;
 import ma.n3awen.core.user.service.AuthService;
 import ma.n3awen.core.user.service.RegistrationService;
@@ -37,6 +38,12 @@ public class AuthController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void confirmEmail(@RequestParam String token) {
         registration.confirmEmail(token);
+    }
+
+    @PostMapping("/resend-confirmation")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void resendConfirmation(@Valid @RequestBody ResendConfirmationRequest request) {
+        registration.resendConfirmation(request.email());
     }
 
     @PostMapping("/login")
