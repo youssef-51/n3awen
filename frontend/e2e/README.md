@@ -33,6 +33,7 @@ Le scénario 5 dure un peu plus d'une minute. Sur un échec : `npx playwright sh
 
 ## En CI
 
-`.github/workflows/e2e.yml` : sur une pull request qui touche l'appli, il construit la pile en profil demo dans le
-runner et joue les 5 scénarios. Après un déploiement, le même workflow peut être appelé (`workflow_call`) ou lancé
-à la main (`workflow_dispatch`) avec l'URL déployée.
+`.github/workflows/e2e.yml` : trop lourd (10 à 15 minutes) pour tourner à chaque push, il est à la demande. Sur une
+pull request, ajoutez l'étiquette `e2e` : il construit la pile en profil demo dans le runner et joue les 5 scénarios
+(retirez puis remettez l'étiquette pour relancer). Il se lance aussi à la main (Actions > e2e > Run workflow) et
+après un déploiement (`workflow_call`) avec l'URL déployée.
