@@ -3,20 +3,16 @@
 {$DOMAIN:localhost} {
 	encode gzip
 
-	# notification-service : WebSocket + historique des notifications
-	handle /ws* {
-		reverse_proxy notification-service:8082
-	}
-	handle /api/notifications* {
-		reverse_proxy notification-service:8082
-	}
-
-	# core-service : tout le reste de l'API
+	# L'interface ne parle qu'à l'api-gateway (JWT, limites par IP, routage vers core-service et
+	# notification-service) : API, WebSocket et clé publique JWT.
 	handle /api/* {
-		reverse_proxy core-service:8081
+		reverse_proxy api-gateway:8080
+	}
+	handle /ws* {
+		reverse_proxy api-gateway:8080
 	}
 	handle /.well-known/jwks.json {
-		reverse_proxy core-service:8081
+		reverse_proxy api-gateway:8080
 	}
 
 	# PWA : le service worker et le manifeste ne sont jamais gardés en cache (sinon une mise à jour n'arrive pas

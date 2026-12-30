@@ -81,12 +81,32 @@ services:
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-changeme-min-8-caracteres}
       JWT_PUBLIC_KEY: file:/keys/public.pem
       JWT_PRIVATE_KEY: file:/keys/private.pem
+      RATE_LIMIT_ENABLED: "false"       # l'api-gateway limite le débit par IP (sinon toutes les requêtes auraient l'IP de la gateway)
     volumes:
       - ../keys:/keys:ro
     ports: ["8081:8081"]
     depends_on:
       postgres: { condition: service_healthy }
       kafka: { condition: service_started }
+      redis: { condition: service_started }
+
+  # Point d'entrée unique : Caddy (frontend) ne parle qu'à elle. Accès direct : http://localhost:8083
+  api-gateway:
+    profiles: ["apps"]
+    build:
+      context: ../api-gateway
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-local}
+      REDIS_HOST: redis
+      CORE_URL: http://core-service:8081
+      NOTIFICATION_URL: http://notification-service:8082
+      NOTIFICATION_WS_URL: ws://notification-service:8082
+      CORE_JWKS_URI: http://core-service:8081/.well-known/jwks.json
+      TRUST_FORWARDED_HEADER: "true"    # Caddy réécrit X-Forwarded-For
+    ports: ["${GATEWAY_PORT:-8083}:8080"]
+    depends_on:
+      core-service: { condition: service_healthy }
+      notification-service: { condition: service_started }
       redis: { condition: service_started }
 
   notification-service:
@@ -117,8 +137,7 @@ services:
     volumes:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
     depends_on:
-      - core-service
-      - notification-service
+      - api-gateway
 
   # ---------- Supervision (profil "monitoring", N3W-46) ----------
   # make monitoring  →  Grafana http://localhost:3000 (tableau de bord « N3awen : vue d'ensemble »)

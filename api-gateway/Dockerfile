@@ -1,4 +1,4 @@
-# OPTIONNEL — contexte de build : ce dossier
+# Contexte de build : ce dossier
 FROM maven:3.9-eclipse-temurin-25 AS build
 WORKDIR /app
 COPY pom.xml .
@@ -12,4 +12,6 @@ WORKDIR /app
 COPY --from=build /app/target/api-gateway-*.jar app.jar
 USER app
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "app.jar"]
+HEALTHCHECK --interval=15s --timeout=3s --start-period=40s --retries=5 \
+  CMD wget -qO- http://localhost:8080/actuator/health || exit 1
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "app.jar"]

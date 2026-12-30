@@ -1,6 +1,6 @@
 # ADR 0003 — Routage par Caddy, api-gateway optionnelle
 
-**Statut :** proposé (à confirmer avec l'encadrant)
+**Statut :** remplacé par [l'ADR 0006](0006-api-gateway-point-d-entree.md) (N3W-53) : le CDC et les diagrammes prévoient la gateway.
 
 ## Contexte
 Le frontend appelle deux services. `notification-service` reçoit peu de requêtes HTTP (connexion WebSocket et historique des notifications). La sécurité JWT est déjà assurée dans chaque service.

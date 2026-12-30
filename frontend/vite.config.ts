@@ -4,6 +4,8 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
+const gatewayUrl = process.env.VITE_GATEWAY_URL ?? 'http://localhost:8080';
+
 export default defineConfig({
   plugins: [
     react(),
@@ -68,11 +70,11 @@ export default defineConfig({
   ],
   server: {
     port: 5173,
-    // En dev, Vite joue le rôle de Caddy
+    // En dev, Vite joue le rôle de Caddy : tout passe par l'api-gateway (make run-gateway, port 8080 ;
+    // VITE_GATEWAY_URL=http://localhost:8083 si le 8080 est pris, ou 8083 avec make up-all)
     proxy: {
-      '/api/notifications': 'http://localhost:8082',
-      '/ws': { target: 'ws://localhost:8082', ws: true },
-      '/api': 'http://localhost:8081',
+      '/ws': { target: gatewayUrl.replace(/^http/, 'ws'), ws: true },
+      '/api': gatewayUrl,
     },
   },
   test: {

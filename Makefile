@@ -1,6 +1,6 @@
 COMPOSE = docker compose --env-file .env -f infra/docker-compose.yml
 
-.PHONY: help up up-all monitoring down logs test test-back test-core test-notification test-front run-core run-notification demo demo-offline demo-reset keys clean
+.PHONY: help up up-all monitoring down logs test test-back test-core test-notification test-gateway test-front run-core run-notification run-gateway demo demo-offline demo-reset keys clean
 
 help: ## affiche cette aide
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -42,7 +42,7 @@ logs: ## suit les logs
 
 test: test-back test-front ## lance tous les tests
 
-SERVICES = core-service notification-service
+SERVICES = core-service notification-service api-gateway
 
 test-back: ## tests de chaque service backend, l'un après l'autre
 	@for s in $(SERVICES); do echo "==> $$s"; (cd $$s && mvn -B verify) || exit 1; done
@@ -53,11 +53,17 @@ test-core: ## tests de core-service seul
 test-notification: ## tests de notification-service seul
 	cd notification-service && mvn -B verify
 
+test-gateway: ## tests de api-gateway seule
+	cd api-gateway && mvn -B verify
+
 run-core: ## lance core-service en local (profil local)
 	cd core-service && mvn spring-boot:run -Dspring-boot.run.profiles=local
 
 run-notification: ## lance notification-service en local (profil local)
 	cd notification-service && mvn spring-boot:run -Dspring-boot.run.profiles=local
+
+run-gateway: ## lance api-gateway en local (port 8080 ; SERVER_PORT=8083 si le 8080 est pris)
+	cd api-gateway && mvn spring-boot:run
 
 test-front: ## tests frontend
 	cd frontend && npm test

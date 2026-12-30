@@ -1,0 +1,5 @@
+# Profil de démonstration : toute la démo (4 navigateurs + tests E2E) part de la même IP, donc limites très larges
+n3awen:
+  rate-limit:
+    api-per-minute: 3000
+    login-per-minute: 120
