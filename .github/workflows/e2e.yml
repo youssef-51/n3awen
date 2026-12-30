@@ -1,0 +1,102 @@
+name: e2e
+
+# Les 5 scénarios de la démo (CDC section 17) sur 2 navigateurs, contre une vraie pile :
+#  - sur une pull request qui touche l'appli : la pile est construite et lancée dans le runner (profil demo) ;
+#  - après un déploiement : ce workflow est appelé (workflow_call) ou lancé à la main avec l'URL déployée.
+on:
+  pull_request:
+    paths:
+      - 'frontend/**'
+      - 'core-service/**'
+      - 'notification-service/**'
+      - 'infra/**'
+      - '.github/workflows/e2e.yml'
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: "URL à tester (vide : lancer la pile dans le runner)"
+        required: false
+        default: ''
+  workflow_call:
+    inputs:
+      base_url:
+        description: "URL à tester (vide : lancer la pile dans le runner)"
+        required: false
+        type: string
+        default: ''
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: 5 scénarios de la démo
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BASE_URL: ${{ inputs.base_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Lancer la pile en profil demo
+        if: env.BASE_URL == ''
+        run: |
+          cp .env.example .env
+          mkdir -p keys
+          openssl genrsa -out keys/private.pem 2048
+          openssl rsa -in keys/private.pem -pubout -out keys/public.pem
+          # openssl crée la clé privée en mode 600 ; le conteneur core-service tourne avec un autre utilisateur (app)
+          # et ne pourrait pas la lire. Clés jetables du runner : on les ouvre en lecture.
+          chmod 644 keys/*.pem
+          SPRING_PROFILES_ACTIVE=demo docker compose --env-file .env -f infra/docker-compose.yml --profile apps up -d --build --wait --wait-timeout 420
+          echo "BASE_URL=http://localhost:8088" >> "$GITHUB_ENV"
+
+      - name: Attendre l'interface
+        run: |
+          for i in $(seq 1 60); do
+            curl -fsS -o /dev/null "$BASE_URL/" && exit 0
+            sleep 3
+          done
+          echo "L'interface ne répond pas sur $BASE_URL" >&2
+          exit 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Installer Playwright
+        working-directory: frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Jouer les 5 scénarios
+        working-directory: frontend
+        env:
+          CI: 'true'
+          E2E_BASE_URL: ${{ env.BASE_URL }}
+        run: npm run e2e
+
+      - name: Rapport Playwright (traces, captures, vidéos des échecs)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            frontend/playwright-report
+            frontend/test-results
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Journaux des services (en cas d'échec)
+        if: failure() && inputs.base_url == ''
+        run: |
+          docker compose --env-file .env -f infra/docker-compose.yml --profile apps ps -a
+          docker compose --env-file .env -f infra/docker-compose.yml --profile apps logs --no-color --tail=200 core-service notification-service frontend
+
+      - name: Arrêter la pile
+        if: always() && inputs.base_url == ''
+        run: docker compose --env-file .env -f infra/docker-compose.yml --profile apps down -v

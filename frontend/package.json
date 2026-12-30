@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "lint": "eslint . && tsc --noEmit -p tsconfig.app.json",
+    "lint": "eslint . && tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p e2e/tsconfig.json",
     "test": "vitest run --passWithNoTests",
     "e2e": "playwright test",
     "typecheck": "tsc --noEmit -p tsconfig.app.json",
