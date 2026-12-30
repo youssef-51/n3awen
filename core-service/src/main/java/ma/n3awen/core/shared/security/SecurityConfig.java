@@ -36,6 +36,10 @@ public class SecurityConfig {
                                 "/api/public/**",
                                 "/.well-known/jwks.json",
                                 "/actuator/health/**",
+                                // lus par Prometheus dans le réseau Docker ; Caddy ne route jamais /actuator vers l'extérieur
+                                "/actuator/info",
+                                "/actuator/metrics/**",
+                                "/actuator/prometheus",
                                 "/v3/api-docs/**",
                                 "/swagger-ui/**",
                                 "/swagger-ui.html").permitAll()

@@ -21,7 +21,9 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/ws/**", "/actuator/health/**").permitAll()
+                        .requestMatchers("/ws/**", "/actuator/health/**",
+                                // lus par Prometheus dans le réseau Docker ; Caddy ne route jamais /actuator
+                                "/actuator/info", "/actuator/metrics/**", "/actuator/prometheus").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> { }));
         return http.build();
