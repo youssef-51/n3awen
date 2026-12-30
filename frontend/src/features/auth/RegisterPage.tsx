@@ -9,6 +9,11 @@ import { apiErrorCode } from '../../shared/api/errors';
 import { Button } from '../../shared/ui/Button';
 import { AuthLayout } from './AuthLayout';
 import { Field } from '../../shared/ui/Field';
+import {
+  DONOR_CATEGORIES,
+  DonorCategorySelect,
+  type DonorCategory,
+} from '../../shared/ui/DonorCategorySelect';
 import { QuartierSelect } from '../../shared/ui/QuartierSelect';
 
 /** Centre de Marrakech, utilisé tant que la position n'est pas choisie (la carte arrive avec N3W-19). */
@@ -23,6 +28,11 @@ const schema = z
     legalName: z.string().optional(),
     registrationNumber: z.string().optional(),
     quartier: z.string().optional(),
+    donorCategory: z.string().optional(),
+  })
+  .refine((v) => v.type !== 'DONOR' || DONOR_CATEGORIES.some((c) => c === v.donorCategory), {
+    path: ['donorCategory'],
+    message: 'errors.required',
   })
   .refine((v) => v.type !== 'ASSOCIATION' || !!v.legalName?.trim(), {
     path: ['legalName'],
@@ -49,8 +59,10 @@ export default function RegisterPage() {
   async function onSubmit(values: FormValues) {
     setServerError(null);
     try {
+      const { donorCategory, ...account } = values;
       await registerAccount({
-        ...values,
+        ...account,
+        ...(!isAssociation && { donorCategory: donorCategory as DonorCategory }),
         ...MARRAKECH,
         locale: i18n.language === 'ar' ? 'ar' : 'fr',
       });
@@ -94,6 +106,13 @@ export default function RegisterPage() {
             <option value="ASSOCIATION">{t('auth.association')}</option>
           </select>
         </div>
+        {!isAssociation && (
+          <DonorCategorySelect
+            label={t('donorCategory.label')}
+            error={errors.donorCategory && t(errors.donorCategory.message ?? '')}
+            {...register('donorCategory')}
+          />
+        )}
         <Field
           label={t('auth.name')}
           autoComplete="name"

@@ -23,11 +23,11 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     @Modifying
     @Query(value = """
             INSERT INTO users (id, type, status, name, email, email_verified, phone, password_hash,
-                               quartier, address, location, locale, created_at, updated_at)
+                               quartier, address, location, locale, donor_category, created_at, updated_at)
             VALUES (:id, :type, :status, :name, :email, FALSE, :phone, :passwordHash,
                     :quartier, :address,
                     CAST(public.ST_SetSRID(public.ST_MakePoint(:lng, :lat), 4326) AS public.geography),
-                    :locale, :now, :now)
+                    :locale, :donorCategory, :now, :now)
             """, nativeQuery = true)
     int insert(@Param("id") UUID id,
                @Param("type") String type,
@@ -41,6 +41,7 @@ public interface UserRepository extends JpaRepository<User, UUID> {
                @Param("lat") double lat,
                @Param("lng") double lng,
                @Param("locale") String locale,
+               @Param("donorCategory") String donorCategory,
                @Param("now") Instant now);
 
     @Modifying

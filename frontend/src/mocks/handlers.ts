@@ -237,6 +237,7 @@ const initialProfile = () => ({
     },
   ],
   verificationStatus: null,
+  donorCategory: 'RESTAURANT' as string | null,
 });
 let profile = initialProfile();
 /** Dons déjà signalés par le compte simulé, et dernier signalement reçu (US-28). */
@@ -687,6 +688,8 @@ export const handlers = [
         : typeof body.photoKey === 'string'
           ? `/api/${body.photoKey}`
           : profile.photoUrl,
+      donorCategory:
+        typeof body.donorCategory === 'string' ? body.donorCategory : profile.donorCategory,
       ...(typeof body.geolocationConsent === 'boolean' && {
         geolocationConsent: body.geolocationConsent,
         geolocationConsentAt: body.geolocationConsent

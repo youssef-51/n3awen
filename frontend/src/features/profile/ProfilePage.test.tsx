@@ -142,6 +142,19 @@ describe('ProfilePage', () => {
     expect(screen.getByLabelText('Téléphone')).toHaveValue('+212622222222');
   });
 
+  it('montre la catégorie du donateur et enregistre son changement', async () => {
+    renderPage();
+    const user = userEvent.setup();
+    const select = await screen.findByLabelText('Vous êtes');
+    expect(select).toHaveValue('RESTAURANT');
+
+    await user.selectOptions(select, 'BOULANGERIE');
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Profil enregistré.');
+    await waitFor(() => expect(screen.getByLabelText('Vous êtes')).toHaveValue('BOULANGERIE'));
+  });
+
   it('propose le quartier dans une liste déroulante, avec celui du compte déjà choisi', async () => {
     renderPage();
 

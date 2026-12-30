@@ -48,6 +48,9 @@ public class RegistrationService {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR,
                     "legalName et registrationNumber sont requis pour une association");
         }
+        if (req.type() == UserType.DONOR && req.donorCategory() == null) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "donorCategory est requis pour un donateur");
+        }
         String email = req.email().trim().toLowerCase();
         if (users.existsByEmailIgnoreCase(email)) {
             throw new BusinessException(ErrorCode.EMAIL_ALREADY_USED);
@@ -67,13 +70,16 @@ public class RegistrationService {
                     ErrorCode.VALIDATION_ERROR, "quartier : choisir un quartier de la liste"));
         }
 
+        // Seule une catégorie de donateur est conservée : pour une association elle est ignorée.
+        String donorCategory = req.type() == UserType.DONOR ? req.donorCategory().name() : null;
+
         UUID id = UUID.randomUUID();
         Instant now = clock.instant();
         // Association : PENDING jusqu'à validation admin (US-03) ; donateur : ACTIVE après confirmation d'email.
         AccountStatus status = req.type() == UserType.ASSOCIATION ? AccountStatus.PENDING : AccountStatus.ACTIVE;
         users.insert(id, req.type().name(), status.name(), req.name().trim(), email, req.phone(),
                 passwordEncoder.encode(req.password()), quartier, req.address(),
-                req.latitude(), req.longitude(), req.locale() == null ? "fr" : req.locale(), now);
+                req.latitude(), req.longitude(), req.locale() == null ? "fr" : req.locale(), donorCategory, now);
 
         if (req.type() == UserType.ASSOCIATION) {
             profiles.save(AssociationProfile.initial(id, req.legalName().trim(), registrationNumber,

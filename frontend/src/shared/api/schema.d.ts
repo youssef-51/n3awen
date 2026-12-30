@@ -2248,6 +2248,8 @@ export interface components {
         /** @enum {string} */
         DonationType: "PLAT" | "PAIN" | "FRUIT" | "PACK" | "AUTRE";
         /** @enum {string} */
+        DonorCategory: "RESTAURANT" | "BOULANGERIE" | "TRAITEUR" | "SUPERMARCHE" | "HOTEL" | "AUTRE";
+        /** @enum {string} */
         StorageType: "CHAUD" | "FROID" | "AMBIANT";
         /** @enum {string} */
         DonationStatus: "AVAILABLE" | "RESERVED" | "COLLECTED" | "EXPIRED" | "CANCELLED" | "HIDDEN";
@@ -2279,6 +2281,8 @@ export interface components {
             registrationNumber?: string;
             managerName?: string;
             managerPhone?: string;
+            /** @description Requis si type = DONOR (qui est le donateur) ; ignoré pour une association */
+            donorCategory?: components["schemas"]["DonorCategory"];
         };
         RegisterResponse: {
             /** Format: uuid */
@@ -2340,6 +2344,8 @@ export interface components {
                 earnedAt?: string;
             }[];
             verificationStatus?: components["schemas"]["VerificationStatus"];
+            /** @description Uniquement pour un donateur ; absent pour un compte créé avant N3W-74 */
+            donorCategory?: components["schemas"]["DonorCategory"];
         };
         UpdateProfileRequest: {
             name?: string;
@@ -2352,6 +2358,8 @@ export interface components {
             photoKey?: string;
             removePhoto?: boolean;
             geolocationConsent?: boolean;
+            /** @description Donateur uniquement ; 400 pour un autre type de compte */
+            donorCategory?: components["schemas"]["DonorCategory"];
         };
         DossierForm: {
             /** @description Nom officiel de l'association */

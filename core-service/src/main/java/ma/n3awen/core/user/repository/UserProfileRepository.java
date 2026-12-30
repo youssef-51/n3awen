@@ -12,6 +12,7 @@ import ma.n3awen.core.donation.model.PhotoKeys;
 import ma.n3awen.core.user.dto.EarnedBadge;
 import ma.n3awen.core.user.dto.UserProfileResponse;
 import ma.n3awen.core.user.model.AccountStatus;
+import ma.n3awen.core.user.model.DonorCategory;
 import ma.n3awen.core.user.model.UserType;
 import ma.n3awen.core.user.model.VerificationStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -30,7 +31,7 @@ public class UserProfileRepository {
                        public.ST_Y(CAST(u.location AS public.geometry)) AS lat,
                        public.ST_X(CAST(u.location AS public.geometry)) AS lng,
                        u.points, u.blocked_until, u.locale, u.photo_key, u.geolocation_consent_at,
-                       ap.verification_status
+                       ap.verification_status, u.donor_category
                 FROM users u LEFT JOIN association_profiles ap ON ap.user_id = u.id
                 WHERE u.id = :id
                 """)
@@ -39,6 +40,7 @@ public class UserProfileRepository {
                     OffsetDateTime blocked = rs.getObject("blocked_until", OffsetDateTime.class);
                     OffsetDateTime consent = rs.getObject("geolocation_consent_at", OffsetDateTime.class);
                     String verification = rs.getString("verification_status");
+                    String category = rs.getString("donor_category");
                     return new UserProfileResponse(
                             rs.getObject("id", UUID.class),
                             UserType.valueOf(rs.getString("type")),
@@ -58,7 +60,8 @@ public class UserProfileRepository {
                             consent == null ? null : consent.toInstant(),
                             List.of(),
                             List.of(),
-                            verification == null ? null : VerificationStatus.valueOf(verification));
+                            verification == null ? null : VerificationStatus.valueOf(verification),
+                            category == null ? null : DonorCategory.valueOf(category));
                 })
                 .optional();
         return profile.map(p -> withBadges(p, badges(userId), earnedBadges(userId)));
@@ -68,7 +71,8 @@ public class UserProfileRepository {
                                                   List<EarnedBadge> earnedBadges) {
         return new UserProfileResponse(p.id(), p.type(), p.status(), p.name(), p.email(), p.phone(), p.quartier(),
                 p.address(), p.latitude(), p.longitude(), p.points(), p.blockedUntil(), p.locale(), p.photoUrl(),
-                p.geolocationConsent(), p.geolocationConsentAt(), badges, earnedBadges, p.verificationStatus());
+                p.geolocationConsent(), p.geolocationConsentAt(), badges, earnedBadges, p.verificationStatus(),
+                p.donorCategory());
     }
 
     /** Badges obtenus avec leur nom et leur date, du plus ancien au plus récent (à date égale, le seuil le plus bas). */
@@ -88,6 +92,15 @@ public class UserProfileRepository {
     public List<String> badges(UUID userId) {
         return jdbc.sql("SELECT badge_code FROM user_badges WHERE user_id = :id ORDER BY earned_at")
                 .param("id", userId).query(String.class).list();
+    }
+
+    /** Change la catégorie d'un donateur. @return false si le compte n'existe pas ou n'est pas un donateur */
+    public boolean updateDonorCategory(UUID userId, String category, Instant now) {
+        return jdbc.sql("UPDATE users SET donor_category = :category, updated_at = :now WHERE id = :id AND type = 'DONOR'")
+                .param("id", userId)
+                .param("category", category)
+                .param("now", OffsetDateTime.ofInstant(now, ZoneOffset.UTC))
+                .update() == 1;
     }
 
     /**

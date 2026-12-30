@@ -696,5 +696,15 @@
     "associationText": "احجز تبرعًا في ثوانٍ، ثم مرّ لاستلامه.",
     "adminTitle": "فضاء الإشراف",
     "adminText": "صادق على الجمعيات وعالج البلاغات للحفاظ على الثقة."
+  },
+  "donorCategory": {
+    "label": "أنتم",
+    "choose": "اختر…",
+    "RESTAURANT": "مطعم",
+    "BOULANGERIE": "مخبزة",
+    "TRAITEUR": "متعهد حفلات",
+    "SUPERMARCHE": "سوبرماركت",
+    "HOTEL": "فندق",
+    "AUTRE": "آخر"
   }
 }

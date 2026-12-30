@@ -19,6 +19,7 @@ import { useSession } from '../../shared/auth/session';
 import { setLanguage } from '../../shared/i18n/i18n';
 import { Button } from '../../shared/ui/Button';
 import { Field } from '../../shared/ui/Field';
+import { DonorCategorySelect, type DonorCategory } from '../../shared/ui/DonorCategorySelect';
 import { QuartierSelect } from '../../shared/ui/QuartierSelect';
 
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -34,6 +35,7 @@ const schema = z.object({
   address: z.string().trim().max(255),
   locale: z.enum(['fr', 'ar']),
   geolocationConsent: z.boolean(),
+  donorCategory: z.string(),
 });
 type FormValues = z.infer<typeof schema>;
 
@@ -45,6 +47,7 @@ function toForm(profile: UserProfile): FormValues {
     address: profile.address ?? '',
     locale: profile.locale === 'ar' ? 'ar' : 'fr',
     geolocationConsent: profile.geolocationConsent ?? false,
+    donorCategory: profile.donorCategory ?? '',
   };
 }
 
@@ -255,6 +258,8 @@ export default function ProfilePage() {
             address: values.address,
             locale: values.locale,
             geolocationConsent: values.geolocationConsent,
+            ...(profile.type === 'DONOR' &&
+              values.donorCategory && { donorCategory: values.donorCategory as DonorCategory }),
           });
         }}
       />
@@ -304,6 +309,9 @@ function ProfileForm({ profile, saving, error, notice, onSubmit }: ProfileFormPr
         error={errors.phone && t(errors.phone.message ?? '')}
         {...register('phone')}
       />
+      {profile.type === 'DONOR' && (
+        <DonorCategorySelect label={t('donorCategory.label')} {...register('donorCategory')} />
+      )}
       <QuartierSelect
         label={t('profile.quartier')}
         current={profile.quartier}
