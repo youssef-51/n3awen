@@ -45,6 +45,10 @@ public class UserProfileService {
         if (!found) {
             throw new BusinessException(ErrorCode.ACCOUNT_NOT_ACTIVE);
         }
+        if (req.donorCategory() != null
+                && !profiles.updateDonorCategory(userId, req.donorCategory().name(), clock.instant())) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "donorCategory : réservé aux donateurs");
+        }
         return get(userId);
     }
 

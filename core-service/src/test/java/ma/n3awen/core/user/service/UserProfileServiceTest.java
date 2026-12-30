@@ -22,6 +22,7 @@ import ma.n3awen.core.shared.exception.ErrorCode;
 import ma.n3awen.core.user.dto.UpdateProfileRequest;
 import ma.n3awen.core.user.dto.UserProfileResponse;
 import ma.n3awen.core.user.model.AccountStatus;
+import ma.n3awen.core.user.model.DonorCategory;
 import ma.n3awen.core.user.model.UserType;
 import ma.n3awen.core.user.repository.UserProfileRepository;
 import org.junit.jupiter.api.Test;
@@ -37,12 +38,12 @@ class UserProfileServiceTest {
 
     private UserProfileResponse profile() {
         return new UserProfileResponse(user, UserType.DONOR, AccountStatus.ACTIVE, "Alice", "a@test.ma", null, null,
-                null, 31.63, -8.0, 0, null, "fr", null, false, null, List.of(), List.of(), null);
+                null, 31.63, -8.0, 0, null, "fr", null, false, null, List.of(), List.of(), null, null);
     }
 
     private static UpdateProfileRequest request(String name, String phone, String photoKey, Boolean removePhoto,
                                                 Boolean consent) {
-        return new UpdateProfileRequest(name, phone, null, null, null, photoKey, removePhoto, consent);
+        return new UpdateProfileRequest(name, phone, null, null, null, photoKey, removePhoto, consent, null);
     }
 
     private void assertValidation(Runnable action) {
@@ -81,7 +82,7 @@ class UserProfileServiceTest {
         when(repository.update(any(), any(), any(), any(), any(), any(), any(), anyBoolean(), any(), any())).thenReturn(true);
         when(repository.find(user)).thenReturn(Optional.of(profile()));
 
-        service.update(user, new UpdateProfileRequest(null, "  ", "", "   ", null, null, null, null));
+        service.update(user, new UpdateProfileRequest(null, "  ", "", "   ", null, null, null, null, null));
 
         verify(repository).update(user, null, "", "", "", null, null, false, null, NOW);
     }
@@ -98,16 +99,48 @@ class UserProfileServiceTest {
         verify(repository).update(user, null, null, null, null, null, null, false, false, NOW);
     }
 
+    @Test
+    void update_changes_the_donor_category_when_given() {
+        when(repository.update(any(), any(), any(), any(), any(), any(), any(), anyBoolean(), any(), any())).thenReturn(true);
+        when(repository.updateDonorCategory(user, "HOTEL", NOW)).thenReturn(true);
+        when(repository.find(user)).thenReturn(Optional.of(profile()));
+
+        service.update(user, new UpdateProfileRequest(null, null, null, null, null, null, null, null, DonorCategory.HOTEL));
+
+        verify(repository).updateDonorCategory(user, "HOTEL", NOW);
+    }
+
+    @Test
+    void update_leaves_the_donor_category_alone_when_absent() {
+        when(repository.update(any(), any(), any(), any(), any(), any(), any(), anyBoolean(), any(), any())).thenReturn(true);
+        when(repository.find(user)).thenReturn(Optional.of(profile()));
+
+        service.update(user, request("Alice", null, null, null, null));
+
+        verify(repository, never()).updateDonorCategory(any(), any(), any());
+    }
+
+    @Test
+    void update_refuses_a_donor_category_for_an_account_that_is_not_a_donor() {
+        when(repository.update(any(), any(), any(), any(), any(), any(), any(), anyBoolean(), any(), any())).thenReturn(true);
+        when(repository.updateDonorCategory(any(), any(), any())).thenReturn(false);
+
+        assertThatThrownBy(() -> service.update(user,
+                new UpdateProfileRequest(null, null, null, null, null, null, null, null, DonorCategory.RESTAURANT)))
+                .isInstanceOfSatisfying(BusinessException.class,
+                        e -> assertThat(e.code()).isEqualTo(ErrorCode.VALIDATION_ERROR));
+    }
+
     private UserProfileResponse profileWithQuartier(String quartier) {
         var p = profile();
         return new UserProfileResponse(p.id(), p.type(), p.status(), p.name(), p.email(), p.phone(), quartier,
                 p.address(), p.latitude(), p.longitude(), p.points(), p.blockedUntil(), p.locale(), p.photoUrl(),
                 p.geolocationConsent(), p.geolocationConsentAt(), p.badges(), p.earnedBadges(),
-                p.verificationStatus());
+                p.verificationStatus(), p.donorCategory());
     }
 
     private UpdateProfileRequest quartierRequest(String quartier) {
-        return new UpdateProfileRequest(null, null, quartier, null, null, null, null, null);
+        return new UpdateProfileRequest(null, null, quartier, null, null, null, null, null, null);
     }
 
     @Test

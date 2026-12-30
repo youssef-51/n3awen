@@ -1129,6 +1129,7 @@ components:
     AccountStatus: { type: string, enum: [PENDING, ACTIVE, REJECTED, SUSPENDED, BANNED, DELETED] }
     VerificationStatus: { type: string, enum: [PENDING, MORE_INFO, APPROVED, REJECTED] }
     DonationType: { type: string, enum: [PLAT, PAIN, FRUIT, PACK, AUTRE] }
+    DonorCategory: { type: string, enum: [RESTAURANT, BOULANGERIE, TRAITEUR, SUPERMARCHE, HOTEL, AUTRE] }
     StorageType: { type: string, enum: [CHAUD, FROID, AMBIANT] }
     DonationStatus: { type: string, enum: [AVAILABLE, RESERVED, COLLECTED, EXPIRED, CANCELLED, HIDDEN] }
     ReservationStatus: { type: string, enum: [ACTIVE, COLLECTED, RELEASED, CANCELLED] }
@@ -1151,6 +1152,7 @@ components:
         registrationNumber: { type: string, description: Requis si type = ASSOCIATION }
         managerName: { type: string }
         managerPhone: { type: string }
+        donorCategory: { $ref: '#/components/schemas/DonorCategory', description: "Requis si type = DONOR (qui est le donateur) ; ignoré pour une association" }
     RegisterResponse:
       type: object
       properties:
@@ -1212,6 +1214,7 @@ components:
               thresholdKg: { type: integer, example: 100 }
               earnedAt: { type: string, format: date-time }
         verificationStatus: { $ref: '#/components/schemas/VerificationStatus' }
+        donorCategory: { $ref: '#/components/schemas/DonorCategory', description: "Uniquement pour un donateur ; absent pour un compte créé avant N3W-74" }
     UpdateProfileRequest:
       type: object
       properties:
@@ -1223,6 +1226,7 @@ components:
         photoKey: { type: string, maxLength: 255 }
         removePhoto: { type: boolean }
         geolocationConsent: { type: boolean }
+        donorCategory: { $ref: '#/components/schemas/DonorCategory', description: "Donateur uniquement ; 400 pour un autre type de compte" }
     DossierForm:
       type: object
       required: [legalName, registrationNumber, registrationDate, managerName, managerPhone, distributionAddress]

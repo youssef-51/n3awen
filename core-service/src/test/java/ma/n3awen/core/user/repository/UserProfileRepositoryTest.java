@@ -6,6 +6,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.time.Instant;
 import java.util.UUID;
+import ma.n3awen.core.user.model.DonorCategory;
 import ma.n3awen.core.user.model.VerificationStatus;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.AfterAll;
@@ -112,6 +113,23 @@ class UserProfileRepositoryTest {
     @Test
     void an_association_profile_carries_its_verification_status() {
         assertThat(repository.find(ASSOCIATION).orElseThrow().verificationStatus()).isEqualTo(VerificationStatus.MORE_INFO);
+    }
+
+    @Test
+    void a_donor_category_can_be_set_and_is_read_back_but_only_for_a_donor() {
+        UUID id = UUID.randomUUID();
+        try (Connection c = dataSource.getConnection()) {
+            user(c, id, "DONOR", "Boulanger");
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+        assertThat(repository.find(id).orElseThrow().donorCategory()).isNull();
+
+        assertThat(repository.updateDonorCategory(id, "BOULANGERIE", T1)).isTrue();
+        assertThat(repository.find(id).orElseThrow().donorCategory()).isEqualTo(DonorCategory.BOULANGERIE);
+
+        assertThat(repository.updateDonorCategory(ASSOCIATION, "HOTEL", T1)).isFalse();
+        assertThat(repository.find(ASSOCIATION).orElseThrow().donorCategory()).isNull();
     }
 
     @Test

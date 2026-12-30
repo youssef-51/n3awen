@@ -2,6 +2,7 @@ package ma.n3awen.core.user.dto;
 
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import ma.n3awen.core.user.model.DonorCategory;
 
 /**
  * US-04 : modification du profil. Un champ absent (null) reste inchangé ; phone, quartier et address vides
@@ -16,5 +17,6 @@ public record UpdateProfileRequest(
         @Pattern(regexp = "fr|ar|en") String locale,
         @Size(max = 255) String photoKey,
         Boolean removePhoto,
-        Boolean geolocationConsent) {
+        Boolean geolocationConsent,
+        DonorCategory donorCategory) {
 }

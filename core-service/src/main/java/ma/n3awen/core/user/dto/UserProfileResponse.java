@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import ma.n3awen.core.user.model.AccountStatus;
+import ma.n3awen.core.user.model.DonorCategory;
 import ma.n3awen.core.user.model.UserType;
 import ma.n3awen.core.user.model.VerificationStatus;
 
@@ -30,5 +31,6 @@ public record UserProfileResponse(
         Instant geolocationConsentAt,
         List<String> badges,
         List<EarnedBadge> earnedBadges,
-        VerificationStatus verificationStatus) {
+        VerificationStatus verificationStatus,
+        DonorCategory donorCategory) {
 }

@@ -668,5 +668,15 @@
     "associationText": "Réservez un don en quelques secondes, puis passez le récupérer.",
     "adminTitle": "Espace modération",
     "adminText": "Validez les associations et traitez les signalements pour garder la confiance."
+  },
+  "donorCategory": {
+    "label": "Vous êtes",
+    "choose": "Choisir…",
+    "RESTAURANT": "Restaurant",
+    "BOULANGERIE": "Boulangerie",
+    "TRAITEUR": "Traiteur",
+    "SUPERMARCHE": "Supermarché",
+    "HOTEL": "Hôtel",
+    "AUTRE": "Autre"
   }
 }

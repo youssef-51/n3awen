@@ -5,9 +5,10 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import ma.n3awen.core.user.model.DonorCategory;
 import ma.n3awen.core.user.model.UserType;
 
-/** US-01 : inscription donateur ou association. Les champs association sont requis si type = ASSOCIATION. */
+/** US-01 : inscription donateur ou association. Les champs association sont requis si type = ASSOCIATION ; donorCategory est requis si type = DONOR. */
 public record RegisterRequest(
         @NotNull UserType type,
         @NotBlank @Size(max = 150) String name,
@@ -22,5 +23,6 @@ public record RegisterRequest(
         @Size(max = 200) String legalName,
         @Size(max = 100) String registrationNumber,
         @Size(max = 150) String managerName,
-        @Size(max = 30) String managerPhone) {
+        @Size(max = 30) String managerPhone,
+        DonorCategory donorCategory) {
 }
