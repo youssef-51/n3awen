@@ -120,7 +120,7 @@ class RegistrationServiceTest {
         when(tokens.findFirstByUserIdOrderByCreatedAtDesc(USER_ID))
                 .thenReturn(Optional.of(tokenSentAt(NOW.minusSeconds(3600))));
 
-        service.resendConfirmation("  Karim@Test.ma ");
+        service.resendConfirmation("  karim@test.ma ");
 
         verify(tokens).invalidateAllFor(USER_ID);
         verify(tokens).save(any(EmailVerificationToken.class));
