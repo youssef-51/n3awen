@@ -8,6 +8,7 @@ import { updateProfile } from '../shared/api/profile';
 import { setLanguage } from '../shared/i18n/i18n';
 import { useSession } from '../shared/auth/session';
 import logoMark from '../assets/brand/logo-mark.png';
+import { InstallPrompt } from './InstallPrompt';
 import { RoleBanner } from './RoleBanner';
 
 interface NavItem {
@@ -70,13 +71,15 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2.5">
           <Link
             to="/"
+            aria-label={t('app.title')}
             className={clsx(
               'font-display flex items-center gap-2 text-2xl font-bold tracking-tight text-brand',
               FOCUS,
             )}
           >
             <img src={logoMark} alt="" className="h-9 w-auto" />
-            N3awen
+            {/* Sur 360 px, le logo seul : le nom ne tient pas à côté de la cloche, de la langue et de la déconnexion */}
+            <span className="hidden min-[420px]:inline">N3awen</span>
           </Link>
           <div className="ms-auto flex items-center gap-1 sm:gap-3">
             {role && <NotificationBell />}
@@ -119,6 +122,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </nav>
         )}
       </header>
+      <InstallPrompt />
       {role && <RoleBanner />}
       {children}
     </div>

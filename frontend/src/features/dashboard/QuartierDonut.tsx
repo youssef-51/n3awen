@@ -112,26 +112,29 @@ export function QuartierDonut({
         </div>
       )}
 
+      {/* sr-only sur un div, pas sur la table : une table sort de ses 1 px et fait déborder la page sur mobile */}
       {(rows ?? []).length > 0 && (
-        <table className="sr-only">
-          <caption>{t('dashboard.quartierDetail')}</caption>
-          <thead>
-            <tr>
-              <th scope="col">{t('dashboard.quartierColumn')}</th>
-              <th scope="col">{t('dashboard.quartierDonations')}</th>
-              <th scope="col">{t('dashboard.unitKg')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {(rows ?? []).map((r) => (
-              <tr key={r.quartier ?? 'none'}>
-                <th scope="row">{rowLabel(r.quartier)}</th>
-                <td>{n(r.donations ?? 0, 0)}</td>
-                <td>{n(r.kg ?? 0)}</td>
+        <div className="sr-only">
+          <table>
+            <caption>{t('dashboard.quartierDetail')}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{t('dashboard.quartierColumn')}</th>
+                <th scope="col">{t('dashboard.quartierDonations')}</th>
+                <th scope="col">{t('dashboard.unitKg')}</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {(rows ?? []).map((r) => (
+                <tr key={r.quartier ?? 'none'}>
+                  <th scope="row">{rowLabel(r.quartier)}</th>
+                  <td>{n(r.donations ?? 0, 0)}</td>
+                  <td>{n(r.kg ?? 0)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </figure>
   );

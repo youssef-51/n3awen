@@ -679,5 +679,11 @@
     "SUPERMARCHE": "Supermarché",
     "HOTEL": "Hôtel",
     "AUTRE": "Autre"
+  },
+  "install": {
+    "title": "Installer l'application",
+    "text": "Installez N3awen sur votre écran d'accueil pour l'ouvrir comme une application.",
+    "action": "Installer",
+    "later": "Plus tard"
   }
 }
