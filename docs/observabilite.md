@@ -48,7 +48,8 @@ Caddy ne route que `/api`, `/ws` et la clé publique JWT ; les ports des service
 ## Suivre une requête avec le traceId
 
 Chaque requête HTTP reçoit un `traceId` (32 caractères hexadécimaux) créé par Micrometer Tracing, ou repris de l'en-tête
-`traceparent` s'il existe (la gateway le créera, N3W-53). Il figure dans chaque ligne de log.
+`traceparent` s'il existe. C'est l'api-gateway qui le crée (N3W-53), le transmet aux services et le renvoie dans
+l'en-tête de réponse `X-Trace-Id` : c'est l'identifiant à chercher dans les logs. Il figure dans chaque ligne de log.
 
 - **Logs lisibles (développement)** : `INFO [core-service,4bf92f3577b34da6a3ce929d0e0e4736,00f067aa0ba902b7] ...`
 - **Logs JSON (production, `LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs`)** : champ `trace.id` sur chaque ligne.

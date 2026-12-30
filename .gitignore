@@ -33,3 +33,7 @@ keys/*
 .DS_Store
 Thumbs.db
 *.tsbuildinfo
+
+# Sauvegardes de base de données locales
+/sauvegarde*.sql
+*.dump

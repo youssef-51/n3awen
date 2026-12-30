@@ -59,6 +59,7 @@ cd frontend && npm install && npm run dev
 | Service | URL locale |
 | --- | --- |
 | Frontend | http://localhost:5173 |
+| api-gateway | http://localhost:8080 en local (`make run-gateway`), 8083 avec `make up-all` |
 | core-service | http://localhost:8081 (Swagger : `/swagger-ui.html`) |
 | notification-service | http://localhost:8082 |
 | kafka-ui | http://localhost:8090 |

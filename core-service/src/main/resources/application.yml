@@ -65,7 +65,7 @@ n3awen:
     qr-secret: ${QR_SECRET:dev-only-qr-secret-change-me-in-production}
   # Limites anti-abus par IP (N3W-54). trust-forwarded-header : true seulement derrière Caddy (voir docker-compose).
   rate-limit:
-    enabled: true
+    enabled: ${RATE_LIMIT_ENABLED:true}      # false derrière l'api-gateway : c'est elle qui limite par IP
     api-per-minute: 60
     login-per-minute: 5
     trust-forwarded-header: ${TRUST_FORWARDED_HEADER:false}

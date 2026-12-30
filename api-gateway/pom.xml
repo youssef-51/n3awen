@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  OPTIONNEL. Par défaut, Caddy fait le routage (voir docs/adr/0003).
+  Point d'entrée unique (N3W-53, docs/adr/0006) : JWT, limite de débit par IP, routes, en-têtes X-User-*.
   Projet autonome : se construit avec "mvn verify" depuis ce dossier.
 -->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
@@ -46,7 +46,26 @@
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+        <!-- Vérification des JWT (RS256) avec la clé publique de core-service (JWKS) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
+        </dependency>
+        <!-- Compteurs de la limite de débit par IP -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis-reactive</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-registry-prometheus</artifactId>
+            <scope>runtime</scope>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
