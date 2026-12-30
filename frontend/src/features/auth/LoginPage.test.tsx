@@ -32,6 +32,39 @@ describe('LoginPage', () => {
     expect(useSession.getState().role).toBe('DONOR');
   });
 
+  it('propose de renvoyer le lien quand le compte n’est pas encore confirmé', async () => {
+    let sentTo: string | null = null;
+    server.use(
+      http.post('/api/auth/resend-confirmation', async ({ request }) => {
+        sentTo = ((await request.json()) as { email: string }).email;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    renderLogin();
+    await userEvent.type(screen.getByLabelText('Adresse email'), 'nonconfirme@n3awen.ma');
+    await userEvent.type(screen.getByLabelText('Mot de passe'), 'secret123');
+    await userEvent.click(screen.getByRole('button', { name: 'Se connecter' }));
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Renvoyer le lien de confirmation' }),
+    );
+
+    expect(await screen.findByRole('status')).toHaveTextContent('un nouveau lien');
+    expect(sentTo).toBe('nonconfirme@n3awen.ma');
+  });
+
+  it("ne propose pas de renvoi quand c'est le mot de passe qui est faux", async () => {
+    renderLogin();
+    await userEvent.type(screen.getByLabelText('Adresse email'), 'donateur@n3awen.ma');
+    await userEvent.type(screen.getByLabelText('Mot de passe'), 'mauvais');
+    await userEvent.click(screen.getByRole('button', { name: 'Se connecter' }));
+
+    await screen.findByRole('alert');
+    expect(
+      screen.queryByRole('button', { name: 'Renvoyer le lien de confirmation' }),
+    ).not.toBeInTheDocument();
+  });
+
   it("retrouve la langue du profil à la connexion : un profil en arabe passe l'interface en arabe", async () => {
     server.use(
       http.get('/api/users/me', () =>

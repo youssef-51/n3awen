@@ -23,7 +23,14 @@
     "panelPoint2": "Des associations vérifiées le récupèrent près de chez vous.",
     "panelPoint3": "Suivez votre impact : repas, kilos, CO2.",
     "noAccount": "Pas encore de compte ?",
-    "haveAccount": "Déjà un compte ?"
+    "haveAccount": "Déjà un compte ?",
+    "confirmEmailLoading": "Confirmation de votre adresse en cours…",
+    "confirmEmailDoneTitle": "Adresse email confirmée",
+    "confirmEmailDoneBody": "Merci ! Votre adresse est confirmée, vous pouvez vous connecter.",
+    "confirmEmailFailedTitle": "Lien invalide ou expiré",
+    "confirmEmailFailedBody": "Ce lien de confirmation n'est plus valable : il a peut-être déjà été utilisé, ou il a plus de 24 heures. Connectez-vous : si votre adresse n'est pas encore confirmée, vous pourrez recevoir un nouveau lien.",
+    "resendConfirmation": "Renvoyer le lien de confirmation",
+    "resendSent": "Si cette adresse attend une confirmation, un nouveau lien vient d'être envoyé (un par minute au maximum). Les liens précédents ne fonctionnent plus."
   },
   "donation": {
     "postTitle": "Poster un don",

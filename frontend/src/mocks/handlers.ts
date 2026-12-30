@@ -387,10 +387,23 @@ export const handlers = [
     );
   }),
 
+  http.get('/api/auth/confirm-email', ({ request }) => {
+    const token = new URL(request.url).searchParams.get('token');
+    if (token === 'expire') {
+      return error(401, 'INVALID_TOKEN', 'Lien expiré ou déjà utilisé', '/api/auth/confirm-email');
+    }
+    return new HttpResponse(null, { status: 204 });
+  }),
+
+  http.post('/api/auth/resend-confirmation', () => new HttpResponse(null, { status: 204 })),
+
   http.post('/api/auth/login', async ({ request }) => {
     const { email, password } = (await request.json()) as { email: string; password: string };
     if (password !== 'secret123') {
       return error(401, 'INVALID_CREDENTIALS', 'INVALID_CREDENTIALS', '/api/auth/login');
+    }
+    if (email.startsWith('nonconfirme')) {
+      return error(403, 'EMAIL_NOT_CONFIRMED', 'EMAIL_NOT_CONFIRMED', '/api/auth/login');
     }
     const role = email.startsWith('asso')
       ? 'ASSOCIATION'

@@ -63,6 +63,12 @@ services:
     volumes:
       - minio-data:/data
 
+  # Boîte mail de développement : reçoit tous les emails envoyés par core-service (lien de confirmation d'adresse)
+  # sans rien envoyer à l'extérieur. Lire les messages sur http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.21
+    ports: ["8025:8025", "1025:1025"]
+
   # ---------- Services applicatifs (profil "apps") ----------
   core-service:
     profiles: ["apps"]
@@ -83,6 +89,8 @@ services:
       JWT_PUBLIC_KEY: file:/keys/public.pem
       JWT_PRIVATE_KEY: file:/keys/private.pem
       RATE_LIMIT_ENABLED: "false"       # l'api-gateway limite le débit par IP (sinon toutes les requêtes auraient l'IP de la gateway)
+      SPRING_MAIL_HOST: mailpit
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8088}   # base des liens dans les emails
     volumes:
       - ../keys:/keys:ro
     ports: ["8081:8081"]

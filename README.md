@@ -64,6 +64,7 @@ cd frontend && npm install && npm run dev
 | notification-service | http://localhost:8082 |
 | kafka-ui | http://localhost:8090 |
 | Console MinIO | http://localhost:9001 |
+| Mailpit (boîte mail de développement : e-mail de confirmation d'inscription) | http://localhost:8025 |
 | Grafana (`make monitoring`) | http://localhost:3000 |
 | Prometheus (`make monitoring`) | http://localhost:9090 |
 
