@@ -81,6 +81,11 @@ public class AssociationVerificationService {
         if (blank(cmd.managerName())) problems.add("managerName");
         if (blank(cmd.managerPhone())) problems.add("managerPhone");
         if (blank(cmd.distributionAddress())) problems.add("distributionAddress");
+        tooLong(problems, "legalName", cmd.legalName(), 200);
+        tooLong(problems, "registrationNumber", cmd.registrationNumber(), 100);
+        tooLong(problems, "managerName", cmd.managerName(), 150);
+        tooLong(problems, "managerPhone", cmd.managerPhone(), 30);
+        tooLong(problems, "distributionAddress", cmd.distributionAddress(), 255);
         boolean hasDocument = cmd.document() != null && cmd.document().length > 0;
         if (documentRequired && !hasDocument) problems.add("document");
         if (hasDocument && cmd.document().length > MAX_DOCUMENT_BYTES) problems.add("document (5 Mo maximum)");
@@ -98,6 +103,10 @@ public class AssociationVerificationService {
     private static VerificationStatusResponse toResponse(AssociationProfile p) {
         return new VerificationStatusResponse(p.getVerificationStatus(), p.getDocumentKey() != null,
                 p.getRejectionReason(), p.getLegalName(), p.getRegistrationNumber());
+    }
+
+    private static void tooLong(List<String> problems, String field, String value, int max) {
+        if (value != null && value.strip().length() > max) problems.add(field + " (" + max + " caractères maximum)");
     }
 
     private static boolean blank(String s) {

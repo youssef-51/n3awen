@@ -63,6 +63,16 @@ n3awen:
     # Clé HMAC des QR codes de collecte (N3W-25), 32 caractères au moins. Changer la valeur en production :
     # un QR émis avec une autre clé est refusé.
     qr-secret: ${QR_SECRET:dev-only-qr-secret-change-me-in-production}
+  # Limites anti-abus par IP (N3W-54). trust-forwarded-header : true seulement derrière Caddy (voir docker-compose).
+  rate-limit:
+    enabled: true
+    api-per-minute: 60
+    login-per-minute: 5
+    trust-forwarded-header: ${TRUST_FORWARDED_HEADER:false}
+  # Origines autorisées à appeler l'API depuis un navigateur (CORS). Par défaut : l'URL publique du site + les
+  # adresses de développement. En production, mettre CORS_ALLOWED_ORIGINS=https://votre-domaine.
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:${n3awen.public-base-url},http://localhost:5173,http://localhost:8088}
   matching:
     default-radius-km: 5
     widened-radius-km: 10

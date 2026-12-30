@@ -95,7 +95,8 @@
     "INVALID_STATUS_TRANSITION": "لا يمكن تغيير حالة هذا الحساب بهذه الطريقة.",
     "USER_NOT_FOUND": "الحساب غير موجود.",
     "REPORT_ALREADY_FILED": "سبق لكم أن أبلغتم عن هذا التبرع.",
-    "REPORT_NOT_FOUND": "البلاغ غير موجود."
+    "REPORT_NOT_FOUND": "البلاغ غير موجود.",
+    "RATE_LIMITED": "طلبات كثيرة جدًا. انتظروا دقيقة ثم أعيدوا المحاولة."
   },
   "verification": {
     "title": "التحقق من جمعيتكم",

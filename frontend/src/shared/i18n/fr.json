@@ -95,7 +95,8 @@
     "INVALID_STATUS_TRANSITION": "Ce changement de statut n'est pas possible pour ce compte.",
     "USER_NOT_FOUND": "Compte introuvable.",
     "REPORT_ALREADY_FILED": "Vous avez déjà signalé ce don.",
-    "REPORT_NOT_FOUND": "Signalement introuvable."
+    "REPORT_NOT_FOUND": "Signalement introuvable.",
+    "RATE_LIMITED": "Trop de requêtes. Patientez une minute puis réessayez."
   },
   "verification": {
     "title": "Vérification de votre association",

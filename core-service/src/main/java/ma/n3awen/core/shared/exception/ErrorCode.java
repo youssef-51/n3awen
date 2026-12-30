@@ -45,6 +45,7 @@ public enum ErrorCode {
     PICKUP_CODE_LOCKED(HttpStatus.TOO_MANY_REQUESTS),
 
     // Général
+    RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS),
     FORBIDDEN(HttpStatus.FORBIDDEN),
     VALIDATION_ERROR(HttpStatus.BAD_REQUEST);
 
