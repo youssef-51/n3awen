@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import '../../shared/i18n/i18n';
+import { setLanguage } from '../../shared/i18n/i18n';
 import LoginPage from './LoginPage';
 import { useSession } from '../../shared/auth/session';
 import { http, HttpResponse } from 'msw';
@@ -29,6 +30,36 @@ describe('LoginPage', () => {
 
     await waitFor(() => expect(screen.getByText('page don')).toBeInTheDocument());
     expect(useSession.getState().role).toBe('DONOR');
+  });
+
+  it("retrouve la langue du profil à la connexion : un profil en arabe passe l'interface en arabe", async () => {
+    server.use(
+      http.get('/api/users/me', () =>
+        HttpResponse.json({ id: 'u1', type: 'DONOR', status: 'ACTIVE', locale: 'ar' }),
+      ),
+    );
+    try {
+      renderLogin();
+      await userEvent.type(screen.getByLabelText('Adresse email'), 'donateur@n3awen.ma');
+      await userEvent.type(screen.getByLabelText('Mot de passe'), 'secret123');
+      await userEvent.click(screen.getByRole('button', { name: 'Se connecter' }));
+
+      await waitFor(() => expect(document.documentElement.dir).toBe('rtl'));
+      expect(document.documentElement.lang).toBe('ar');
+    } finally {
+      setLanguage('fr');
+    }
+  });
+
+  it('se connecte même si le profil ne répond pas (la langue reste inchangée)', async () => {
+    server.use(http.get('/api/users/me', () => HttpResponse.json({}, { status: 500 })));
+    renderLogin();
+    await userEvent.type(screen.getByLabelText('Adresse email'), 'donateur@n3awen.ma');
+    await userEvent.type(screen.getByLabelText('Mot de passe'), 'secret123');
+    await userEvent.click(screen.getByRole('button', { name: 'Se connecter' }));
+
+    await waitFor(() => expect(screen.getByText('page don')).toBeInTheDocument());
+    expect(document.documentElement.dir).toBe('ltr');
   });
 
   it.each([

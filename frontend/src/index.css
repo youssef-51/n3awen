@@ -9,6 +9,19 @@
   src: url('./assets/fonts/bricolage-grotesque-latin-wght-normal.woff2') format('woff2-variations');
 }
 
+/* Arabe : Noto Sans Arabic (licence OFL, voir src/assets/fonts), sous-ensemble arabe embarqué : l'appli ne dépend
+   pas d'une police arabe installée sur le téléphone. */
+@font-face {
+  font-family: 'Noto Sans Arabic';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('./assets/fonts/noto-sans-arabic-arabic-wght-normal.woff2') format('woff2-variations');
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E,
+    U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
+}
+
 @theme {
   --color-brand: #0e7c5b;
   --color-brand-dark: #0a5c43;
@@ -31,6 +44,35 @@ html[dir='rtl'] h3 {
 
 html[dir='rtl'] body {
   font-family: 'Noto Sans Arabic', system-ui, sans-serif;
+}
+
+/* Arabe : un peu plus d'interligne (les diacritiques et les lettres hautes se touchent sinon). */
+html[dir='rtl'] body {
+  line-height: 1.7;
+}
+
+/* Ce qui se lit toujours de gauche à droite, même dans une page arabe : email, téléphone, codes, minuteur. */
+html[dir='rtl'] input[type='email'],
+html[dir='rtl'] input[type='tel'],
+html[dir='rtl'] input[type='password'],
+html[dir='rtl'] input[inputmode='numeric'],
+html[dir='rtl'] input[inputmode='tel'] {
+  direction: ltr;
+  text-align: right;
+}
+
+/* Carte : Leaflet est écrite pour la gauche à droite (boutons +/-, attribution) ; le texte des bulles reste arabe. */
+html[dir='rtl'] .leaflet-container {
+  direction: ltr;
+}
+html[dir='rtl'] .leaflet-popup-content {
+  direction: rtl;
+  text-align: start;
+}
+
+/* Graphiques : axes de gauche à droite (les dates et les chiffres restent dans leur ordre). */
+html[dir='rtl'] .recharts-wrapper {
+  direction: ltr;
 }
 
 body {

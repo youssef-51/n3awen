@@ -4,6 +4,7 @@ import { Link, NavLink } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { LogoutButton } from '../features/auth/LogoutButton';
 import { NotificationBell } from '../features/notifications/NotificationBell';
+import { updateProfile } from '../shared/api/profile';
 import { setLanguage } from '../shared/i18n/i18n';
 import { useSession } from '../shared/auth/session';
 import logoMark from '../assets/brand/logo-mark.png';
@@ -80,7 +81,11 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="ms-auto flex items-center gap-1 sm:gap-3">
             {role && <NotificationBell />}
             <button
-              onClick={() => setLanguage(next)}
+              onClick={() => {
+                setLanguage(next);
+                // Connecté : la langue est mémorisée dans le profil (locale), pour la retrouver sur un autre appareil.
+                if (role) void updateProfile({ locale: next }).catch(() => undefined);
+              }}
               className={clsx(
                 'rounded-full px-3 py-1.5 text-sm text-gray-700 hover:bg-mist',
                 FOCUS,

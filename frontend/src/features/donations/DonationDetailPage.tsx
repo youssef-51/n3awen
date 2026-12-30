@@ -152,7 +152,7 @@ export default function DonationDetailPage() {
           {donation.donorPhone && (
             <p>
               {t('detail.phone')} :{' '}
-              <a href={`tel:${donation.donorPhone}`} className="text-brand underline">
+              <a href={`tel:${donation.donorPhone}`} dir="ltr" className="text-brand underline">
                 {donation.donorPhone}
               </a>
             </p>
