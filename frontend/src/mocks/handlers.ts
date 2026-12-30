@@ -1183,13 +1183,18 @@ export const handlers = [
   }),
 
   http.post('/api/donations', async ({ request }) => {
-    const body = (await request.json()) as { title: string; quantity: number; expireAt: string };
+    const body = (await request.json()) as {
+      title: string;
+      type?: string;
+      quantity: number;
+      expireAt: string;
+    };
     lastCreateDonationBody = body;
     return HttpResponse.json(
       {
         id: crypto.randomUUID(),
         title: body.title,
-        type: 'AUTRE',
+        type: body.type ?? 'AUTRE',
         quantity: body.quantity,
         weightKg: body.quantity * 0.5,
         expireAt: body.expireAt,

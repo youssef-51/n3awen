@@ -46,7 +46,8 @@
     "tipsTitle": "Pour que votre don parte vite",
     "tip1": "Une photo nette de la nourriture, sans personnes.",
     "tip2": "Une heure limite réaliste : les associations ont 15 minutes pour venir après avoir réservé.",
-    "tip3": "Indiquez la conservation et les allergènes dans les options."
+    "tip3": "Indiquez la conservation et les allergènes dans les options.",
+    "type": "Type de don"
   },
   "errors": {
     "required": "Ce champ est obligatoire.",
