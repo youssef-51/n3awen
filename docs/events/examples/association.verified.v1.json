@@ -1,0 +1,12 @@
+{
+  "eventId": "3e9a5d70-61c4-4b8e-9f1a-5c2d7e8b0a34",
+  "type": "association.verified",
+  "version": 1,
+  "occurredAt": "2026-12-13T09:00:00Z",
+  "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+  "data": {
+    "associationId": "00000000-0000-0000-0000-000000000201",
+    "decision": "APPROVED",
+    "reason": "Dossier complet"
+  }
+}

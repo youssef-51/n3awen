@@ -595,7 +595,7 @@ paths:
           application/json:
             schema: { $ref: '#/components/schemas/DisputeAnswerRequest' }
       responses:
-        '204': { description: Réponse enregistrée, l'association est prévenue }
+        '204': { description: "Réponse enregistrée, l'association est prévenue" }
         '400': { $ref: '#/components/responses/ValidationError' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -947,7 +947,7 @@ paths:
               required: [decision]
               properties:
                 decision: { type: string, enum: [ACCEPTED, REJECTED] }
-                reason: { type: string, maxLength: 1000, description: Facultatif, inscrit au journal }
+                reason: { type: string, maxLength: 1000, description: "Facultatif, inscrit au journal" }
       responses:
         '204': { description: Signalement traité }
         '400': { $ref: '#/components/responses/ValidationError' }
@@ -1382,7 +1382,7 @@ components:
         expiresAt: { type: string, format: date-time }
         collectedAt: { type: string, format: date-time, nullable: true, description: Renseignée pour une collecte confirmée }
         disputeStatus: { type: string, enum: [PENDING, ACCEPTED, REJECTED], nullable: true, description: Réclamation « j'étais sur place » (N3W-51) }
-        canDispute: { type: boolean, description: Le serveur autorise le bouton « j'étais sur place » (libérée, pas déjà contestée, sous 24 h) }
+        canDispute: { type: boolean, description: "Le serveur autorise le bouton « j'étais sur place » (libérée, pas déjà contestée, sous 24 h)" }
     MyReservationPage:
       type: object
       properties:
@@ -1424,8 +1424,8 @@ components:
       properties:
         reservationId: { type: string, format: uuid }
         weightKg: { type: number }
-        pointsDonor: { type: integer, description: Points crédités au donateur (poids × 10, arrondi à l'entier) }
-        pointsAssociation: { type: integer, description: Points crédités à l'association (poids × 5, arrondi à l'entier) }
+        pointsDonor: { type: integer, description: "Points crédités au donateur (poids × 10, arrondi à l'entier)" }
+        pointsAssociation: { type: integer, description: "Points crédités à l'association (poids × 5, arrondi à l'entier)" }
     DisputeRequest:
       type: object
       properties:
@@ -1528,6 +1528,7 @@ components:
           type: array
           items: { $ref: '#/components/schemas/LeaderboardEntry' }
         me:
+          type: object
           nullable: true
           description: Position de l'appelant, même hors du top 10 ; null s'il n'est pas classé ce mois-ci
           allOf:
@@ -1625,7 +1626,7 @@ components:
         id: { type: string, format: uuid }
         name: { type: string }
         blockedUntil: { type: string, format: date-time }
-        recentBlocks: { type: integer, description: Blocages sur les 90 derniers jours, celui-ci compris, example: 1 }
+        recentBlocks: { type: integer, description: Blocages sur les 90 derniers jours (celui-ci compris), example: 1 }
     DocumentUrlResponse:
       type: object
       properties:

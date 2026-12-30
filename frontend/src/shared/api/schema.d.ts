@@ -1139,7 +1139,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Réponse enregistrée */
+                /** @description Réponse enregistrée, l'association est prévenue */
                 204: {
                     headers: {
                         [name: string]: unknown;
@@ -1986,7 +1986,7 @@ export interface paths {
                     "application/json": {
                         /** @enum {string} */
                         decision: "ACCEPTED" | "REJECTED";
-                        /** @description Facultatif */
+                        /** @description Facultatif, inscrit au journal */
                         reason?: string;
                     };
                 };
@@ -2542,7 +2542,7 @@ export interface components {
              * @enum {string|null}
              */
             disputeStatus?: "PENDING" | "ACCEPTED" | "REJECTED" | null;
-            /** @description Le serveur autorise le bouton « j'étais sur place » (libérée */
+            /** @description Le serveur autorise le bouton « j'étais sur place » (libérée, pas déjà contestée, sous 24 h) */
             canDispute?: boolean;
         };
         MyReservationPage: {
@@ -2584,9 +2584,9 @@ export interface components {
             /** Format: uuid */
             reservationId?: string;
             weightKg?: number;
-            /** @description Points crédités au donateur (poids × 10 */
+            /** @description Points crédités au donateur (poids × 10, arrondi à l'entier) */
             pointsDonor?: number;
-            /** @description Points crédités à l'association (poids × 5 */
+            /** @description Points crédités à l'association (poids × 5, arrondi à l'entier) */
             pointsAssociation?: number;
         };
         DisputeRequest: {
@@ -2787,7 +2787,7 @@ export interface components {
             /** Format: date-time */
             blockedUntil?: string;
             /**
-             * @description Blocages sur les 90 derniers jours
+             * @description Blocages sur les 90 derniers jours (celui-ci compris)
              * @example 1
              */
             recentBlocks?: number;
