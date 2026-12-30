@@ -19,6 +19,13 @@
 		reverse_proxy core-service:8081
 	}
 
+	# PWA : le service worker et le manifeste ne sont jamais gardés en cache (sinon une mise à jour n'arrive pas
+	# aux téléphones) ; les fichiers de /assets ont un nom qui change à chaque version, donc cache d'un an.
+	@no_cache path /sw.js /registerSW.js /manifest.webmanifest /index.html /
+	header @no_cache Cache-Control "no-cache"
+	@hashed path /assets/*
+	header @hashed Cache-Control "public, max-age=31536000, immutable"
+
 	# Frontend (PWA) : fichiers statiques, et index.html pour les routes React
 	handle {
 		root * /srv
