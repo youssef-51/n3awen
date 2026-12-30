@@ -26,17 +26,22 @@ export async function goTo(page: Page, label: string) {
 
 /** Connexion par l'écran de login. Pour une association, attend la carte des dons et la connexion temps réel. */
 export async function login(page: Page, email: string) {
-  const socket = page.waitForEvent('websocket', {
-    predicate: (ws) => ws.url().includes('/ws'),
-    timeout: 20_000,
-  });
+  // L'administrateur n'a pas de notifications en direct : pas de WebSocket à attendre (la promesse resterait
+  // en attente puis échouerait à la fermeture du navigateur).
+  const expectsSocket = email !== ACCOUNTS.admin;
+  const socket = expectsSocket
+    ? page.waitForEvent('websocket', {
+        predicate: (ws) => ws.url().includes('/ws'),
+        timeout: 20_000,
+      })
+    : null;
   await page.goto('/login');
   await page.getByLabel('Adresse email').fill(email);
   await page.getByLabel('Mot de passe').fill(PASSWORD);
   await page.getByRole('button', { name: 'Se connecter' }).click();
   await expect(menu(page)).toBeVisible();
   // Les notifications arrivent par WebSocket : on ne publie rien avant que la connexion soit ouverte.
-  if (email !== ACCOUNTS.admin) {
+  if (socket) {
     await socket;
     // Laisse la poignée de main STOMP se terminer (abonnement aux sujets)
     await page.waitForTimeout(1500);
