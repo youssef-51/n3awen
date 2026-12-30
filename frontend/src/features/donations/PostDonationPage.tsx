@@ -13,6 +13,8 @@ import type { Storage } from './allergens';
 import { DonationOptionsFields } from './DonationOptionsFields';
 
 /** « Poster un don » : 3 champs obligatoires + certification d'hygiène (US-07, CDC 14.4). */
+const DONATION_TYPES = ['PLAT', 'PAIN', 'FRUIT', 'PACK', 'AUTRE'] as const;
+
 const schema = z.object({
   title: z.string().min(1, 'errors.required').max(150),
   quantity: z.coerce.number().int().min(1, 'errors.quantity'),
@@ -20,6 +22,7 @@ const schema = z.object({
     .string()
     .min(1, 'errors.required')
     .refine((v) => new Date(v).getTime() > Date.now(), 'errors.future'),
+  type: z.enum(DONATION_TYPES),
   hygieneCertified: z.literal(true, { message: 'errors.hygiene' }),
 });
 type FormInput = z.input<typeof schema>;
@@ -71,7 +74,10 @@ export default function PostDonationPage() {
     handleSubmit,
     reset,
     formState: { errors, isSubmitting },
-  } = useForm<FormInput, unknown, FormValues>({ resolver: zodResolver(schema) });
+  } = useForm<FormInput, unknown, FormValues>({
+    resolver: zodResolver(schema),
+    defaultValues: { type: 'PLAT' },
+  });
 
   async function onSubmit(values: FormValues) {
     setServerError(null);
@@ -82,6 +88,7 @@ export default function PostDonationPage() {
         title: values.title,
         quantity: values.quantity,
         expireAt: new Date(values.expireAt).toISOString(),
+        type: values.type,
         hygieneCertified: true,
         ...(photoKey && { photoKey }),
         ...(storage && { storage }),
@@ -119,6 +126,19 @@ export default function PostDonationPage() {
           error={errors.title && t(errors.title.message ?? '')}
           {...register('title')}
         />
+        <fieldset>
+          <legend className="block text-base font-semibold text-ink">{t('donation.type')}</legend>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {DONATION_TYPES.map((type) => (
+              <label key={type} className="cursor-pointer">
+                <input type="radio" value={type} className="peer sr-only" {...register('type')} />
+                <span className="inline-flex min-h-11 items-center rounded-full border-2 border-gray-300 bg-white px-4 text-base font-medium text-ink peer-checked:border-ink peer-checked:bg-ink peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-majorelle">
+                  {t(`map.types.${type}`)}
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
         <Field
           label={t('donation.quantity')}
           type="number"

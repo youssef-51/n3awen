@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import '../../shared/i18n/i18n';
 import { AxiosError, type AxiosResponse } from 'axios';
@@ -44,6 +44,36 @@ describe('PostDonationPage', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Don publié');
   });
 
+  describe('type de don (US-05)', () => {
+    it('propose les cinq types, Plat étant choisi par défaut', () => {
+      render(<PostDonationPage />);
+
+      const group = screen.getByRole('group', { name: 'Type de don' });
+      const radios = within(group).getAllByRole('radio');
+      expect(radios.map((r) => (r as HTMLInputElement).value)).toEqual([
+        'PLAT',
+        'PAIN',
+        'FRUIT',
+        'PACK',
+        'AUTRE',
+      ]);
+      expect(within(group).getByRole('radio', { name: 'Plat' })).toBeChecked();
+    });
+
+    it('envoie le type choisi à la création', async () => {
+      render(<PostDonationPage />);
+      await userEvent.type(screen.getByLabelText('Titre'), '20 baguettes');
+      await userEvent.type(screen.getByLabelText(/Quantité/), '20');
+      await userEvent.type(screen.getByLabelText('À récupérer avant'), future());
+      await userEvent.click(screen.getByRole('radio', { name: 'Pain' }));
+      await userEvent.click(screen.getByRole('checkbox'));
+      await userEvent.click(screen.getByRole('button', { name: 'Publier le don' }));
+
+      await screen.findByRole('status');
+      expect(lastCreateDonationBody).toMatchObject({ type: 'PAIN' });
+    });
+  });
+
   async function fillValidForm() {
     await userEvent.type(screen.getByLabelText('Titre'), 'Couscous');
     await userEvent.type(screen.getByLabelText(/Quantité/), '20');
@@ -58,7 +88,7 @@ describe('PostDonationPage', () => {
       expect(
         screen.getByRole('button', { name: /Ajouter la conservation et les allergènes/ }),
       ).toHaveAttribute('aria-expanded', 'false');
-      expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+      expect(screen.queryByRole('radio', { name: 'Au chaud' })).not.toBeInTheDocument();
       expect(screen.queryByText('Gluten')).not.toBeInTheDocument();
     });
 
