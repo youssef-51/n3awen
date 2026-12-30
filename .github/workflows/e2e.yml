@@ -1,16 +1,14 @@
 name: e2e
 
-# Les 5 scénarios de la démo (CDC section 17) sur 2 navigateurs, contre une vraie pile :
-#  - sur une pull request qui touche l'appli : la pile est construite et lancée dans le runner (profil demo) ;
-#  - après un déploiement : ce workflow est appelé (workflow_call) ou lancé à la main avec l'URL déployée.
+# Les 5 scénarios de la démo (CDC section 17) sur 2 navigateurs, contre une vraie pile.
+# Lourd (10 à 15 minutes) : il ne tourne donc plus à chaque push. Il se lance :
+#  - à la demande, sur une pull request : ajouter l'étiquette "e2e" à la PR (la pile est construite et lancée
+#    dans le runner, profil demo) ; retirer puis remettre l'étiquette pour relancer ;
+#  - à la main (onglet Actions > e2e > Run workflow), avec l'URL déployée ou vide pour lancer la pile ;
+#  - après un déploiement : ce workflow est appelé (workflow_call).
 on:
   pull_request:
-    paths:
-      - 'frontend/**'
-      - 'core-service/**'
-      - 'notification-service/**'
-      - 'infra/**'
-      - '.github/workflows/e2e.yml'
+    types: [labeled]
   workflow_dispatch:
     inputs:
       base_url:
@@ -32,6 +30,8 @@ concurrency:
 jobs:
   e2e:
     name: 5 scénarios de la démo
+    # sur une pull request, seule l'étiquette "e2e" déclenche le workflow
+    if: github.event_name != 'pull_request' || github.event.label.name == 'e2e'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
