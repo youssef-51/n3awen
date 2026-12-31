@@ -1,8 +1,12 @@
 name: _deploy-service
 
-# Workflow réutilisable : construit l'image d'UN service, la publie sur GHCR
-# puis redémarre UNIQUEMENT ce service sur le VPS.
-# Secrets : VPS_HOST, VPS_USER, VPS_SSH_KEY (Settings > Secrets and variables > Actions)
+# Workflow réutilisable : construit l'image d'UN service, la publie sur GHCR (étiquetée avec le SHA du commit
+# et latest), puis, si le déploiement est activé, met à jour UNIQUEMENT ce service sur le VPS.
+#
+# Le déploiement ne démarre que si la variable de dépôt DEPLOY_ENABLED vaut "true"
+# (Settings > Secrets and variables > Actions > Variables). Tant qu'elle n'existe pas, seules les images sont publiées.
+# Secrets : VPS_HOST, VPS_USER, VPS_SSH_KEY. Variable facultative : DEMO_URL (ex. https://n3awen.example.ma),
+# vérifiée après le déploiement. Guide pas à pas : docs/deploiement.md
 on:
   workflow_call:
     inputs:
@@ -27,34 +31,55 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: docker/setup-buildx-action@v3
+
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # GHCR veut un nom en minuscules ; le propriétaire du dépôt peut contenir des majuscules
+      - id: owner
+        run: echo "name=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+
       - uses: docker/build-push-action@v6
         with:
           context: ${{ inputs.context }}
           push: true
+          cache-from: type=gha,scope=${{ inputs.image }}
+          cache-to: type=gha,mode=max,scope=${{ inputs.image }}
           tags: |
-            ghcr.io/${{ github.repository_owner }}/${{ inputs.image }}:${{ github.sha }}
-            ghcr.io/${{ github.repository_owner }}/${{ inputs.image }}:latest
+            ghcr.io/${{ steps.owner.outputs.name }}/${{ inputs.image }}:${{ github.sha }}
+            ghcr.io/${{ steps.owner.outputs.name }}/${{ inputs.image }}:latest
 
   deploy:
     name: Déploiement ${{ inputs.compose-service }}
     runs-on: ubuntu-latest
     needs: image
+    if: vars.DEPLOY_ENABLED == 'true'
     environment: demo
+    # Deux livraisons du même service ne se doublent pas ; la plus ancienne n'est pas annulée en cours de route
+    concurrency:
+      group: deploy-${{ inputs.compose-service }}
+      cancel-in-progress: false
     steps:
+      # deploy.sh met le service à la version du commit, attend qu'il soit en bonne santé et, sinon, revient
+      # tout seul à la version précédente (le job est alors en échec). Voir infra/deploy.sh.
       - uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
+          script_stop: true
+          command_timeout: 20m
           script: |
             cd ~/n3awen
             git pull --ff-only
-            docker compose --env-file .env -f infra/docker-compose.prod.yml pull ${{ inputs.compose-service }}
-            docker compose --env-file .env -f infra/docker-compose.prod.yml up -d --no-deps ${{ inputs.compose-service }}
-            docker image prune -f
+            bash infra/deploy.sh deploy ${{ inputs.compose-service }} ${{ github.sha }}
+
+      - name: Vérifier le site
+        if: vars.DEMO_URL != ''
+        run: |
+          curl -fsS --retry 10 --retry-delay 6 --retry-all-errors -o /dev/null "${{ vars.DEMO_URL }}/"
+          curl -fsS --retry 10 --retry-delay 6 --retry-all-errors -o /dev/null "${{ vars.DEMO_URL }}/.well-known/jwks.json"

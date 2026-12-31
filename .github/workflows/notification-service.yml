@@ -34,12 +34,14 @@ jobs:
           cache-dependency-path: notification-service/pom.xml
       - run: mvn -B verify
 
-#  deliver:
-#    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-#   needs: build
- #   uses: ./.github/workflows/_deploy-service.yml
-  #  with:
-   #   image: n3awen-notification
-    #  context: notification-service
-     # compose-service: notification-service
-   # secrets: inherit
+  # Chaque merge sur main publie l'image sur GHCR (étiquette = SHA du commit) puis, si DEPLOY_ENABLED vaut "true",
+  # met le service à jour sur le VPS (voir _deploy-service.yml et docs/deploiement.md).
+  deliver:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    uses: ./.github/workflows/_deploy-service.yml
+    with:
+      image: n3awen-notification
+      context: notification-service
+      compose-service: notification-service
+    secrets: inherit

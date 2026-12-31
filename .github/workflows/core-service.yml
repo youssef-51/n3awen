@@ -35,12 +35,14 @@ jobs:
       # Unitaires + Testcontainers (Docker dispo sur ubuntu-latest) + ArchUnit + JaCoCo
       - run: mvn -B verify
 
-  #deliver:
-  #  if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-  #  needs: build
-  #  uses: ./.github/workflows/_deploy-service.yml
-  #  with:
-  #    image: n3awen-core
-  #    context: core-service
-  #    compose-service: core-service
-  #  secrets: inherit
+  # Chaque merge sur main publie l'image sur GHCR (étiquette = SHA du commit) puis, si DEPLOY_ENABLED vaut "true",
+  # met le service à jour sur le VPS (voir _deploy-service.yml et docs/deploiement.md).
+  deliver:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    uses: ./.github/workflows/_deploy-service.yml
+    with:
+      image: n3awen-core
+      context: core-service
+      compose-service: core-service
+    secrets: inherit
