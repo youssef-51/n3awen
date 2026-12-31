@@ -37,12 +37,14 @@ jobs:
       - run: npm test
       - run: npm run build
 
-  #deliver:
-  #  if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-  #  needs: build
-  #  uses: ./.github/workflows/_deploy-service.yml
-  #  with:
-  #    image: n3awen-frontend
-  #    context: frontend
-  #    compose-service: caddy     # l'image du frontend contient Caddy
-  #  secrets: inherit
+  # Chaque merge sur main publie l'image sur GHCR (étiquette = SHA du commit) puis, si DEPLOY_ENABLED vaut "true",
+  # met le service à jour sur le VPS (voir _deploy-service.yml et docs/deploiement.md).
+  deliver:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    uses: ./.github/workflows/_deploy-service.yml
+    with:
+      image: n3awen-frontend
+      context: frontend
+      compose-service: caddy     # l'image du frontend contient Caddy
+    secrets: inherit

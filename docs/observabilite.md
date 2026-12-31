@@ -66,3 +66,5 @@ docker compose -f infra/docker-compose.yml --profile apps logs core-service noti
 Choix : le contexte de trace n'est pas transporté dans un en-tête Kafka, parce que l'événement est publié par le
 relais de l'outbox (un autre thread, 0,5 s plus tard) qui a déjà perdu le contexte de la requête. Le champ de
 l'enveloppe, écrit au moment de la requête, est le seul moyen fiable.
+
+Sur le VPS de production, Prometheus et Grafana forment le profil `monitoring` du compose de production, ouverts seulement sur `127.0.0.1` (tunnel SSH) : voir [`deploiement.md`](deploiement.md).

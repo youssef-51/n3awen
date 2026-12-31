@@ -18,18 +18,26 @@ jobs:
       - run: docker compose --env-file .env -f infra/docker-compose.yml config -q
       - run: docker compose --env-file .env -f infra/docker-compose.prod.yml config -q
 
-#  apply:
- #   name: Application sur le VPS
-  #  needs: validate
-   # runs-on: ubuntu-latest
-   # environment: demo
-   # steps:
-    #  - uses: appleboy/ssh-action@v1.0.3
-     #   with:
-      #    host: ${{ secrets.VPS_HOST }}
-       #   username: ${{ secrets.VPS_USER }}
-        #  key: ${{ secrets.VPS_SSH_KEY }}
-         # script: |
-          #  cd ~/n3awen
-           # git pull --ff-only
-          #  docker compose --env-file .env -f infra/docker-compose.prod.yml up -d
+  # Applique sur le VPS un changement de configuration (compose, Caddyfile, Prometheus...), sans reconstruire d'image.
+  # Actif seulement si la variable de dépôt DEPLOY_ENABLED vaut "true" (voir docs/deploiement.md).
+  apply:
+    name: Application sur le VPS
+    needs: validate
+    if: vars.DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: demo
+    concurrency:
+      group: deploy-infra
+      cancel-in-progress: false
+    steps:
+      - uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          script_stop: true
+          command_timeout: 20m
+          script: |
+            cd ~/n3awen
+            git pull --ff-only
+            bash infra/deploy.sh apply
