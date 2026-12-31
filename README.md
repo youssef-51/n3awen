@@ -126,3 +126,5 @@ Revenir à une version précédente d'un service sur le VPS : mettre son SHA dan
 ## Maven Wrapper (optionnel)
 
 Le wrapper n'est pas inclus. Pour l'ajouter, une fois **dans chaque service** : `cd core-service && mvn wrapper:wrapper`, puis commitez `mvnw`, `mvnw.cmd` et `.mvn/` de ce dossier. On peut ensuite remplacer `mvn` par `./mvnw` dans le Makefile et les workflows.
+
+Ici juste une ligne pour le test des piplines CD
