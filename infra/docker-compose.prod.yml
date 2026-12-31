@@ -150,7 +150,9 @@ services:
     mem_limit: 128m
 
   minio:
-    image: minio/minio:latest
+    # MinIO a retiré ses images de Docker Hub (« pull access denied for minio/minio ») : on utilise la même image
+    # compatible que le compose de développement (docker-compose.yml), avec les mêmes variables et la même commande.
+    image: docker.io/pgsty/silo:RELEASE.2026-11-12T00-00-00Z
     restart: unless-stopped
     mem_limit: 256m
     command: server /data
