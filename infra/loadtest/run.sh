@@ -41,8 +41,9 @@ echo
 echo "== Tas Java en ce moment (limite -Xmx384m)"
 for entry in core-service:8081 api-gateway:8080 notification-service:8082; do
   svc="${entry%%:*}"; port="${entry##*:}"
-  used="$(dc exec -T "$svc" wget -qO- "http://localhost:$port/actuator/metrics/jvm.memory.used?tag=area:heap" 2>/dev/null \
-    | sed -n 's/.*"value":\([0-9.eE+]*\).*/\1/p' | head -n1 || true)"
+  # /actuator/prometheus est ouvert sur les trois services (la gateway refuse /actuator/metrics sans jeton)
+  used="$(dc exec -T "$svc" wget -qO- "http://localhost:$port/actuator/prometheus" 2>/dev/null \
+    | awk '/^jvm_memory_used_bytes\{/ && /area="heap"/ { s += $NF } END { if (NR > 0 && s > 0) printf "%.0f", s }' || true)"
   if [ -n "$used" ]; then awk -v s="$svc" -v b="$used" 'BEGIN { printf "  %-22s %6.0f Mo\n", s, b/1048576 }'; else echo "  $svc : mesure indisponible"; fi
 done
 echo
