@@ -32,6 +32,14 @@ describe('LoginPage', () => {
     expect(useSession.getState().role).toBe('DONOR');
   });
 
+  it('renvoie un utilisateur déjà connecté vers sa page au lieu d’afficher le formulaire', async () => {
+    useSession.getState().signIn({ accessToken: 't', role: 'DONOR', status: 'ACTIVE' } as never);
+    renderLogin();
+
+    expect(await screen.findByText('page don')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Adresse email')).not.toBeInTheDocument();
+  });
+
   it('propose de renvoyer le lien quand le compte n’est pas encore confirmé', async () => {
     let sentTo: string | null = null;
     server.use(
