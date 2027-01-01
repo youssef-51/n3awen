@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { login, resendConfirmation } from '../../shared/api/auth';
 import { getProfile } from '../../shared/api/profile';
@@ -24,6 +24,8 @@ export default function LoginPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const signIn = useSession((s) => s.signIn);
+  const role = useSession((s) => s.role);
+  const status = useSession((s) => s.status);
   const [serverError, setServerError] = useState<string | null>(null);
   // Compte non confirmé : on propose de renvoyer le lien (« idle » → « sending » → « sent »).
   const [unconfirmed, setUnconfirmed] = useState(false);
@@ -34,6 +36,12 @@ export default function LoginPage() {
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({ resolver: zodResolver(schema) });
+
+  // Déjà connecté (session rétablie par le cookie après un rechargement, ou renvoi depuis une page d'un autre rôle) :
+  // pas de formulaire de connexion. Pendant l'envoi du formulaire, c'est onSubmit qui redirige, après la langue du profil.
+  if (role && !isSubmitting) {
+    return <Navigate to={landingPath(role, status)} replace />;
+  }
 
   async function onSubmit(values: FormValues) {
     setServerError(null);
