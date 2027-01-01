@@ -20,7 +20,7 @@ function renderPage() {
 }
 
 function signInAs(role: 'DONOR' | 'ASSOCIATION' | 'ADMIN' | null) {
-  useSession.setState({ role, accessToken: role ? 't' : null, refreshToken: null });
+  useSession.setState({ role, accessToken: role ? 't' : null });
 }
 
 afterEach(() => signInAs(null));

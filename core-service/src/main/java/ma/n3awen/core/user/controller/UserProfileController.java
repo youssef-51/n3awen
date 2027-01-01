@@ -6,8 +6,8 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import ma.n3awen.core.donation.dto.PhotoUploadResponse;
 import ma.n3awen.core.donation.service.DonationPhotoService;
+import ma.n3awen.core.user.dto.AccessTokenResponse;
 import ma.n3awen.core.user.dto.ChangePasswordRequest;
-import ma.n3awen.core.user.dto.TokenResponse;
 import ma.n3awen.core.user.dto.UpdateProfileRequest;
 import ma.n3awen.core.user.dto.UserProfileResponse;
 import ma.n3awen.core.user.service.AccountDeletionService;
@@ -15,6 +15,7 @@ import ma.n3awen.core.user.service.PasswordService;
 import ma.n3awen.core.user.service.UserProfileService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -38,6 +39,7 @@ public class UserProfileController {
     private final DonationPhotoService photos;
     private final AccountDeletionService deletion;
     private final PasswordService passwords;
+    private final RefreshCookie refreshCookie;
 
     @GetMapping
     public UserProfileResponse get(@AuthenticationPrincipal Jwt jwt) {
@@ -54,8 +56,10 @@ public class UserProfileController {
      * une nouvelle session pour celui-ci.
      */
     @PostMapping("/password")
-    public TokenResponse changePassword(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ChangePasswordRequest request) {
-        return passwords.change(UUID.fromString(jwt.getSubject()), request.currentPassword(), request.newPassword());
+    public ResponseEntity<AccessTokenResponse> changePassword(@AuthenticationPrincipal Jwt jwt,
+                                                              @Valid @RequestBody ChangePasswordRequest request) {
+        return refreshCookie.session(
+                passwords.change(UUID.fromString(jwt.getSubject()), request.currentPassword(), request.newPassword()));
     }
 
     /** US-06 : suppression du compte (données anonymisées, historique conservé sans nom). */

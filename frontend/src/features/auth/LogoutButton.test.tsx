@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
@@ -25,15 +25,15 @@ function renderButton(queryClient = new QueryClient()) {
 
 describe('LogoutButton', () => {
   beforeEach(() => {
-    useSession.setState({ role: 'DONOR', accessToken: 'access', refreshToken: 'refresh-1' });
+    useSession.setState({ role: 'DONOR', accessToken: 'access' });
   });
   afterEach(() => useSession.getState().signOut());
 
-  it('révoque le refresh token, ferme la session, vide le cache et renvoie vers la connexion', async () => {
-    let sent: unknown = null;
+  it('révoque le refresh token (cookie, sans corps), ferme la session, vide le cache et renvoie vers la connexion', async () => {
+    let body: string | null = null;
     server.use(
       http.post('/api/auth/logout', async ({ request }) => {
-        sent = await request.json();
+        body = await request.text();
         return new HttpResponse(null, { status: 204 });
       }),
     );
@@ -43,11 +43,10 @@ describe('LogoutButton', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Se déconnecter' }));
 
     expect(await screen.findByText('page connexion')).toBeInTheDocument();
-    expect(sent).toEqual({ refreshToken: 'refresh-1' });
+    expect(body).toBe('');
     expect(useSession.getState()).toMatchObject({
       role: null,
       accessToken: null,
-      refreshToken: null,
     });
     expect(queryClient.getQueryData(['profile'])).toBeUndefined();
   });
@@ -59,24 +58,6 @@ describe('LogoutButton', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Se déconnecter' }));
 
     expect(await screen.findByText('page connexion')).toBeInTheDocument();
-    expect(useSession.getState().role).toBeNull();
-  });
-
-  it("n'appelle pas le serveur quand il n'y a pas de refresh token, mais ferme la session", async () => {
-    useSession.setState({ refreshToken: null });
-    let called = false;
-    server.use(
-      http.post('/api/auth/logout', () => {
-        called = true;
-        return new HttpResponse(null, { status: 204 });
-      }),
-    );
-    renderButton();
-
-    await userEvent.click(screen.getByRole('button', { name: 'Se déconnecter' }));
-
-    await waitFor(() => expect(screen.getByText('page connexion')).toBeInTheDocument());
-    expect(called).toBe(false);
     expect(useSession.getState().role).toBeNull();
   });
 });

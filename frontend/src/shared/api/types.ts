@@ -4,7 +4,7 @@ import type { components } from './schema';
 export type Schemas = components['schemas'];
 export type RegisterRequest = Schemas['RegisterRequest'];
 export type LoginRequest = Schemas['LoginRequest'];
-export type TokenResponse = Schemas['TokenResponse'];
+export type TokenResponse = Schemas['AccessTokenResponse'];
 export type CreateDonationRequest = Schemas['CreateDonationRequest'];
 export type DonationResponse = Schemas['DonationResponse'];
 export type ErrorResponse = Schemas['ErrorResponse'];

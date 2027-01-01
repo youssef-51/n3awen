@@ -59,11 +59,11 @@ function capturePatch(reply: Record<string, unknown>) {
 }
 
 beforeEach(() => {
-  useSession.setState({ role: 'DONOR', accessToken: 't', refreshToken: null });
+  useSession.setState({ role: 'DONOR', accessToken: 't' });
   uploadMock.mockReset();
 });
 afterEach(() => {
-  useSession.setState({ role: null, accessToken: null, refreshToken: null });
+  useSession.setState({ role: null, accessToken: null });
   setLanguage('fr');
 });
 

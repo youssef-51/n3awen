@@ -20,7 +20,7 @@ describe('ChangePasswordSection', () => {
     await fill('secret123', 'nouveau-mdp-2', 'nouveau-mdp-2');
 
     expect(await screen.findByRole('status')).toHaveTextContent('Mot de passe modifié');
-    expect(useSession.getState().refreshToken).toBe('mock-refresh-token-2');
+    expect(useSession.getState().accessToken).toBe('mock-access-token-2');
     expect(screen.getByLabelText('Mot de passe actuel')).toHaveValue('');
   });
 
@@ -32,7 +32,7 @@ describe('ChangePasswordSection', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Le mot de passe actuel est incorrect.',
     );
-    expect(useSession.getState().refreshToken).toBeNull();
+    expect(useSession.getState().accessToken).toBeNull();
   });
 
   it('refuse deux mots de passe différents', async () => {

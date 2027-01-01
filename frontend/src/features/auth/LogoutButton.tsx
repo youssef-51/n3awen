@@ -5,7 +5,7 @@ import { logout } from '../../shared/api/auth';
 import { useSession } from '../../shared/auth/session';
 
 /**
- * « Se déconnecter » : révoque le refresh token côté serveur, puis vide la session et tout ce qui est en cache
+ * « Se déconnecter » : révoque le refresh token côté serveur (cookie), puis vide la session et tout ce qui est en cache
  * (le compte suivant ne doit rien voir de l'ancien). Un serveur injoignable ne doit jamais garder l'utilisateur
  * connecté : la session locale est fermée dans tous les cas.
  */
@@ -15,9 +15,9 @@ export function LogoutButton() {
   const queryClient = useQueryClient();
 
   async function signOutNow() {
-    const { refreshToken, signOut } = useSession.getState();
+    const { signOut } = useSession.getState();
     try {
-      if (refreshToken) await logout(refreshToken);
+      await logout(); // le refresh token est dans le cookie : le serveur le révoque et l'efface
     } catch {
       // Session expirée ou réseau coupé : on se déconnecte quand même ici.
     } finally {

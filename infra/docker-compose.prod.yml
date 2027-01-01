@@ -91,6 +91,7 @@ services:
       MAIL_STARTTLS: "true"
       MAIL_FROM: ${MAIL_FROM:?MAIL_FROM est requis (ex. N3awen <no-reply@votre-domaine>)}
       PUBLIC_BASE_URL: https://${DOMAIN}
+      COOKIE_SECURE: "true"   # cookie du refresh token réservé au HTTPS (Caddy)
     volumes:
       - ../keys:/keys:ro
       - core-logs:/var/log/n3awen
