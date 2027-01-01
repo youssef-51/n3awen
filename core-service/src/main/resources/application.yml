@@ -71,6 +71,7 @@ n3awen:
     private-key: ${JWT_PRIVATE_KEY:file:../keys/private.pem}
     access-token-ttl: 15m
     refresh-token-ttl: 7d
+    cookie-secure: ${COOKIE_SECURE:false}   # true en production (HTTPS) : le cookie du refresh token n'est envoyé qu'en HTTPS
   reservation:
     ttl: 15m
     max-active-per-association: 3

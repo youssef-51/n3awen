@@ -10,7 +10,7 @@ import { server } from '../../mocks/server';
 import { useSession } from '../../shared/auth/session';
 
 function renderCenter(role: 'DONOR' | 'ASSOCIATION' = 'ASSOCIATION') {
-  useSession.setState({ role, accessToken: 't', refreshToken: null });
+  useSession.setState({ role, accessToken: 't' });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <MemoryRouter initialEntries={['/notifications']}>
@@ -27,7 +27,7 @@ function renderCenter(role: 'DONOR' | 'ASSOCIATION' = 'ASSOCIATION') {
 }
 
 afterEach(() => {
-  useSession.setState({ role: null, accessToken: null, refreshToken: null });
+  useSession.setState({ role: null, accessToken: null });
   window.localStorage.clear();
 });
 

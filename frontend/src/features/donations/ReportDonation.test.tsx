@@ -128,9 +128,7 @@ describe('Détail du don', () => {
   }
 
   it('propose « Signaler » à une association', async () => {
-    useSession
-      .getState()
-      .signIn({ accessToken: 't', refreshToken: 'r', role: 'ASSOCIATION' } as never);
+    useSession.getState().signIn({ accessToken: 't', role: 'ASSOCIATION' } as never);
     renderDetail();
 
     expect(await screen.findByRole('heading', { name: 'Pain du jour' })).toBeInTheDocument();
@@ -138,7 +136,7 @@ describe('Détail du don', () => {
   });
 
   it('ne le propose pas à un administrateur', async () => {
-    useSession.getState().signIn({ accessToken: 't', refreshToken: 'r', role: 'ADMIN' } as never);
+    useSession.getState().signIn({ accessToken: 't', role: 'ADMIN' } as never);
     renderDetail();
 
     expect(await screen.findByRole('heading', { name: 'Pain du jour' })).toBeInTheDocument();

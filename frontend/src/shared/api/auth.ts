@@ -11,8 +11,18 @@ export async function login(body: LoginRequest) {
   return data;
 }
 
-export async function logout(refreshToken: string) {
-  await http.post('/auth/logout', { refreshToken });
+/** Révoque le refresh token (cookie HttpOnly, envoyé par le navigateur) et efface le cookie. */
+export async function logout() {
+  await http.post('/auth/logout');
+}
+
+/**
+ * Renouvelle la session à partir du cookie de refresh token (rotation : le serveur pose le suivant).
+ * 401 si le cookie est absent, expiré ou déjà utilisé.
+ */
+export async function refresh(timeoutMs?: number) {
+  const { data } = await http.post<TokenResponse>('/auth/refresh', null, { timeout: timeoutMs });
+  return data;
 }
 
 /** Demande un nouveau lien de confirmation. Même réponse (204) que l'adresse existe ou non. */

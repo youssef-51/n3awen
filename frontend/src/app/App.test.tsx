@@ -34,7 +34,7 @@ describe('App', () => {
     expect(screen.queryByRole('button', { name: 'Se déconnecter' })).not.toBeInTheDocument();
     unmount();
 
-    useSession.setState({ role: 'ADMIN', accessToken: 't', refreshToken: 'r' });
+    useSession.setState({ role: 'ADMIN', accessToken: 't' });
     renderApp();
     expect(screen.getByRole('button', { name: 'Se déconnecter' })).toBeInTheDocument();
   });
@@ -45,7 +45,7 @@ describe('App', () => {
   ] as const)(
     "un %s connecté qui clique sur le logo n'arrive plus sur l'accueil visiteur mais sur sa page",
     async (role, status, heading) => {
-      useSession.setState({ role, status, accessToken: 't', refreshToken: 'r' });
+      useSession.setState({ role, status, accessToken: 't' });
       renderApp();
 
       expect(await screen.findByRole('heading', { name: heading })).toBeInTheDocument();

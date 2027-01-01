@@ -256,7 +256,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["TokenResponse"];
+                        "application/json": components["schemas"]["AccessTokenResponse"];
                     };
                 };
                 401: components["responses"]["Unauthorized"];
@@ -279,7 +279,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Renouveler le token d'accès (rotation du refresh token) */
+        /**
+         * Renouveler le token d'accès (rotation du refresh token)
+         * @description Lit le refresh token dans le cookie `n3awen_refresh` (pas de corps de requête) et pose le cookie suivant. Un refresh token déjà utilisé révoque toutes les sessions du compte.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -287,19 +290,17 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["RefreshRequest"];
-                };
-            };
+            requestBody?: never;
             responses: {
-                /** @description Nouveaux tokens */
+                /** @description Nouveau token d'accès ; nouveau cookie de refresh token */
                 200: {
                     headers: {
+                        /** @description n3awen_refresh=...; HttpOnly; SameSite=Strict; Path=/api/auth; Max-Age=604800 */
+                        "Set-Cookie"?: string;
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["TokenResponse"];
+                        "application/json": components["schemas"]["AccessTokenResponse"];
                     };
                 };
                 401: components["responses"]["Unauthorized"];
@@ -320,7 +321,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Déconnexion (révoque le refresh token) */
+        /** Déconnexion (révoque le refresh token du cookie et l'efface) */
         post: {
             parameters: {
                 query?: never;
@@ -328,15 +329,13 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["RefreshRequest"];
-                };
-            };
+            requestBody?: never;
             responses: {
-                /** @description Déconnecté */
+                /** @description Déconnecté (même réponse sans cookie) */
                 204: {
                     headers: {
+                        /** @description n3awen_refresh=; Max-Age=0 (cookie effacé) */
+                        "Set-Cookie"?: string;
                         [name: string]: unknown;
                     };
                     content?: never;
@@ -384,7 +383,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["TokenResponse"];
+                        "application/json": components["schemas"]["AccessTokenResponse"];
                     };
                 };
                 400: components["responses"]["ValidationError"];
@@ -2483,12 +2482,9 @@ export interface components {
             email: string;
             password: string;
         };
-        RefreshRequest: {
-            refreshToken: string;
-        };
-        TokenResponse: {
+        /** @description Le refresh token n'est pas dans le corps : il est posé dans le cookie HttpOnly `n3awen_refresh`. */
+        AccessTokenResponse: {
             accessToken?: string;
-            refreshToken?: string;
             /** @example 900 */
             expiresInSeconds?: number;
             role?: components["schemas"]["UserType"];

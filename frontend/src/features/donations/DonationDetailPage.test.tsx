@@ -52,9 +52,7 @@ describe('DonationDetailPage', () => {
   });
 
   it('avertit avant la réservation quand la prochaine non-collecte déclencherait la pénalité (2/3)', async () => {
-    useSession
-      .getState()
-      .signIn({ accessToken: 't', refreshToken: 'r', role: 'ASSOCIATION' } as never);
+    useSession.getState().signIn({ accessToken: 't', role: 'ASSOCIATION' } as never);
     noShowsAre(2);
     renderPage(AVAILABLE_ID);
 
@@ -63,9 +61,7 @@ describe('DonationDetailPage', () => {
   });
 
   it('n’avertit pas en dessous de 2/3', async () => {
-    useSession
-      .getState()
-      .signIn({ accessToken: 't', refreshToken: 'r', role: 'ASSOCIATION' } as never);
+    useSession.getState().signIn({ accessToken: 't', role: 'ASSOCIATION' } as never);
     noShowsAre(1);
     renderPage(AVAILABLE_ID);
 

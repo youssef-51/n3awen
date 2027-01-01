@@ -6,7 +6,6 @@ import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import java.util.Set;
 import ma.n3awen.core.user.dto.LoginRequest;
-import ma.n3awen.core.user.dto.RefreshRequest;
 import ma.n3awen.core.user.dto.RegisterRequest;
 import ma.n3awen.core.user.model.UserType;
 import org.junit.jupiter.api.Test;
@@ -30,12 +29,6 @@ class RequestSizeLimitsTest {
         assertThat(fields(new LoginRequest("a@b.ma", "secret123"))).isEmpty();
         assertThat(fields(new LoginRequest(of(256), "x"))).containsExactly("email");
         assertThat(fields(new LoginRequest("a@b.ma", of(129)))).containsExactly("password");
-    }
-
-    @Test
-    void refresh_refuses_oversized_token() {
-        assertThat(fields(new RefreshRequest(of(43)))).isEmpty();
-        assertThat(fields(new RefreshRequest(of(513)))).containsExactly("refreshToken");
     }
 
     private RegisterRequest register(String name, double lat, double lon) {

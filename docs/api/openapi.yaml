@@ -13,7 +13,10 @@ info:
     **Écarts connus avec le CDC** (à trancher) :
     - La photo d'un don (US-08) est envoyée à part (`POST /donations/photo`, multipart) ; le CDC la joint à `POST /donations`.
       Le JSON de création garde un `photoKey` optionnel, qui doit venir d'un envoi du même donateur.
-    - `POST /auth/login` renvoie le refresh token dans le corps ; le CDC prévoit un cookie HttpOnly.
+
+    **Session** : `accessToken` (JWT, 15 min) dans le corps ; refresh token (opaque, 7 jours, rotation à chaque usage) dans le
+    cookie `n3awen_refresh` (`HttpOnly`, `SameSite=Strict`, `Secure` en production, chemin `/api/auth`), jamais dans un corps de
+    réponse. Les trois réponses qui ouvrent une session (`/auth/login`, `/auth/refresh`, `/users/me/password`) posent ce cookie.
 
     **Heure du serveur** : core-service ajoute `X-Server-Time` (millisecondes depuis 1970, UTC) à chaque réponse, erreurs
     comprises. Le frontend l'utilise pour les compte à rebours (`expiresAt`, `lockedUntil`) au lieu de l'horloge du téléphone.
@@ -148,7 +151,7 @@ paths:
           description: Connecté
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/TokenResponse' }
+              schema: { $ref: '#/components/schemas/AccessTokenResponse' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
@@ -156,33 +159,33 @@ paths:
     post:
       tags: [auth]
       summary: Renouveler le token d'accès (rotation du refresh token)
+      description: 'Lit le refresh token dans le cookie `n3awen_refresh` (pas de corps de requête) et pose le cookie suivant. Un refresh token déjà utilisé révoque toutes les sessions du compte.'
       x-status: implemented
       security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/RefreshRequest' }
       responses:
         '200':
-          description: Nouveaux tokens
+          description: Nouveau token d'accès ; nouveau cookie de refresh token
+          headers:
+            Set-Cookie:
+              description: 'n3awen_refresh=...; HttpOnly; SameSite=Strict; Path=/api/auth; Max-Age=604800'
+              schema: { type: string }
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/TokenResponse' }
+              schema: { $ref: '#/components/schemas/AccessTokenResponse' }
         '401': { $ref: '#/components/responses/Unauthorized' }
   /auth/logout:
     post:
       tags: [auth]
-      summary: Déconnexion (révoque le refresh token)
+      summary: Déconnexion (révoque le refresh token du cookie et l'efface)
       x-status: implemented
       security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/RefreshRequest' }
       responses:
-        '204': { description: Déconnecté }
+        '204':
+          description: Déconnecté (même réponse sans cookie)
+          headers:
+            Set-Cookie:
+              description: 'n3awen_refresh=; Max-Age=0 (cookie effacé)'
+              schema: { type: string }
 
   /users/me/password:
     post:
@@ -205,7 +208,7 @@ paths:
           description: Mot de passe changé, nouvelle session
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/TokenResponse' }
+              schema: { $ref: '#/components/schemas/AccessTokenResponse' }
         '400': { $ref: '#/components/responses/ValidationError' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
@@ -1259,16 +1262,11 @@ components:
       properties:
         email: { type: string, format: email }
         password: { type: string }
-    RefreshRequest:
+    AccessTokenResponse:
       type: object
-      required: [refreshToken]
-      properties:
-        refreshToken: { type: string }
-    TokenResponse:
-      type: object
+      description: 'Le refresh token n''est pas dans le corps : il est posé dans le cookie HttpOnly `n3awen_refresh`.'
       properties:
         accessToken: { type: string }
-        refreshToken: { type: string }
         expiresInSeconds: { type: integer, example: 900 }
         role: { $ref: '#/components/schemas/UserType' }
         status: { $ref: '#/components/schemas/AccountStatus' }

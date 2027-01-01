@@ -68,7 +68,7 @@ function renderRealtime() {
 }
 
 function signInAs(role: 'ASSOCIATION' | 'DONOR', token = 'jwt-1') {
-  useSession.getState().signIn({ accessToken: token, refreshToken: 'r', role } as never);
+  useSession.getState().signIn({ accessToken: token, role } as never);
 }
 
 /** Simule la connexion établie : le serveur accepte le CONNECT et le client s'abonne. */
@@ -436,9 +436,7 @@ describe('temps réel des associations et des donateurs', () => {
   it('reprend le jeton renouvelé à chaque reconnexion', () => {
     signInAs('ASSOCIATION', 'jwt-old');
     renderRealtime();
-    useSession
-      .getState()
-      .signIn({ accessToken: 'jwt-new', refreshToken: 'r', role: 'ASSOCIATION' } as never);
+    useSession.getState().signIn({ accessToken: 'jwt-new', role: 'ASSOCIATION' } as never);
 
     clients[0].config.beforeConnect();
 

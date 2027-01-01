@@ -369,6 +369,26 @@ const QUARTIERS = [
   'Targa',
 ];
 
+const MOCK_SESSION_KEY = 'n3awen.mock.session';
+
+/** Simule le cookie de refresh token du vrai serveur : rôle de la dernière connexion, effacé à la déconnexion. */
+function rememberMockSession(role: string | null) {
+  try {
+    if (role) window.sessionStorage.setItem(MOCK_SESSION_KEY, role);
+    else window.sessionStorage.removeItem(MOCK_SESSION_KEY);
+  } catch {
+    // stockage indisponible : pas de restauration de session dans la démo
+  }
+}
+
+function mockSessionRole() {
+  try {
+    return window.sessionStorage.getItem(MOCK_SESSION_KEY);
+  } catch {
+    return null;
+  }
+}
+
 export const handlers = [
   http.get('/api/public/quartiers', () => HttpResponse.json(QUARTIERS)),
 
@@ -419,7 +439,6 @@ export const handlers = [
     }
     return HttpResponse.json({
       accessToken: 'mock-access-token-2',
-      refreshToken: 'mock-refresh-token-2',
       expiresInSeconds: 900,
       role: 'DONOR',
       status: 'ACTIVE',
@@ -439,13 +458,32 @@ export const handlers = [
       : email.startsWith('admin')
         ? 'ADMIN'
         : 'DONOR';
+    rememberMockSession(role);
     return HttpResponse.json({
       accessToken: 'mock-access-token',
-      refreshToken: 'mock-refresh-token',
       expiresInSeconds: 900,
       role,
       status: 'ACTIVE',
     });
+  }),
+
+  // Le vrai serveur lit le cookie HttpOnly ; ici, un drapeau en sessionStorage joue ce rôle (survit à un rechargement).
+  http.post('/api/auth/refresh', () => {
+    const role = mockSessionRole();
+    if (!role) {
+      return error(401, 'INVALID_TOKEN', 'INVALID_TOKEN', '/api/auth/refresh');
+    }
+    return HttpResponse.json({
+      accessToken: 'mock-access-token',
+      expiresInSeconds: 900,
+      role,
+      status: 'ACTIVE',
+    });
+  }),
+
+  http.post('/api/auth/logout', () => {
+    rememberMockSession(null);
+    return new HttpResponse(null, { status: 204 });
   }),
 
   http.get('/api/associations/me/verification', () => HttpResponse.json(verification)),
@@ -595,8 +633,6 @@ export const handlers = [
     toValidate = toValidate.filter((a) => a.id !== params.id);
     return new HttpResponse(null, { status: 204 });
   }),
-
-  http.post('/api/auth/logout', () => new HttpResponse(null, { status: 204 })),
 
   http.get('/api/donations', ({ request }) => {
     const url = new URL(request.url);
